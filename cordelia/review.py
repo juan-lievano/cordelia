@@ -17,8 +17,9 @@ shows it on a staff as it plays (cordelia/staff.py).
 
 import math
 
-from .modes.degrees import (INTRO_BEATS, NOTE_NAMES, OCTAVE_LEVELS, OUTRO_SECONDS, PAUSE_BEATS, REST_BEATS,
+from .modes.degrees import (INTRO_BEATS, OCTAVE_LEVELS, OUTRO_SECONDS, PAUSE_BEATS, REST_BEATS,
                             RING, SEMITONES, SHORTHANDS, Builder, spoken)
+from .modes.tonal import NOTE_NAMES
 from .score import Clip, Note
 from .voice import VoiceBank
 

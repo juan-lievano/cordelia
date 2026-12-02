@@ -1,4 +1,4 @@
-"""cordelia: ear training that writes down every answer. The drills are `degrees`, `melody` and `chords`. See README.md."""
+"""cordelia: ear training that writes down every answer. The drills are `degrees`, `melody`, `chords`, `numerals` and `progressions`. See README.md."""
 
 import argparse
 import json
@@ -14,13 +14,18 @@ import time
 
 from . import full, history, journal, review, scorer, staff, stats, store
 from .collector import collect
-from .modes import DRILLS, MODES, chords, degrees, melody
+from .modes import DRILLS, MODES, chords, degrees, harmony, melody, numerals, tonal
 from .synth import render
 from .voice import SINGERS
 
 
 KEY_HELP = ("the keys a session's tonic is drawn from, not the last session's when there is another: "
             "C D E F G A B with # or b, or all")
+
+
+# A drill's list as it is typed, for the message when a flag is not one.
+EXAMPLES = dict(degrees="1 b3 5 --bpm 70", focus="minor --minutes 3", melody="minor --length 3", chords="maj7 dom7 --bass yes",
+                numerals="I IV V vi --bass yes", progressions="I IV V vi --length 4")
 
 
 def main(argv=None):
@@ -68,14 +73,45 @@ def main(argv=None):
                                    "draw them; braille: 4)")
     session_flags(m)
 
-    c = sub.add_parser("chords", help="chord qualities, the answer spoken then arpeggiated after each")
-    c.add_argument("level", type=int, nargs="?",
-                   help="; ".join(f"{n}: {spec['about']}" for n, spec in chords.LEVELS.items())
-                  )
+    c = sub.add_parser("chords", help="chord qualities with no key under them, the answer spoken or shown after each")
+    c.add_argument("qualities", nargs="*", metavar="CHORD",
+                   help=f"the chords to ask, from {' '.join(chords.LABELS)}; "
+                        + ", ".join(f"{w} = {' '.join(l)}" for w, l in chords.SHORTHANDS.items()))
+    chord_flags(c)
     c.add_argument("--minutes", type=float)
     c.add_argument("--bpm", type=float)
     c.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
+    c.add_argument("--answer", help="spoken: the chord named, then heard again; visual: no voice, the chord again as its name shows")
     session_flags(c)
+
+    n = sub.add_parser("numerals", help="chords in a key over a drone, one at a time: which chord of the key, as a Roman numeral")
+    n.add_argument("numerals", nargs="*", metavar="NUMERAL",
+                   help="the chords to ask: I to VII (lower case: minor), b before it, and after it ° (or o), +, 7, maj7, ø7 (or m7b5), °7; "
+                        "V7/ii for the V7 of ii; " + ", ".join(f"{w} = {' '.join(l)}" for w, l in numerals.SHORTHANDS.items()))
+    chord_flags(n)
+    n.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
+    n.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
+    n.add_argument("--minutes", type=float)
+    n.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
+    n.add_argument("--bpm", type=float)
+    n.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
+    n.add_argument("--answer", help="spoken: the numeral said, then the chord again; visual: no voice, the chord again as its numeral shows")
+    session_flags(n)
+
+    g = sub.add_parser("progressions", help="short chord progressions in a key over a drone, answered a numeral a chord")
+    g.add_argument("numerals", nargs="*", metavar="NUMERAL", help="the chords a progression may use, as for `numerals`")
+    g.add_argument("--length", type=int, help="chords in a progression")
+    g.add_argument("--hearings", type=int, help="times a progression is played before the answer")
+    g.add_argument("--think", type=int, metavar="BEATS", help="beats of clicks between the last hearing and the answer")
+    chord_flags(g)
+    g.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
+    g.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
+    g.add_argument("--minutes", type=float)
+    g.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
+    g.add_argument("--bpm", type=float)
+    g.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
+    g.add_argument("--answer", help="spoken: each numeral said over its chord as the progression comes again; visual: no voice, the numerals shown")
+    session_flags(g)
 
     s = sub.add_parser("stats", help="the last exercise played: a right%% histogram, degree and chord confusions")
     s.add_argument("--mode", default="all", help=" | ".join(DRILLS) + " | all (default: every mode in turn)")
@@ -113,7 +149,9 @@ def main(argv=None):
         argv = [last[0]]
     a, extra = p.parse_known_args(argv)
     if extra:       # argparse would blame the top-level usage; the subcommand's is the useful one
-        sub.choices[a.cmd].error(f"unrecognized arguments: {' '.join(extra)}  (--help lists the flags)")
+        listed = [x.metavar for x in sub.choices[a.cmd]._actions if not x.option_strings and x.nargs == "*" and x.metavar]
+        how = f"the {listed[0].lower()}s are typed by themselves, no flag before them: cordelia {a.cmd} {EXAMPLES.get(a.cmd, '...')}; " if listed else ""
+        sub.choices[a.cmd].error(f"unrecognized arguments: {' '.join(extra)}  ({how}--help lists the flags)")
     if a.cmd in MODES:
         return cmd_session(MODES[a.cmd], a)
     if a.cmd == "focus":
@@ -172,12 +210,24 @@ def degree_flags(p):
     p.add_argument("--answer", help="spoken: the degree said, then the note again; sung: its syllable sung on the note; visual: no voice, the note again as the degree shows")
 
 
+def chord_flags(p):
+    """How the chords of a drill sound (harmony.py), the same flags for every drill that asks chords."""
+    p.add_argument("--voicing", help="close: the notes within an octave; open: the lowest an octave under the rest")
+    p.add_argument("--inversions", help="root: the root always the lowest note; any: each chord in any of its positions")
+    p.add_argument("--bass", help="yes: the chord's root once more under it, in the bass register (E1 to Eb2: for headphones), as a band's bass is; no")
+    p.add_argument("--arpeggio", help="the chord a note at a time from the lowest up. before: after the chord, before the answer; "
+                                      "only: and no chord, until the answer is given; after: once the answer is given; none")
+    p.add_argument("--range", nargs="+", metavar="NOTE",
+                   help="the lowest and the highest root (C3 B4); "
+                        + ", ".join(f"{w} = {' '.join(r)}" for w, r in harmony.RANGES.items()))
+
+
 def last_config(con, mode, focused):
     """The settings a session starts from: the last session's of the drill; for degrees the
     last one without a focus, and for `focus` the last one with (before the first, degrees')."""
     sid = (focused and store.last_session_id(con, "focus")) or store.last_session_id(con, mode.NAME)
     s = store.session(con, sid or 0)
-    return s and s["config"]
+    return s and getattr(mode, "read", lambda config: config)(s["config"])      # a mode whose settings changed shape reads its old ones
 
 
 def session_flags(p):
@@ -244,8 +294,8 @@ def play(mode, a, run=None):
     config = mode.configure(a, last, random.Random(a.seed))
     if run:
         config["run"] = dict(run)
-    if not degrees.MIN_BPM <= config["bpm"] <= degrees.MAX_BPM:
-        raise SystemExit(f"--bpm must be between {degrees.MIN_BPM} and {degrees.MAX_BPM}")
+    if not tonal.MIN_BPM <= config["bpm"] <= tonal.MAX_BPM:
+        raise SystemExit(f"--bpm must be between {tonal.MIN_BPM} and {tonal.MAX_BPM}")
     bank = mode.bank(config, store.data_dir())
     score, items, keymap = mode.build_session(config, bank, random.Random(a.seed))
     config["keymap"] = keymap
@@ -274,7 +324,7 @@ def play(mode, a, run=None):
         title = " · ".join([f"session {sid}", name,
                             *([f"round {run['round']} / {run['rounds']}"] if run else [])])
         width = shutil.get_terminal_size().columns - 2 - 2 * stats.PAD
-        rows = sorted(mode.settings(config), key=lambda row: row[0] != "degrees")      # minutes, the list, then the rest
+        rows = sorted(mode.settings(config), key=lambda row: row[0] not in LISTS)      # minutes, the list, then the rest
         rows = [("minutes", f"{score.seconds / 60:.0f}"), *rows, ("tags", ", ".join(tg) or "none")]
         status = lambda cur, n, keys, revealed: mode.status(  # noqa: E731
             cur, n, scorer.typed(keys, keymap, config["keys"]), config, items[cur - 1] if revealed else None)
@@ -331,6 +381,7 @@ def play(mode, a, run=None):
     return sid, outcome
 
 
+LISTS = ("degrees", "chords")      # the settings row that is the exercise's list, whatever the drill calls it
 PANEL = "\ue000"   # marks where the question panel's text starts, until the screen is printed
 
 
@@ -395,7 +446,7 @@ def ambient(a, mode, config, score, items, bank):
         render(score, wav, bank, progress)
         title = f"ambient · {mode.NAME} · not recorded"
         width = shutil.get_terminal_size().columns - 2 - 2 * stats.PAD
-        rows = [("minutes", f"{score.seconds / 60:.0f}"), *sorted(mode.settings(config), key=lambda row: row[0] != "degrees")]
+        rows = [("minutes", f"{score.seconds / 60:.0f}"), *sorted(mode.settings(config), key=lambda row: row[0] not in LISTS)]
         print("\r\x1b[K\n" + stats.centred(stats.box(title, settings_table(rows, width) + "\n\nEsc stops.")) + "\n")
         _, outcome, _ = collect(wav, [round(it["ask_s"] * 1000) for it in items])
     finally:
@@ -412,7 +463,7 @@ def cmd_review(a):
     with the part on now and, where the terminal is tall enough, the notes on a staff."""
     rng = random.Random(a.seed)
     degs = list(degrees.parse_degrees(a.degrees)) if a.degrees else list(review.DEFAULT)
-    key = rng.choice(degrees.key_pool(a.key_pool) if a.key_pool else degrees.NOTE_NAMES)
+    key = rng.choice(tonal.key_pool(a.key_pool) if a.key_pool else tonal.NOTE_NAMES)
     track, bank, parts = review.build(degs, key, a.bpm, a.minutes, rng, store.data_dir(), max(1, a.repeat), a.voice)
     title = f"review · {' '.join(degs)} · {key} {'minor' if review.minor(degs) else 'major'} · {a.bpm:g} bpm · {track.score.seconds / 60:.0f} min"
     top, bottom = staff.rows(key, [c for x in track.excerpts for c in x])

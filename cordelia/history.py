@@ -8,7 +8,7 @@ keymap, the commit) are left out, and a setting that never changed goes in the t
 import json
 from datetime import datetime
 
-from .modes import DRILLS, melody
+from .modes import DRILLS, chords, harmony, melody, numerals
 from .modes.degrees import degrees_of, range_name, short
 from .stats import box, centred, table
 
@@ -30,7 +30,15 @@ SETTINGS = {
                ("range", lambda c: range_name(c) or f"{c.get('register', 'middle')}, {c.get('octaves', 1)} oct"),
                ("length", lambda c: str(c.get("length", ""))), ("spread", lambda c: f"{c['spread']:g}" if "spread" in c else ""),
                ("hearings", lambda c: str(c.get("hearings", ""))), ("think", lambda c: str(melody.think(c))), BPM, MINUTES, ("answer", lambda c: c.get("answer", "sung")), ("singer", lambda c: c.get("singer", "")), KEYS],
-    "chords": [("level", lambda c: str(c.get("level", ""))), BPM, MINUTES, ("voice", lambda c: c.get("voice", ""))],
+    "chords": [("chords", lambda c: chords.short(chords.read(c)["qualities"])), ("range", lambda c: harmony.range_name(chords.read(c))),
+               *[(name, lambda c, name=name: chords.read(c).get(name, "no")) for name in ("voicing", "inversions", "bass", "arpeggio")],
+               BPM, MINUTES, ("answer", lambda c: chords.read(c)["answer"]), ("voice", lambda c: c.get("voice", ""))],
+    "numerals": [("chords", lambda c: numerals.short(c["numerals"])), ("range", harmony.range_name),
+                 *[(name, lambda c, name=name: c.get(name, "no")) for name in ("voicing", "inversions", "bass", "arpeggio", "drone")],
+                 ("cadence", lambda c: str(c.get("cadence", 0))), BPM, MINUTES, ("answer", lambda c: c["answer"]), ("voice", lambda c: c.get("voice", "")), KEYS],
+    "progressions": [("chords", lambda c: numerals.short(c["numerals"])), ("length", lambda c: str(c["length"])), ("range", harmony.range_name),
+                     *[(name, lambda c, name=name: str(c.get(name, "no"))) for name in ("voicing", "inversions", "bass", "arpeggio", "drone", "hearings", "think")],
+                     ("cadence", lambda c: str(c.get("cadence", 0))), BPM, MINUTES, ("answer", lambda c: c["answer"]), ("voice", lambda c: c.get("voice", "")), KEYS],
 }
 
 

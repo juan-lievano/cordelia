@@ -1,0 +1,342 @@
+"""Chords in a key, one at a time over a drone: which chord of the key is it.
+
+The chords drill asks what a chord is by itself; this one asks where it sits. The session
+opens with a cadence (I IV V I; i iv V i when the list is a minor one), so the key is in the
+ear, and the drone holds its tonic throughout (`--drone no`: the cadence alone). Each
+question is a chord of the list, played as the chords drill plays one (harmony.py: the
+voicing, the inversions, the arpeggio, the register of the roots), then two beats to answer
+in, the answer said or shown, and the chord again. This is to `progressions` what the degrees
+drill is to `melody`: the same question, one at a time.
+
+A session asks the list of chords given on the command line as Roman numerals; the list is
+the exercise. A numeral is always spelt against the major scale, as a degree is (`b3` is
+never `3`): the minor key's chords are i ii° bIII iv v bVI bVII, and bVI is the same label
+borrowed into a major key. Upper case is major, lower minor; ° diminished, + augmented, 7 a
+seventh (V7 dominant, ii7 minor, Imaj7 major, iiø7 half diminished, vii°7 diminished). A
+chord is its root and its quality and has one label: a secondary dominant can be asked for
+as it is thought of (`V7/V`), and is the chord it sounds as (`II7`).
+"""
+
+import math
+import random
+
+from ..score import Note, Score
+from ..voice import VoiceBank
+from . import harmony
+from .degrees import SEMITONES, SPOKEN
+from .tonal import FLAT_ROW, HOME_ROW, draw_key, key_pool, key_text, parse_key, tonic_midi
+
+NAME = "numerals"
+
+ROMAN = ("I", "II", "III", "IV", "V", "VI", "VII")
+# quality: (the numeral's case, what follows it, the words after the degree when it is said)
+SPELT = {
+    "maj": (str.upper, "", ""),
+    "min": (str.lower, "", " minor"),
+    "dim": (str.lower, "°", " diminished"),
+    "aug": (str.upper, "+", " augmented"),
+    "dom7": (str.upper, "7", " seven"),
+    "maj7": (str.upper, "maj7", " major seven"),
+    "min7": (str.lower, "7", " minor seven"),
+    "m7b5": (str.lower, "ø7", " half diminished"),
+    "dim7": (str.lower, "°7", " diminished seven"),
+}
+
+
+def name(degree, quality):
+    """The numeral of the chord of that quality on that degree: `bVI`, `ii°`, `V7`."""
+    case, after, _ = SPELT[quality]
+    return degree[:-1] + case(ROMAN[int(degree[-1]) - 1]) + after
+
+
+# Every chord there is a numeral for: numeral -> (the degree its root is, its quality), in
+# order up the octave and, on a root, plainest first.
+CHORDS = {name(d, q): (d, q) for d in SEMITONES for q in SPELT}
+LABELS = tuple(CHORDS)             # the order the stats list the chords in
+# How else a numeral may be typed on the command line: the signs a keyboard lacks.
+TYPED = (("m7b5", "ø7"), ("M7", "maj7"), ("o", "°"), ("#IV", "bV"), ("#iv", "bv"))
+
+SHORTHANDS = {
+    "major": ("I", "ii", "iii", "IV", "V", "vi", "vii°"),
+    "minor": ("i", "ii°", "bIII", "iv", "v", "bVI", "bVII"),       # the natural minor's own, as the degrees' `minor`: its V is asked for by name (minor V)
+    "major7": ("Imaj7", "ii7", "iii7", "IVmaj7", "V7", "vi7", "viiø7"),
+    "minor7": ("i7", "iiø7", "bIIImaj7", "iv7", "v7", "bVImaj7", "bVII7"),
+}
+CADENCES = {False: ("I", "IV", "V", "I"), True: ("i", "iv", "V", "i")}      # by whether the list is a minor one
+
+ANSWERS = ("spoken", "visual")     # the numeral said, then the chord again; or the chord again and no voice (the answer is on the screen)
+DRONES = ("yes", "no")
+# Every chord of the list is as likely as another, the tonic's too (for the drill's first hours, 2026-12-02, the
+# tonic's came half as often, as degree 1 does).
+
+INTRO_BEATS = 1                # the drone's fade-in, then the cadence, then the questions
+CADENCE_BEATS = 1              # each cadence chord, the last twice that
+# The tonic is what the cadence is for, so it is in it three ways (since 2026-12-02, an hour after the drill began;
+# before, the four chords and two beats of rest): held under all four chords, one and two octaves under the
+# middle-register tonic, as the drone would be; and alone after the last chord, in three octaves.
+PEDAL = ((-2, "bass", 0.5), (-1, "tone", 0.6))       # (octave from the middle-register tonic, the synth's voice, level)
+TONIC = ((-1, 0.7), (0, 0.8), (1, 0.6))              # the tonic alone after the chords: (octave, level)
+TONIC_BEATS = 2
+CADENCE_REST_BEATS = 1         # after the tonic, before the first question
+RING = 0.25                    # a held note rings this long past its beats
+OUTRO_SECONDS = 2.0            # drone alone after the last answer, fading out
+SPOKEN_OVER = 0.3              # seconds the end of the words may run into the chord again
+LEVEL = 0.85                   # the chords, against the chords drill's: there is a drone under these
+BASS = 1.25                    # a chord's lowest note against the rest of it, 2 dB up, so the root is easier to find
+                               # (since 2026-12-02, later that day; 1 before, and the drill was "really tough")
+
+# no `range` here: a session without one in the last config gets RANGE
+RANGE = harmony.RANGES["wide"]     # where the drill starts: a chord of a key is the same chord wherever it sits, so hear it in more places
+# cadence: the key's cadence again before every that many questions, 0 for at the start alone (since 2026-12-02, later
+# that day; the sessions before have none and are 0). With `--drone no` it is what keeps the key in the ear: the drone
+# is a note of its own under every chord, so iii over it is the tonic's major seventh in all but name. So a drill
+# starts with no drone and the cadence every 4 (at first, for a few hours, the drone and no cadence again).
+DEFAULTS = dict(minutes=4.0, key_pool=["all"], bpm=60.0, numerals=SHORTHANDS["major"], drone="no", cadence=4, voice="default", answer="visual",
+                **dict(harmony.DEFAULTS, arpeggio="none"))
+
+
+def parse_numeral(word):
+    """A numeral as typed -> its label, or None. `V7/ii` is the V7 of the key whose tonic is
+    the ii: the chord a fifth over that root, which is the label it gets (VI7)."""
+    for typed, spelt in TYPED:
+        word = word.replace(typed, spelt)
+    chord, _, of = word.partition("/")
+    if chord not in CHORDS or (of and of not in CHORDS):
+        return None
+    if not of:
+        return chord
+    degree, quality = CHORDS[chord]
+    semitones = (SEMITONES[degree] + SEMITONES[CHORDS[of][0]]) % 12
+    return name(next(d for d, s in SEMITONES.items() if s == semitones), quality)
+
+
+def parse_numerals(words):
+    """Numerals and shorthands from the command line -> the list of chords, in LABELS order
+    and without repeats, or a SystemExit saying why not."""
+    words = [w for word in words for w in SHORTHANDS.get(word.lower(), (word,))]
+    labels = [parse_numeral(w) for w in words]
+    bad = [w for w, l in zip(words, labels) if l is None]
+    if bad:
+        raise SystemExit(f"no such chord: {' '.join(bad)}. A numeral is I to VII (lower case: minor), b before it, and after it "
+                         f"° (or o), +, 7, maj7, ø7 (or m7b5), °7; V7/ii for the V7 of ii; or {', '.join(SHORTHANDS)}.")
+    return tuple(l for l in LABELS if l in labels)
+
+
+def short(numerals):
+    """A list as the shorthand it holds whole and whatever else it has (`major bVI V7`), the
+    one that leaves the least over; as it is when it holds none whole."""
+    whole = [(word, [n for n in numerals if n not in chords]) for word, chords in SHORTHANDS.items() if set(chords) <= set(numerals)]
+    if not whole:
+        return " ".join(numerals)
+    word, rest = min(whole, key=lambda w: len(w[1]))
+    return " ".join([word, *rest])
+
+
+def minor(numerals):
+    """Whether the list is a minor key's: it has the minor tonic's chord and not the major one's."""
+    on_tonic = {CHORDS[n][1] for n in numerals if CHORDS[n][0] == "1"}
+    return bool(on_tonic & {"min", "min7"}) and not on_tonic & {"maj", "maj7"}
+
+
+def on_key(numerals):
+    """digit (1-7) -> the list's chords whose root is that degree, the natural root before the
+    flat one and, on a root, plainest first: the order a key pressed again goes through them."""
+    by = {}
+    for n in sorted(numerals, key=lambda n: (CHORDS[n][0].startswith("b"), LABELS.index(n))):
+        by.setdefault(int(CHORDS[n][0][-1]), []).append(n)
+    return dict(sorted(by.items()))
+
+
+def keymap(numerals, again=True):
+    """A chord is answered by its root's degree, on the keys the degrees are answered on (the
+    digit, or the home-row key under it). Where the list has more than one chord on a degree,
+    the key once more is the next of them (`4` is IV, `44` iv, `444` IV7), and the home-row
+    key shifted is the second. Without `again` (a progression, where a key twice is two
+    chords), the shifted key alone."""
+    km = {}
+    for d, labels in on_key(numerals).items():
+        for k in (str(d), HOME_ROW[d - 1]):
+            for i, label in enumerate(labels if again else labels[:1], 1):
+                km[k * i] = label
+        if len(labels) > 1:
+            km[FLAT_ROW[d - 1]] = labels[1]
+    return km
+
+
+def hint(config, width):
+    """The keys, and the degrees that have more than one chord of the list, in the order the key goes through them."""
+    many = [f"{d}: {' '.join(labels)}" for d, labels in on_key(config["numerals"]).items() if len(labels) > 1]
+    return f"1-7 {HOME_ROW}" + (f" · the key again for the next (or shifted for the second) · {'   '.join(many)}" if many else "")
+
+
+def status(current, n, typed, config, item=None):
+    """The question, the chord typed, and two lines under it the right answer once it has been
+    given, under the typed one."""
+    head = f"{current} / {n}   "
+    return f"{head}[{typed[-1] if typed else ' '}]\n\n" + (" " * (len(head) + 1) + item["truth"] if item else "")
+
+
+def clip(numeral):
+    """The voice bank's label for a numeral: not the numeral itself, IV and iv being one file name on a Mac."""
+    return "numeral " + " ".join(CHORDS[numeral])
+
+
+def spoken(numerals):
+    return {clip(n): SPOKEN[CHORDS[n][0]] + SPELT[CHORDS[n][1]][2] for n in numerals}
+
+
+def exercise(config, brief=False):
+    """What the session drilled, after the mode name in the stats: its list (`brief`: by its
+    shorthand), then what of the voicing and the arpeggio changes what is heard before the
+    answer, and whether there was no drone."""
+    return ((short if brief else " ".join)(config["numerals"]), *harmony.exercise(config), *context(config))
+
+
+def context(config):
+    """What of the way the key is kept in the ear makes a session another exercise: no drone, the cadence again every so often."""
+    return [*(["no drone"] if config["drone"] == "no" else []), *([f"cadence every {config['cadence']}"] if config.get("cadence") else [])]
+
+
+def settings(config):
+    """The session's settings for its box, as (name, value) rows."""
+    return [("key", key_text(config) + (" minor" if minor(config["numerals"]) else " major")), ("chords", " ".join(config["numerals"])),
+            *harmony.settings(config), ("drone", config["drone"]), cadence_row(config), ("bpm", f"{config['bpm']:g}"),
+            ("answer", config["answer"]), ("voice", "none" if config["answer"] == "visual" else config.get("voice", "default"))]
+
+
+def cadence_row(config):
+    every = config.get("cadence", 0)
+    return ("cadence", f"before every {every} questions" if every else "at the start")
+
+
+def bank(config, data_dir):
+    b = VoiceBank(config.get("voice", "default"), data_dir)
+    if config["answer"] != "visual":
+        b.ensure(spoken(config["numerals"]))
+    return b
+
+
+def configure(a, last_config, rng):
+    """A session config from the parsed flags, or a SystemExit saying why not."""
+    pool = key_pool(a.key_pool)
+    numerals = parse_numerals(a.numerals)
+    if a.minutes <= 0:
+        raise SystemExit("--minutes must be positive")
+    if a.answer not in ANSWERS:
+        raise SystemExit(f"--answer is {' or '.join(ANSWERS)}")
+    if a.drone not in DRONES:
+        raise SystemExit(f"--drone is {' or '.join(DRONES)}")
+    if a.cadence < 0:
+        raise SystemExit("--cadence is a number of questions, or 0 for the start alone")
+    config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, numerals=list(numerals),
+                  **harmony.configure(a, last_config, RANGE), drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=1)
+    check_range(config)
+    return config
+
+
+def roots(config, numeral):
+    """The roots the chord may have in the session's key: every note of the range that is its degree."""
+    pc = (parse_key(config["key"]) + SEMITONES[CHORDS[numeral][0]]) % 12
+    return [m for m in harmony.roots(config) if m % 12 == pc]
+
+
+def check_range(config):
+    """A SystemExit when the range has no root for some chord of the list in the session's key."""
+    missing = [n for n in config["numerals"] if not roots(config, n)]
+    if missing:
+        raise SystemExit(f"--range {' '.join(config['range'])}: no root in it for {' '.join(missing)} in {config['key']}; an octave at least")
+
+
+class Builder:
+    def __init__(self, config, bank):
+        self.config = config
+        self.bank = bank
+        self.beat = 60.0 / config["bpm"]
+        self.visual = config["answer"] == "visual"
+        tonic = tonic_midi(parse_key(config["key"]))
+        # the drone as under the degrees: its root two octaves under the middle-register tonic
+        self.score = Score(drone={"midi": tonic - 24} if config["drone"] == "yes" else None, voice=bank.name)
+        self.player = harmony.Player(self.score, self.beat, config["arpeggio"], LEVEL, BASS, harmony.bassed(config))
+
+    def voice_beats(self, numeral):
+        return 0 if self.visual else max(1, math.ceil((self.bank.seconds(clip(numeral)) - SPOKEN_OVER) / self.beat))
+
+    def midis(self, numeral, root, inversion=0):
+        return harmony.voicing(root, CHORDS[numeral][1], self.config["voicing"] == "open", inversion, harmony.bassed(self.config))
+
+    def cadence(self, t):
+        """The key's cadence in close root-position chords around the middle of the range, a
+        beat each and the last two, over the tonic held low; then the tonic alone in three
+        octaves. Starting at t. Returns next_t."""
+        middle = dict(self.config, range=list(harmony.RANGE))
+        chords = CADENCES[minor(self.config["numerals"])]
+        tonic = tonic_midi(parse_key(self.config["key"]))
+        held = CADENCE_BEATS * (len(chords) + 1) * self.beat
+        for octave, voice, level in PEDAL:
+            self.score.notes.append(Note(t, held + RING, tonic + 12 * octave, level, voice=voice))
+        for i, numeral in enumerate(chords):
+            notes = harmony.voicing(roots(middle, numeral)[0], CHORDS[numeral][1])
+            t = self.player.block(t, notes, CADENCE_BEATS * (2 if i == len(chords) - 1 else 1), bassed=False)
+        for octave, level in TONIC:
+            self.score.notes.append(Note(t, TONIC_BEATS * self.beat + RING, tonic + 12 * octave, level))
+        return t + (TONIC_BEATS + CADENCE_REST_BEATS) * self.beat
+
+    def cadence_seconds(self):
+        return (CADENCE_BEATS * (len(CADENCES[False]) + 1) + TONIC_BEATS + CADENCE_REST_BEATS) * self.beat
+
+    def again(self, t, idx, count):
+        """The cadence once more when question `idx` of `count` is one it comes before, unless
+        half a round of questions or fewer are left: a cadence for the last one or two is
+        the session ending on a wait. Returns next_t."""
+        every = self.config.get("cadence", 0)
+        return self.cadence(t) if every and idx and idx % every == 0 and count - idx > every // 2 else t
+
+    def per_question(self, seconds):
+        """A question's seconds with its share of the cadences that come back."""
+        every = self.config.get("cadence", 0)
+        return seconds + (self.cadence_seconds() / every if every else 0)
+
+    def phrase(self, t, numeral, midis):
+        """Question at t. Returns (window_end, next_t)."""
+        return self.player.question(t, midis, None if self.visual else clip(numeral), self.voice_beats(numeral))
+
+    def max_phrase(self):
+        numerals = self.config["numerals"]
+        widest = max(len(harmony.QUALITIES[CHORDS[n][1]][0]) for n in numerals)
+        return self.player.question_beats(widest, max(self.voice_beats(n) for n in numerals)) * self.beat
+
+
+def draw(rng, config, count):
+    """(numeral, root midi, inversion): a chord of the list, each as likely; whichever of its
+    roots in the range; one of the positions it may be in. Never the exact same question
+    twice in a row."""
+    numerals = config["numerals"]
+    out = []
+    for _ in range(count):
+        while True:
+            n = rng.choice(numerals)
+            q = (n, rng.choice(roots(config, n)), rng.choice(harmony.positions(CHORDS[n][1], config["inversions"])))
+            if not out or q != out[-1] or len(numerals) == 1:
+                break
+        out.append(q)
+    return out
+
+
+def build_session(config, bank, rng=None):
+    """Score + key items for a fresh session of config['minutes']."""
+    rng = rng or random.Random()
+    b = Builder(config, bank)
+    limit = config["minutes"] * 60
+    t = b.cadence(INTRO_BEATS * b.beat)
+    count = max(1, int((limit - t) // b.per_question(b.max_phrase())))
+    items = []
+    for idx, (numeral, root, inversion) in enumerate(draw(rng, config, count)):
+        t = b.again(t, idx, count)
+        midis = b.midis(numeral, root, inversion)
+        window_end, nxt = b.phrase(t, numeral, midis)
+        degree, quality = CHORDS[numeral]
+        items.append(dict(idx=idx, truth=numeral, ask_s=t, window_end_s=window_end,
+                          meta=dict(numeral=numeral, degree=degree, quality=quality, root_midi=root, inversion=inversion, midis=midis)))
+        t = nxt
+    b.score.seconds = t + OUTRO_SECONDS
+    return b.score, items, keymap(config["numerals"])

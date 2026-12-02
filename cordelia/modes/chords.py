@@ -1,141 +1,157 @@
-"""Chord qualities, one chord at a time, the answer spoken.
+"""Chord qualities, one chord at a time.
 
 No drone: the question is the quality of the chord relative to its own
 root, and a key under it would give the ear something else to hear it
-against. The root changes every question and is always the lowest note, so
-the bass tells you the root and the quality is all that is asked. The chord
-sounds for two beats; in levels 1-3 it then comes back one note at a time
-from the root up and holds, so the intervals inside it can be heard before
-answering; then two beats of clicks to answer in, the voice names it, and
-the chord sounds again. Levels 4-6 are the same chords with the arpeggio
-only after the voice. An answer counts anywhere before the voice, arpeggio
-heard or not.
+against. The root changes every question. The chord sounds for two beats and,
+with `--arpeggio before`, comes back one note at a time from the bass up and
+holds, so the intervals inside it can be heard before answering; then two
+beats to answer in, the voice names it, and the chord sounds again (as its
+arpeggio with `--arpeggio after`). With `--answer visual` no voice: the
+answer is written on the screen as the chord sounds again. A soft click marks
+every beat, louder in the two to answer in, so there is no dead air between
+chords and no key either. An answer counts anywhere before the voice.
 
-The ten qualities and the three sets follow Joe Luegers' "The 10 Best
+A session asks the list of qualities given on the command line (`triads`,
+`sevenths` and `all` stand for three of them); the list is the exercise, with
+how the chords are voiced and whether the arpeggio is heard before the answer
+(harmony.py: `--voicing`, `--inversions`, `--arpeggio`, `--range`). Until
+2026-12-02 there were six levels instead, each a list, a voicing and a place
+for the arpeggio at once (OLD_LEVELS); `read` gives those sessions' settings.
+
+The ten qualities and the three lists follow Joe Luegers' "The 10 Best
 Chords" (Epic Ear Training): the triads and the bare fifth first, the
-sevenths next, then all ten in open voicing with the root an octave down.
-A level is a row of LEVELS; every level's answers are stored as the same
-quality labels, so the stats read across them.
+sevenths next, then all ten. Every answer is stored as the quality's label,
+so the stats read across the lists.
 """
 
 import math
 import random
 
-from ..score import Clip, Note, Score
+from ..score import Note, Score
 from ..voice import VoiceBank
-from .degrees import NOTE_NAMES
+from . import harmony
+from .tonal import HOME_ROW
+from .harmony import QUALITIES
 
 NAME = "chords"
 
-# label: (semitones above the root, the word the voice says, the key that answers it,
-#         the spelling against the major scale)
-QUALITIES = {
-    "maj": ((0, 4, 7), "major", "M", "1 3 5"),
-    "min": ((0, 3, 7), "minor", "m", "1 ♭3 5"),
-    "sus4": ((0, 5, 7), "sus four", "s", "1 4 5"),
-    "aug": ((0, 4, 8), "augmented", "a", "1 3 ♯5"),
-    "5": ((0, 7), "five", "5", "1 5"),
-    "min7": ((0, 3, 7, 10), "minor seven", "n", "1 ♭3 5 ♭7"),
-    "maj7": ((0, 4, 7, 11), "major seven", "j", "1 3 5 7"),
-    "m7b5": ((0, 3, 6, 10), "half diminished", "h", "1 ♭3 ♭5 ♭7"),
-    "dom7": ((0, 4, 7, 10), "dominant seven", "d", "1 3 5 ♭7"),
-    "dim7": ((0, 3, 6, 9), "diminished seven", "o", "1 ♭3 ♭5 ♭♭7"),
-}
-LABELS = tuple(QUALITIES)        # the order the stats list the qualities in
 TRIADS = ("maj", "min", "sus4", "aug", "5")
-# Sevenths least to most tense, Luegers' ranking; the cheat sheet shows them in this order.
+# Sevenths least to most tense, Luegers' ranking.
 SEVENTHS = ("min7", "maj7", "m7b5", "dom7", "dim7")
+LABELS = TRIADS + SEVENTHS       # what may be asked, and the order the stats list the qualities in
+SHORTHANDS = {"triads": TRIADS, "sevenths": SEVENTHS, "all": LABELS}
 
-# qualities: what may be asked; open: the root an octave under the rest;
-# arpeggio: "before" the answer window (levels 1-3) or only "after" the voice.
-SETS = (
-    (TRIADS, False, "major, minor, sus4, augmented and bare fifth, close voicing"),
-    (SEVENTHS, False, "the five seventh chords, close voicing"),
-    (TRIADS + SEVENTHS, True, "all ten, the root an octave under the rest"),
-)
-LEVELS = {}
-for _n, (_q, _open, _about) in enumerate(SETS, 1):
-    LEVELS[_n] = dict(qualities=_q, open=_open, arpeggio="before", about=_about + ", arpeggiated before you answer")
-for _n, (_q, _open, _about) in enumerate(SETS, 4):
-    LEVELS[_n] = dict(qualities=_q, open=_open, arpeggio="after", about=_about + ", arpeggiated after the answer")
+# One hand answers, on the nine keys the degrees are answered on and the one beside them: each
+# quality has a digit, and the key that sits under that digit on a layer (as HOME_ROW; u and y
+# are 8 and 9, o is 0). Laid out as on a number pad, a family a column, plainest in the middle:
+#     7 maj7   8 min7   9 dom7
+#     4 maj    5 min    6 sus4    0 aug
+#     1 5      2 m7b5   3 dim7
+# Until 2026-12-02 a letter each (M m s a 5, n j h d o), which took both hands and a shift.
+PAD = (("maj7", "min7", "dom7"), ("maj", "min", "sus4", "aug"), ("5", "m7b5", "dim7"))
+DIGIT = {"5": 1, "m7b5": 2, "dim7": 3, "maj": 4, "min": 5, "sus4": 6, "maj7": 7, "min7": 8, "dom7": 9, "aug": 0}
+UNDER = "o" + HOME_ROW + "uy"    # the key under each digit, 0 to 9
 
-# The root in close position lies in this octave (F3 to E4), so the widest
-# chord tops out around D5; open voicing drops the root an octave.
-ROOT_LOW, ROOT_HIGH = 53, 64
+# The levels there were until 2026-12-02: (the list, the voicing, where the arpeggio went).
+OLD_LEVELS = {1: (TRIADS, "close", "before"), 2: (SEVENTHS, "close", "before"), 3: (LABELS, "open", "before"),
+              4: (TRIADS, "close", "after"), 5: (SEVENTHS, "close", "after"), 6: (LABELS, "open", "after")}
 
-CHORD_BEATS = 2
-PAUSE_BEATS = 2                # the answer window, a click a beat
-AGAIN_BEATS = 2                # the chord after the voice
-ARPEGGIO_BEATS = 0.5           # between the notes of the arpeggio
-ARPEGGIO_HOLD_BEATS = 1        # the whole chord held after the last note enters, at least;
-                               # the arpeggio is rounded up to whole beats so the clicks stay on the beat
-REST_BEATS = 1
-INTRO_BEATS = 2                # silence before the first question
+INTRO_BEATS = 2                # two clicks before the first question
 OUTRO_SECONDS = 0.0            # no drone to fade, so nothing after the last rest
-RING = 0.25
-CHORD_LEVEL = 0.8              # per note in the block: 0.55 sat 4-5 dB under a melody note once the strike decayed
-ARPEGGIO_LEVEL = 1.0
-CLICK_LEVEL = 0.5
+CLICK_LEVEL = 0.5              # the beats to answer in
+SOFT_CLICK_LEVEL = 0.2         # every other beat (since 2026-12-02; silence before)
+ANSWERS = ("spoken", "visual")   # the quality said, then the chord again; or the chord again and no voice (the answer is on the screen)
 
-DEFAULTS = dict(minutes=4.0, bpm=50.0, level=1, voice="default")
-
-
-def keymap(level):
-    return {QUALITIES[q][2]: q for q in LEVELS[level]["qualities"]}
+# no `range` here: a session without one in the last config gets harmony.RANGE
+DEFAULTS = dict(minutes=4.0, bpm=50.0, qualities=TRIADS, voice="default", answer="spoken", **harmony.DEFAULTS)
 
 
-def spoken(level):
-    return {q: QUALITIES[q][1] for q in LEVELS[level]["qualities"]}
+def read(config):
+    """A session's config as one of today's: a session from before 2026-12-02 has a level, and
+    gets the list, the voicing and the arpeggio that level was, root position, the one range
+    there was and a spoken answer."""
+    if config is None or "qualities" in config:
+        return config
+    qualities, voicing, arpeggio = OLD_LEVELS[config["level"]]
+    return dict(config, qualities=list(qualities), voicing=voicing, inversions="root", arpeggio=arpeggio, bass="no",
+                range=list(harmony.RANGE), answer="spoken")
+
+
+def parse_qualities(words):
+    """Labels and shorthands from the command line -> the list of qualities, in LABELS order
+    and without repeats, or a SystemExit saying why not."""
+    labels = []
+    for w in words:
+        labels += SHORTHANDS.get(w.lower(), (w,))
+    bad = [l for l in labels if l not in LABELS]
+    if bad:
+        raise SystemExit(f"no such chord: {' '.join(bad)}. Use {' '.join(LABELS)}, or {', '.join(SHORTHANDS)}.")
+    return tuple(l for l in LABELS if l in labels)
+
+
+def short(qualities):
+    """A list as its shorthand when it has one (`sevenths`), else as it is."""
+    return next((name for name, l in SHORTHANDS.items() if tuple(l) == tuple(qualities)), " ".join(qualities))
+
+
+def keymap(qualities):
+    """Each quality's digit and the key under it."""
+    return {k: q for q in qualities for k in (str(DIGIT[q]), UNDER[DIGIT[q]])}
+
+
+def spoken(qualities):
+    return {q: QUALITIES[q][1] for q in qualities}
 
 
 def exercise(config, brief=False):
-    """What the session drilled, after the mode name in the stats: its level."""
-    return (str(config["level"]),)
+    """What the session drilled, after the mode name in the stats: its list, then what of
+    the voicing and the arpeggio changes what is heard before the answer."""
+    config = read(config)
+    return (short(config["qualities"]), *harmony.exercise(config))
 
 
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
-    return [("level", f"{config['level']}: {LEVELS[config['level']]['about']}"), ("bpm", f"{config['bpm']:g}"),
-            ("voice", config.get("voice", "default"))]
+    return [("chords", " ".join(config["qualities"])), *harmony.settings(config), ("bpm", f"{config['bpm']:g}"),
+            ("answer", config["answer"]), ("voice", "none" if config["answer"] == "visual" else config.get("voice", "default"))]
 
 
 def bank(config, data_dir):
     b = VoiceBank(config.get("voice", "default"), data_dir)
-    b.ensure(spoken(config["level"]))
+    if config["answer"] != "visual":
+        b.ensure(spoken(config["qualities"]))
     return b
 
 
 def configure(a, last_config, rng):
     """A session config from the parsed flags, or a SystemExit saying why not."""
-    level = a.level
-    if level not in LEVELS:
-        raise SystemExit(f"level {level}: choose from {', '.join(map(str, LEVELS))}")
+    qualities = parse_qualities(a.qualities)
     if a.minutes <= 0:
         raise SystemExit("--minutes must be positive")
-    return dict(minutes=a.minutes, bpm=a.bpm, level=level, voice=a.voice, keys=1)
+    if a.answer not in ANSWERS:
+        raise SystemExit(f"--answer is {' or '.join(ANSWERS)}")
+    return dict(minutes=a.minutes, bpm=a.bpm, qualities=list(qualities), **harmony.configure(a, last_config),
+                voice=a.voice, answer=a.answer, keys=1)
 
 
 def hint(config, width):
-    """A cheat sheet: key (chord symbol) spelling against the major scale,
-    in as many equal columns as fit in `width`."""
-    entries = [f"{QUALITIES[q][2]} ({q}){' ' * (5 - len(q))}{QUALITIES[q][3]}" for q in LEVELS[config["level"]]["qualities"]]
-    cell = max(map(len, entries)) + 3
-    per_line = max(1, (width + 4) // cell)
-    rows = [entries[i:i + per_line] for i in range(0, len(entries), per_line)]
-    return "\n".join("".join(e.ljust(cell) for e in row).rstrip() for row in rows)
+    """The keys as they lie under the hand, a row of the number pad a line: the digit, the key
+    under it, the chord, and where there is room its spelling against the major scale."""
+    asked = set(config["qualities"])
+    columns = [i for i in range(max(map(len, PAD))) if any(row[i] in asked for row in PAD if i < len(row))]   # a column nothing is asked from is left out
+    def lines(spelt):
+        cell = lambda q: f"{DIGIT[q]} {UNDER[DIGIT[q]]}  {q}" + (f"{' ' * (5 - len(q))} {QUALITIES[q][2]}" if spelt else "")  # noqa: E731
+        wide = max(len(cell(q)) for q in asked) + 3
+        return ["".join((cell(row[i]) if i < len(row) and row[i] in asked else "").ljust(wide) for i in columns).rstrip()
+                for row in PAD if asked & set(row)]
+    return "\n".join(lines(True) if max(map(len, lines(True))) <= width else lines(False))
 
 
 def status(current, n, typed, config, item=None):
-    answer = f"{QUALITIES[typed[-1]][2]} ({typed[-1]})" if typed else " "
-    return f"{current} / {n}   [{answer}]"
-
-
-def voicing(root, quality, open_):
-    """MIDI notes, root lowest."""
-    notes = [root + i for i in QUALITIES[quality][0]]
-    if open_:
-        notes[0] -= 12
-    return notes
+    """The question, the chord typed, and two lines under it the right answer once it has been
+    given, under the typed one."""
+    head = f"{current} / {n}   "
+    return f"{head}[{typed[-1] if typed else ' '}]\n\n" + (" " * (len(head) + 1) + item["truth"] if item else "")
 
 
 class Builder:
@@ -143,65 +159,44 @@ class Builder:
         self.config = config
         self.bank = bank
         self.beat = 60.0 / config["bpm"]
-        self.open = LEVELS[config["level"]]["open"]
-        self.arpeggio_when = LEVELS[config["level"]]["arpeggio"]
+        self.visual = config["answer"] == "visual"
         self.score = Score(voice=bank.name)
+        self.player = harmony.Player(self.score, self.beat, config["arpeggio"], bassed=harmony.bassed(config))
+        self.windows = []            # (start, end) of each stretch of beats to answer in
 
-    def block(self, t, midis, beats, level=CHORD_LEVEL):
-        for m in midis:
-            self.score.notes.append(Note(t, beats * self.beat + RING, m, level, voice="chord"))
-        return t + beats * self.beat
+    def voice_beats(self, quality):
+        return 0 if self.visual else max(1, math.ceil(self.bank.seconds(quality) / self.beat))
 
-    def clicks(self, t, beats=PAUSE_BEATS):
-        for _ in range(beats):
-            self.score.notes.append(Note(t, 0.03, 84, CLICK_LEVEL, voice="click"))
-            t += self.beat
-        return t
-
-    @staticmethod
-    def arpeggio_beats(n):
-        return math.ceil(ARPEGGIO_BEATS * (n - 1) + ARPEGGIO_HOLD_BEATS)
-
-    def arpeggio(self, t, midis):
-        """From the root up, each note entering half a beat after the last and
-        holding until the section ends. Returns next_t."""
-        end = t + self.arpeggio_beats(len(midis)) * self.beat
-        for i, m in enumerate(midis):
-            start = t + i * ARPEGGIO_BEATS * self.beat
-            self.score.notes.append(Note(start, end - start + RING, m, ARPEGGIO_LEVEL, voice="chord"))
-        return end
-
-    def phrase(self, t, root, quality):
+    def phrase(self, t, quality, midis):
         """Question at t. Returns (window_end, next_t)."""
-        beat = self.beat
-        midis = voicing(root, quality, self.open)
-        t = self.block(t, midis, CHORD_BEATS)
-        if self.arpeggio_when == "before":
-            t = self.arpeggio(t, midis)
-        voice_t = self.clicks(t)
-        self.score.clips.append(Clip(voice_t, quality))
-        t = voice_t + max(1, math.ceil(self.bank.seconds(quality) / beat)) * beat
-        t = self.arpeggio(t, midis) if self.arpeggio_when == "after" else self.block(t, midis, AGAIN_BEATS)
-        return voice_t, t + REST_BEATS * beat
+        window_end, t = self.player.question(t, midis, None if self.visual else quality, self.voice_beats(quality))
+        self.windows.append((window_end - harmony.PAUSE_BEATS * self.beat, window_end))
+        return window_end, t
+
+    def clicks(self, end):
+        """A click on every beat up to `end`, louder on the beats to answer in."""
+        for i in range(round(end / self.beat)):
+            t = i * self.beat
+            loud = any(a - 1e-6 <= t < b - 1e-6 for a, b in self.windows)
+            self.score.notes.append(Note(t, 0.03, 84, CLICK_LEVEL if loud else SOFT_CLICK_LEVEL, voice="click"))
 
     def max_phrase(self):
-        spec = LEVELS[self.config["level"]]
-        longest = max(self.bank.seconds(q) for q in spec["qualities"])
-        widest = max(len(QUALITIES[q][0]) for q in spec["qualities"])
-        again = self.arpeggio_beats(widest) if self.arpeggio_when == "after" else AGAIN_BEATS
-        before = self.arpeggio_beats(widest) if self.arpeggio_when == "before" else 0
-        return (CHORD_BEATS + before + PAUSE_BEATS + max(1, math.ceil(longest / self.beat))
-                + again + REST_BEATS) * self.beat
+        qualities = self.config["qualities"]
+        widest = max(len(QUALITIES[q][0]) for q in qualities)
+        return self.player.question_beats(widest, max(self.voice_beats(q) for q in qualities)) * self.beat
 
 
-def draw(rng, level, count):
-    """(root midi, quality) pairs: never the exact same chord twice in a row."""
-    questions = [(r, q) for r in range(ROOT_LOW, ROOT_HIGH + 1) for q in LEVELS[level]["qualities"]]
+def draw(rng, config, count):
+    """(root midi, quality, inversion): the root and the quality each drawn evenly, then one
+    of the positions the chord may be in; never the exact same chord twice in a row."""
+    questions = [(r, q) for r in harmony.roots(config) for q in config["qualities"]]
     out = []
     for _ in range(count):
-        q = rng.choice(questions)
-        while out and q == out[-1]:
-            q = rng.choice(questions)
+        while True:
+            root, quality = rng.choice(questions)
+            q = (root, quality, rng.choice(harmony.positions(quality, config["inversions"])))
+            if not out or q != out[-1] or len(questions) == 1:
+                break
         out.append(q)
     return out
 
@@ -210,17 +205,16 @@ def build_session(config, bank, rng=None):
     """Score + key items for a fresh session of config['minutes']."""
     rng = rng or random.Random()
     b = Builder(config, bank)
-    level = config["level"]
     limit = config["minutes"] * 60
     t = INTRO_BEATS * b.beat
     count = max(1, int((limit - t) // b.max_phrase()))
     items = []
-    for idx, (root, quality) in enumerate(draw(rng, level, count)):
-        window_end, nxt = b.phrase(t, root, quality)
-        items.append(dict(idx=idx, truth=quality, ask_s=t, window_end_s=window_end,
-                          meta=dict(level=level, quality=quality, root=NOTE_NAMES[root % 12], root_midi=root,
-                                    midis=voicing(root, quality, b.open))))
-        t = nxt
+    for idx, (root, quality, inversion) in enumerate(draw(rng, config, count)):
+        midis = harmony.voicing(root, quality, config["voicing"] == "open", inversion, harmony.bassed(config))
+        ask = t
+        window_end, t = b.phrase(t, quality, midis)
+        items.append(dict(idx=idx, truth=quality, ask_s=ask, window_end_s=window_end,
+                          meta=dict(quality=quality, root=harmony.root_name(root), root_midi=root, inversion=inversion, midis=midis)))
+    b.clicks(t)
     b.score.seconds = t + OUTRO_SECONDS
-    return b.score, items, keymap(level)
-
+    return b.score, items, keymap(config["qualities"])

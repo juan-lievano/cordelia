@@ -5,7 +5,8 @@ up most, and right% by how long the answer took, by key, by register, by the
 leap from the note before, by hour. Then the melodies note by note, the pairs of
 notes in a row missed most, every run of
 two and of three notes inside them as a dot (times heard against right%), the chord
-qualities, and records.
+qualities, the chords of a key one at a time (numerals) and in progressions (whole,
+by position, and chord by chord), and records.
 
 A box is (title, body, note). They are packed into as few rows as the
 terminal's width allows, every row stretched to the widest and every box in a
@@ -219,8 +220,8 @@ def drills_box(rows, title):
             "s = the median seconds from the question to the answer")
 
 
-def confusions(rows, mode, what):
-    """Each label asked: how often, how often right, how fast, and what it was taken for most when missed."""
+def confusions(rows, mode, what, timed=True):
+    """Each label asked: how often, how often right, how fast (unless not `timed`), and what it was taken for most when missed."""
     by = groups(rows, lambda r: r["truth"])
     body = []
     for label in sorted(by, key=order(mode)):
@@ -228,9 +229,9 @@ def confusions(rows, mode, what):
         wrong = Counter(r["answer"] for r in rs if r["correct"] == 0)
         took, n = wrong.most_common(1)[0] if wrong else (None, 0)
         misses = sum(r["correct"] != 1 for r in rs)
-        body.append((label, len(rs), hbar(right(rs) / 100), right(rs), seconds([r for r in rs if r["correct"] == 1]),
+        body.append((label, len(rs), hbar(right(rs) / 100), right(rs), *([seconds([r for r in rs if r["correct"] == 1])] if timed else []),
                      took, 100 * n / misses if misses else None))
-    cols = [(what, "<", ""), ("asked", ">", "d"), ("", "<", ""), ("right %", ">", ".0f"), ("s", ">", ".1f"),
+    cols = [(what, "<", ""), ("asked", ">", "d"), ("", "<", ""), ("right %", ">", ".0f"), *([("s", ">", ".1f")] if timed else []),
             ("taken for", "<", ""), ("% of misses", ">", ".0f")]
     return table(cols, body)
 
@@ -483,6 +484,47 @@ def chords_box(rows):
     return ("chords", confusions(rows, "chords", "quality"), "s = the median seconds to a right answer · taken for = the wrong answer given most")
 
 
+def numerals_box(rows):
+    """The chords of a key asked one at a time: each numeral and what it was taken for."""
+    if len(rows) < MIN_ROW:
+        return None
+    return ("numerals", confusions(rows, "numerals", "chord"), "s = the median seconds to a right answer · taken for = the wrong answer given most")
+
+
+def chord_by_chord(rows):
+    """A progression's chords as questions of their own: one for each chord of every
+    progression answered with as many numerals as it has chords, right or not by itself."""
+    return [dict(truth=t, answer=a, correct=int(t == a), latency=None)
+            for r in rows if r["answer"] is not None and len(r["answer"].split()) == len(r["truth"].split())
+            for t, a in zip(r["truth"].split(), r["answer"].split())]
+
+
+def progressions_box(rows):
+    """Progressions chord by chord: whole, per position, and how many chords off."""
+    rows = [r for r in rows if r["answer"] is not None and len(r["answer"].split()) == len(r["truth"].split())]
+    if len(rows) < MIN_ROW:
+        return None
+    length = Counter(len(r["truth"].split()) for r in rows).most_common(1)[0][0]
+    pairs = [(r["truth"].split(), r["answer"].split()) for r in rows if len(r["truth"].split()) == length]
+    n = len(pairs)
+    at = [100 * sum(t[i] == a[i] for t, a in pairs) / n for i in range(length)]
+    off = Counter(sum(x != y for x, y in zip(t, a)) for t, a in pairs)
+    left = table([("chord", "<", ""), ("", "<", ""), ("right %", ">", ".0f")],
+                 [(f"{i + 1}{('st', 'nd', 'rd')[i] if i < 3 else 'th'}", hbar(p / 100), p) for i, p in enumerate(at)])
+    facts = [("every chord right", 100 * off[0] / n), ("one chord off", 100 * off[1] / n), ("two or more off", 100 * sum(v for k, v in off.items() if k >= 2) / n)]
+    rightside = table([("of the progressions", "<", ""), ("", "<", ""), ("%", ">", ".0f")], [(f, hbar(p / 100), p) for f, p in facts])
+    return (f"progressions · {n} of them, {length} chords each", beside([left, rightside]), None)
+
+
+def progression_chords_box(rows):
+    """Every chord heard inside a progression: how often right, and what it was taken for."""
+    each = chord_by_chord(rows)
+    if len(each) < MIN_ROW:
+        return None
+    return ("progressions · chord by chord", confusions(each, "numerals", "chord", timed=False),
+            "a chord is right by itself here, whatever the rest of its progression · taken for = the wrong answer given most")
+
+
 def streaks(days):
     """(longest run of consecutive days, the run ending on the last day)."""
     best = run = 1
@@ -553,6 +595,10 @@ def report(con, key=None, tag=None):
                   matrix_box(single, f"degrees · every question, {len(single)}"), mixups(single, "degrees"), speed_box(single), keys_box(single), register_box(single), leaps_box(single), hours_box(single)]
     chords = [r for r in rows if r["mode"] == "chords"]
     melodies = [r for r in rows if r["mode"] == "melody"]
-    parts += [melody_box(melodies), pairs_box(melodies), chords_box(chords), matrix_box(chords, f"chords · every question, {len(chords)}")]
+    numerals = [r for r in rows if r["mode"] == "numerals"]
+    progressions = [r for r in rows if r["mode"] == "progressions"]
+    parts += [melody_box(melodies), pairs_box(melodies), chords_box(chords), matrix_box(chords, f"chords · every question, {len(chords)}"),
+              numerals_box(numerals), matrix_box(numerals, f"numerals · every question, {len(numerals)}"),
+              progressions_box(progressions), progression_chords_box(progressions)]
     clouds = [c for c in (fragments_box(melodies, n) for n in RUNS) if c]
     print("\n" + soft(grid([p for p in parts if p], clouds)) + "\n")

@@ -57,19 +57,49 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;past the last note / backspace | starts over / clears                            |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Chords**     | `cordelia chords`                      | last session's settings                         |
-|                | `cordelia chords 1`                    | maj min sus4 aug 5                              |
-|                | `cordelia chords 2`                    | dom7 maj7 min7 dim7 m7b5                        |
-|                | `cordelia chords 3`                    | all ten, root an octave down                    |
-|                | `cordelia chords 4-6`                  | same sets, arpeggio after the answer            |
+|                | `cordelia chords triads`               | maj min sus4 aug 5                              |
+|                | `cordelia chords sevenths`             | min7 maj7 m7b5 dom7 dim7                        |
+|                | `cordelia chords all`                  | all ten                                         |
+|                | `cordelia chords maj7 dom7`            | any of them                                     |
+|                | &nbsp;&nbsp;`--voicing open`           | lowest note an octave down (last; close)        |
+|                | &nbsp;&nbsp;`--inversions any`         | any position (last; root)                       |
+|                | &nbsp;&nbsp;`--bass yes`               | the root again in the bass, E1-Eb2 (last; no)   |
+|                | &nbsp;&nbsp;`--arpeggio after`         | `before` `only` `after` `none` (last; before)   |
+|                | &nbsp;&nbsp;`--range wide`             | roots C3-B4; `middle` F3-E4; or two notes       |
+|                | &nbsp;&nbsp;`--answer visual`          | no voice, the name on screen (last; spoken)     |
 |                | &nbsp;&nbsp;`--minutes 5`              | length (last; 4)                                |
 |                | &nbsp;&nbsp;`--bpm 40`                 | tempo (last; 50)                                |
 |                | &nbsp;&nbsp;`--voice Samantha`         | any `say -v ?` voice (last; system)             |
 |                | &nbsp;tension, most to least | dim7, dom7, m7b5, maj7, min7                    |
-|                | `M` maj · 1 3 5                        | `d` dom7 · 1 3 5 b7                             |
-|                | `m` min · 1 b3 5                       | `j` maj7 · 1 3 5 7                              |
-|                | `s` sus4 · 1 4 5                       | `n` min7 · 1 b3 5 b7                            |
-|                | `a` aug · 1 3 #5                       | `o` dim7 · 1 b3 b5 bb7                          |
-|                | `5` 5 · 1 5                            | `h` m7b5 · 1 b3 b5 b7                           |
+|                | `4` `n` maj · 1 3 5                    | `7` `l` maj7 · 1 3 5 7                          |
+|                | `5` `e` min · 1 b3 5                   | `8` `u` min7 · 1 b3 5 b7                        |
+|                | `6` `i` sus4 · 1 4 5                   | `9` `y` dom7 · 1 3 5 b7                         |
+|                | `0` `o` aug · 1 3 #5                   | `2` `,` m7b5 · 1 b3 b5 b7                       |
+|                | `1` `h` 5 · 1 5                        | `3` `.` dim7 · 1 b3 b5 bb7                      |
+|   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
+| **Numerals**   | `cordelia numerals`                    | last session's settings                         |
+|                | `cordelia numerals major`              | I ii iii IV V vi vii°                           |
+|                | `cordelia numerals minor V`            | i ii° bIII iv v bVI bVII, and V                 |
+|                | `cordelia numerals major7`             | Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7 (`minor7`)   |
+|                | `cordelia numerals major V7/V bVI`     | any numerals; `V7/V` is stored as `II7`         |
+|                | &nbsp;typing a numeral | `viio` = vii°, `iim7b5` = iiø7, `IM7` = Imaj7   |
+|                | &nbsp;&nbsp;`--drone no`               | no drone, cadence only (last; no)               |
+|                | &nbsp;&nbsp;`--cadence 4`              | cadence again every 4 questions (last; 4), 0: start only |
+|                | &nbsp;&nbsp;`--key D Eb`               | as degrees                                      |
+|                | &nbsp;&nbsp;`--voicing` `--inversions` `--bass` `--arpeggio` `--range` | as chords (arpeggio at first: none) |
+|                | &nbsp;&nbsp;`--answer spoken`          | the numeral said (last; visual)                 |
+|                | &nbsp;&nbsp;`--minutes 5` `--bpm 70`   | (last; 4, 60)                                   |
+|                | &nbsp;keys | the root's degree: `1`-`7` or `h , . n e i l`   |
+|                | &nbsp;two chords on a degree | key again for the next (`4` IV, `44` iv), or shifted |
+|   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
+| **Progressions** | `cordelia progressions`              | last session's settings                         |
+|                | `cordelia progressions major`          | chords in a row from that list                  |
+|                | &nbsp;&nbsp;`--length 4`               | chords each (last; 4)                           |
+|                | &nbsp;&nbsp;`--hearings 2`             | times heard before the answer (last; 2)         |
+|                | &nbsp;&nbsp;`--think 4`                | beats of clicks before the answer (last; 4)     |
+|                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
+|                | &nbsp;keys | a numeral a chord; second chord on a degree: shifted |
+|                | &nbsp;past the last chord / backspace | starts over / clears                            |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Any drill**  | `--run 20`                             | rounds of `--minutes` for ~20 min, one box redrawn |
 |                | `--tag headphones`                     | sticky tag; `none` clears                       |
@@ -99,7 +129,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--bars 20`                | at most 20 bars, same width: fewer are fatter   |
 |                | &nbsp;confusions | rows asked, latest 500 q; degrees and chords    |
 |                | `cordelia history`                     | settings played (named as the flags), sessions + minutes played each, newest first |
-|                | &nbsp;&nbsp;`history melody`           | that drill (`degrees` `focus` `melody` `chords`) |
+|                | &nbsp;&nbsp;`history melody`           | that drill (`degrees` `focus` `melody` `chords` `numerals` `progressions`) |
 |                | `cordelia journal`                     | a cell a day, a dot per 2 min practised         |
 |                | `cordelia rescore`                     | rebuild answers from the key presses            |
 |                | `cordelia deprecate 18-46 --because "…"` | leave sessions out of the stats, kept; `--mode melody`, `--undo`; alone: the list |

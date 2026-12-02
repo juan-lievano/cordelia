@@ -33,8 +33,13 @@ python3 -m cordelia melody                         # the last melody session's s
 python3 -m cordelia melody 1 2 b3 4 5 --length 3 --spread 0.5 --key G --singer chengu
 python3 -m cordelia melody minor --range low       # = E1 0 12, a bass line: the tonic (E1 to Eb2) up to its octave (high = G4 0 12)
 python3 -m cordelia melody minor --range E1 0 19   # the same, up to the fifth over the octave
-python3 -m cordelia chords                         # the last chords session's settings (at first: 4 min, 50 BPM, level 1)
-python3 -m cordelia chords 2                       # the sevenths; 3: all ten, open voicing; 4-6: the same without the arpeggio first
+python3 -m cordelia chords                         # the last chords session's settings (at first: 4 min, 50 BPM, the triads, the arpeggio before the answer)
+python3 -m cordelia chords sevenths --answer visual --arpeggio after   # no voice: the name on the screen, then the arpeggio
+python3 -m cordelia chords maj7 dom7 --inversions any --range wide     # just those two, in any position, the roots over two octaves
+python3 -m cordelia numerals major                 # chords in a key: which one, as a Roman numeral
+python3 -m cordelia numerals I IV V vi --bass yes  # just those four, a bass note under each chord
+python3 -m cordelia numerals minor V V7/V bII --key D A   # the list is any numerals: the minor key's own, its V, the V7 of V, the flat two
+python3 -m cordelia progressions major --length 4 --hearings 2   # four chords in a row, a numeral typed for each
 python3 -m cordelia review                         # listen to b3 4 b7 in a fresh key: cadence, scales, the tonic, pairs, triples, named, on a staff as it plays; nothing recorded
 python3 -m cordelia review b3 4 --minutes 2 --bpm 50
 python3 -m cordelia stats                          # the last exercise played: histogram, trend, confusions
@@ -43,7 +48,7 @@ python3 -m cordelia stats --mode melody            # the last melody session's r
 python3 -m cordelia stats --bars 20                # 20 bars in the histogram instead of 60, in the same width: fewer are fatter
 python3 -m cordelia stats --full                   # the whole record: every drill in one table, the degrees by mix-up,
                                                    # speed, key, register, the note before and hour, melodies (note by note, the pairs of notes missed most, and every
-                                                   # run of two and of three notes as a dot: times heard against right%), chords, records
+                                                   # run of two and of three notes as a dot: times heard against right%), chords, numerals, progressions, records
 python3 -m cordelia history degrees                # every combination of settings played, its sessions, minutes, right%, last played
 python3 -m cordelia journal                        # minutes practised, a cell per day, a column per week
 python3 -m cordelia rescore                        # rebuild answers from the raw presses
@@ -208,14 +213,13 @@ shown as "any move").
 
 No drone: a chord is asked for its quality relative to its own root, and a
 key under it would be something else to hear it against. The root changes
-every question, F3 to E4, and is always the lowest note, so the bass gives
-the root and the quality is all that is asked. Levels 1-3:
+every question. With `--arpeggio before` and a spoken answer:
 
 ```
 beats 1-2   the chord
-beats 3-4   the chord again a note at a time from the root up, half a beat
+beats 3-4   the chord again a note at a time from the lowest up, half a beat
             apart, each held (three beats for a four-note chord)
-beats 5-6   a click a beat          — the answer window runs from the first
+beats 5-6   two beats to answer in  — the answer window runs from the first
                                       chord to the voice, so a key pressed
                                       before or during the arpeggio counts
 beat  7     the voice names it      — "minor seven", "half diminished"
@@ -223,17 +227,101 @@ beats 8-9   the chord
 beat  10    rest
 ```
 
-Levels 4-6 are the same chords without the arpeggio before the answer: the
-chord, two clicks, the voice, then the arpeggio. The ten qualities and the
-three sets are Joe Luegers' "The 10 Best Chords" (Epic Ear Training): levels
-1 and 4 are major, minor, sus4, augmented and the bare fifth in close voicing
-(`M m s a 5`); 2 and 5 the dominant, major, minor, diminished and
-half-diminished sevenths (`d j n o h`); 3 and 6 all ten with the root an
-octave under the rest. No diminished triad: the diminished seventh stands in
-for it. Levels are rows of `LEVELS` in `cordelia/modes/chords.py`; the answer
-is stored as the quality label (`maj`, `m7b5`, ...) whatever the level, so
-the confusion matrix reads across them, and the keymap is stored with each
-session, so the keys can change without touching the record.
+A soft click marks every beat, louder on the two to answer in (since
+2026-12-02; before, silence but for those two). `--answer visual` drops the
+voice and its beat: the name shows on the screen as the chord comes again,
+under the one typed. The session's list of qualities is the exercise, any
+of `maj min sus4 aug 5 min7 maj7 m7b5 dom7 dim7`, or `triads`, `sevenths`,
+`all`: Joe Luegers' "The 10 Best Chords" (Epic Ear Training). No diminished
+triad: the diminished seventh stands in for it. How a chord sounds is four
+flags, the same for every drill that asks chords (`cordelia/modes/harmony.py`):
+
+```
+--voicing close | open          open: the lowest note an octave under the rest
+--inversions root | any         any: each chord in one of its positions, the root no longer the bass
+                                (the bare fifth stays on its root; inverted, a chord stays around its root)
+--bass no | yes                 yes: the root once more under the chord, in the bass register (E1 to Eb2, the
+                                synth's bass voice: for headphones), whatever the voicing and the inversion,
+                                as a band's bass is under its guitar
+--arpeggio before | only | after | none
+                                before: the chord, then its arpeggio, then the answer
+                                only: the arpeggio and no chord; the chord once the answer is given
+                                after: the chord; the arpeggio once the answer is given
+                                none: the chord both times
+--range middle | wide | C3 B4   the lowest and highest root: middle is F3 to E4, wide C3 to B4
+```
+
+The list, and whatever of those changes what is heard before the answer
+(open, inversions, a bass note, the arpeggio first or alone, a range other than
+`middle`), make the exercise the stats group by: `--arpeggio after` and
+`none` are one exercise. One hand answers, on the keys the degrees are
+answered on and `o`: each quality has a digit and the key under it, laid
+out as on a number pad, a family a column (the session's box shows the
+ones asked):
+
+```
+7 l  maj7    8 u  min7    9 y  dom7
+4 n  maj     5 e  min     6 i  sus4    0 o  aug
+1 h  5       2 ,  m7b5    3 .  dim7
+```
+
+The answer is stored as the quality label (`maj`, `m7b5`, ...) whatever the
+list, so the confusion matrix reads across them, and the keymap is stored
+with each session, so the keys can change without touching the record.
+Until 2026-12-02 the drill had six levels, each a list, a voicing and a
+place for the arpeggio at once (1-3: triads, sevenths, all ten open, the
+arpeggio before; 4-6 the same with it after), always spoken, always F3 to
+E4 in root position, and a letter a quality (`M m s a 5`, `n j h d o`);
+`chords.read` gives those sessions today's settings, and the stats name
+them by those (`chords sevenths · arpeggio first`).
+
+### The `numerals` mode
+
+Chords in a key: not what a chord is but where it sits. The session opens
+with the key's cadence (I IV V I, or i iv V i when the list is a minor
+key's, over the tonic held low, then the tonic alone in three octaves), and plays it again before every fourth question (`--cadence 4`; 0:
+at the start alone; not when half a round of questions or fewer are left, so
+the session does not end on a cadence and a question or two). No drone at first: a drone is a note under every chord,
+and iii over it is the tonic's major seventh in all but name. `--drone yes`
+holds the tonic as under the degrees. Each way of keeping the key is another
+exercise in the stats. Each question is one chord of the list,
+sounded as the chords drill sounds one (the four flags above; here
+`--arpeggio none` at first), two beats to answer in, the numeral said or
+shown, the chord again, a beat of rest. No clicks: the drone fills the gaps.
+
+The list is the exercise, any Roman numerals. A numeral is spelt against
+the major scale whatever the key, as a degree is: the minor key's chords
+are `i ii° bIII iv v bVI bVII`, and `bVI` is the same label borrowed into a
+major key. Upper case is major and lower minor; after it `°` (typed `o`)
+diminished, `+` augmented, `7` a seventh (`V7` dominant, `ii7` minor,
+`Imaj7` major, `iiø7` or `iim7b5` half diminished, `vii°7` diminished).
+`major`, `minor`, `major7` and `minor7` stand for those keys' seven; `minor`
+is the natural minor, so its major V is asked for by name (`minor V`). A
+chord is its root and its quality and has one label: a secondary dominant
+can be typed as it is thought of (`V7/V`, `V/vi`) and is stored, shown and
+counted as the chord it sounds as (`II7`, `III`), which alone and out of a
+progression is all it is.
+
+The answer is the root's degree, on the degrees' keys (`1`-`7` or
+`h , . n e i l`). Where the list has more than one chord on a degree, the
+key once more is the next of them, the natural root before the flat one and
+the plainest first (`4` IV, `44` iv, `444` IV7; the box lists them), and the
+home-row key shifted is the second. Every chord of the list is asked as often
+as another, the tonic's too.
+
+### The `progressions` mode
+
+To `numerals` what `melody` is to `degrees`: `--length` chords of the list
+in a row (4 at first), each two beats, heard `--hearings` times (2) with two
+clicks between, `--think` beats of clicks (4), then the progression once
+more as its numerals show under the ones typed (`--answer spoken`: each
+said over its chord), and a beat of rest. A numeral is typed for each chord;
+one past the last starts over, backspace clears, and what stands when the
+progression comes again is the answer, right only whole. A key twice is two
+chords here, so a degree can have two chords of the list at most, the
+second on the shifted home-row key. A progression is drawn a chord at a
+time, any other chord of the list next and each as likely: nothing in it
+knows how harmony moves (To do).
 
 ### What is recorded
 
@@ -296,7 +384,7 @@ and the major sessions, the runs heard out of those the scale can make in
 the ranges played (1372 of three notes in the three octaves of `wide`).
 `--mode`, `--degrees`, `--key` and `--tag` pick a different last session,
 so that harder settings don't read as regression. An exercise is its mode
-and its content (the degree list, the melody recipe, the chords level), and
+and its content (the degree list, the melody recipe, the chords list and how they sound), and
 no table mixes two. `journal` is the practice wall: a column per week, a
 cell per weekday, a dot in it for every 2 minutes practised that day across
 every mode (full at 128).
@@ -311,7 +399,15 @@ and `status` (the two lines the terminal shows), `describe`, `exercise`
 (what the stats group sessions by) and `LABELS` (the order of its confusion
 matrix; leave it out for a mode without one); `cordelia/modes/melody.py`
 is the second one, and `cordelia/modes/chords.py` the third, the first
-without a drone. Everything else — rendering,
+without a drone; `numerals.py` and `progressions.py` are chords in a key,
+one and several. Two files are no mode but what modes share:
+`modes/tonal.py`, the key a drill is in (note names, the `--key` list, where
+the tonic sits, the keys under the hand), and `modes/harmony.py`, how a
+chord sounds (the qualities, voicings, inversions, the arpeggio, the roots'
+range, and `Player`, which writes a chord question into a score), so a
+drill that asks chords says only what it asks and what the right answer is.
+A mode whose settings changed shape has a `read`, which gives an old
+session's config as one of today's. Everything else — rendering,
 collecting, scoring, storage — is shared. The synth is a package with one
 file per voice (`tone`, `chord`, `click`, `drone`) and the mixer in
 `synth/mix.py`; a `Note` names its voice, and a new timbre is a new file
@@ -342,6 +438,14 @@ counts, not checked: measure them on a corpus first. The runs counted in
 `stats --full` leave out a note twice in a row (`full.possible`) and would
 have to let it in; sessions of the two generators should not be pooled.
 
+
+**Progressions that move as harmony does, and tunes and progressions from songs**
+(noted 2026-12-02). `progressions` draws any chord after any other. Next: a draw
+that follows how chords follow one another, and after it questions taken from
+real songs, for `melody` too, stored as degrees or numerals with no key so any
+of them plays in any key. Not started: a song's key has to be known to write
+its tune as degrees, and that is not always easy, so the songs have to be
+curated by hand.
 
 ### Samples, data, lineage
 

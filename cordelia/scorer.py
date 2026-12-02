@@ -26,24 +26,27 @@ def _fold(label):
 
 def typed(presses, keymap, keys=1):
     """The labels a run of key names spells: at most `keys`, the next press
-    starting over, backspace clearing. A keymap entry for two presses
-    (`33`: b3) turns the label the first press made into another, and the
-    key once more turns it back (`333` is 3, `3333` b3); a keymap without
-    such entries never sees it."""
-    out, prev = [], None
+    starting over, backspace clearing. A keymap entry for a key pressed twice
+    (`33`: b3) turns the label the first press made into another, and so on for
+    as many presses as the keymap has entries for (`444`: a third chord on the
+    4); one press more starts round again (`333` is 3, `3333` b3). A keymap
+    without such entries never sees it. Until 2026-12-02 two presses at most,
+    which read the same."""
+    out, prev, run = [], None, 0
     for k in presses:
         if k == "backspace":
-            out, prev = [], None
-        elif prev is not None and out and prev + k in keymap:
-            out[-1] = keymap[k] if out[-1] == keymap[prev + k] else keymap[prev + k]
-            prev = k
+            out, prev, run = [], None, 0
+        elif prev == k and out and k + k in keymap:
+            most = next(n for n in range(2, len(presses) + 2) if k * (n + 1) not in keymap)
+            run = run % most + 1
+            out[-1] = keymap[k * run]
         elif k in keymap:
             if len(out) >= keys:
                 out = []
             out.append(keymap[k])
-            prev = k
+            prev, run = k, 1
         else:
-            prev = None
+            prev, run = None, 0
     return out
 
 

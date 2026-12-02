@@ -22,8 +22,9 @@ from ..score import Clip, Note, Score
 from ..staff import spell
 from ..voice import MAX_SHIFT, SINGERS, SYLLABLE, Choir, sampled, shift, sung_label
 from .degrees import keymap as degrees_keymap
-from .degrees import (ANSWERS, FLAT_ROW, GAP, KEYS, NOTE_NAMES, RANGES, SEMITONES, SPOKEN, bass, both_ways, check_range, draw_key, flat_hint, in_range,
-                      key_pool, key_text, sung_hint, parse_degrees, parse_key, parse_range, range_name, range_words, short, span_text, tonic_midi)
+from .degrees import (ANSWERS, GAP, KEYS, RANGES, SEMITONES, SPOKEN, bass, both_ways, check_range, flat_hint, in_range,
+                      sung_hint, parse_degrees, parse_range, range_name, range_words, short, span_text)
+from .tonal import FLAT_ROW, NOTE_NAMES, draw_key, key_pool, key_text, parse_key, tonic_midi
 
 NAME = "melody"
 

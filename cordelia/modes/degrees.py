@@ -23,11 +23,10 @@ import random
 
 from ..score import Clip, Note, Score
 from ..voice import SYLLABLE, SungBank, VoiceBank, sampled, sung_label
+from .tonal import (FLAT_ROW, HOME_ROW, MAX_BPM, MIN_BPM, NOTE_NAMES, PITCH_CLASS, draw_key, key_pool, key_text, note_name,  # noqa: F401
+                    parse_key, parse_note, tonic_midi)
 
 NAME = "degrees"
-
-PITCH_CLASS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
-NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 
 # Every degree there is, in order up the octave, with its semitones above
 # the tonic. A label is what is asked, typed, spoken and stored; the number
@@ -116,52 +115,12 @@ DEFAULTS = dict(minutes=4.0, key_pool=["all"], bpm=50.0, degrees=SHORTHANDS["maj
 ANSWERS = ("spoken", "sung", "visual")   # the word then the note again, the syllable sung on the note, or the note again and no voice (the answer is on the screen)
 SINGER = "jennifer"            # the sung answer's voice, the melody mode's default singer
 SUNG_LEVEL = 1.3               # as loud as the melody mode's sung answers
-MIN_BPM, MAX_BPM = 20, 240
 
 # Sessions before 2026-11-05 had a scale instead of a list and stored a degree
 # as its position in that scale; the scale's labels turn those into labels.
 OLD_SCALES = {"major": ("1", "2", "3", "4", "5", "6", "7"),
               "natural-minor": ("1", "2", "b3", "4", "5", "b6", "b7"),
               "harmonic-minor": ("1", "2", "b3", "4", "5", "b6", "7")}
-
-
-def key_pool(words):
-    """`--key` words -> the keys a session is drawn from, as note names; `all` is the twelve.
-    A SystemExit when a word is not a note name."""
-    pool = []
-    for w in words:
-        if w.lower() == "all":
-            pool += NOTE_NAMES
-            continue
-        pc = parse_key(w)
-        if pc is None:
-            raise SystemExit(f"--key {w!r} is not a note name (or all)")
-        pool.append(NOTE_NAMES[pc])
-    return list(dict.fromkeys(pool))
-
-
-def draw_key(pool, rng, last_config):
-    """A key from the pool, not the last session's when the pool has another."""
-    last = last_config and last_config.get("key")
-    return rng.choice([k for k in pool if k != last] or pool)
-
-
-def tonic_midi(pc):
-    """The middle-register tonic: G3 to F#4, the octave that puts the exercise
-    where sung melodies sit (most questions then fall in G3-G5), and in the
-    melody mode keeps every sung note within six semitones of a sample."""
-    return 60 + pc if pc <= 6 else 48 + pc
-
-
-def parse_note(text):
-    """'E1', 'eb3', 'F#4' -> its MIDI note (C4 is 60), or None."""
-    name, octave = text.rstrip("0123456789"), text[len(text.rstrip("0123456789")):]
-    pc = parse_key(name) if name else None
-    return None if pc is None or not octave else 12 * (int(octave) + 1) + PITCH_CLASS[name[0].upper()] + (pc - PITCH_CLASS[name[0].upper()] + 6) % 12 - 6
-
-
-def note_name(midi):
-    return f"{NOTE_NAMES[midi % 12]}{midi // 12 - 1}"
 
 
 def parse_range(words):
@@ -226,21 +185,6 @@ def in_range(config):
     pc, (low, high) = parse_key(config["key"]), span(config)
     label = {(pc + s) % 12: d for d, s in SEMITONES.items()}
     return [(label[m % 12], m) for m in range(low, high + 1) if label[m % 12] in config["degrees"]]
-
-
-def parse_key(text):
-    """'G', 'f#', 'Bb' -> pitch class 0-11, or None."""
-    key = text.strip().capitalize().replace("s", "#")
-    root, accidental = key[:1], key[1:]
-    if root not in PITCH_CLASS or accidental not in ("", "#", "b"):
-        return None
-    return (PITCH_CLASS[root] + {"": 0, "#": 1, "b": -1}[accidental]) % 12
-
-
-# The digits, and the keys that sit under them on a layer, so one hand can
-# answer without the layer key: h , . n e i l stand in for 1-7.
-HOME_ROW = "h,.neil"
-FLAT_ROW = "H<>NEIL"    # the home-row keys shifted: the flat under each
 
 
 def flat_keys(degrees):
@@ -334,13 +278,6 @@ def exercise(config, brief=False):
 
 def spoken(degrees):
     return {label: SPOKEN[label] for label in degrees}
-
-
-def key_text(config):
-    """The session's key and the list it was drawn from: `Eb (from D Eb E F F#)`, `Eb (from all 12)`."""
-    pool = config.get("key_pool")
-    drawn = "" if pool is None else " (from all 12)" if len(pool) == 12 else f" (from {' '.join(pool)})"
-    return NOTE_NAMES[parse_key(config["key"])] + drawn
 
 
 def settings(config):
