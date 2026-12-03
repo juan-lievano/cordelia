@@ -19,6 +19,7 @@ class Note:
     midi: float
     level: float = 1.0
     voice: str = "tone"
+    fade: float = None         # seconds of the note's end spent fading out; None: the voice's own short release
 
 
 @dataclass

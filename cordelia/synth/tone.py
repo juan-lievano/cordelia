@@ -39,11 +39,11 @@ def tone(t, f, parts):
     return sum(level * math.sin(2 * math.pi * h * f * t) for h, level in parts)
 
 
-def segment(freq, n, level, bass=False):
-    """A whole note of n samples as a list."""
+def segment(freq, n, level, bass=False, fade=None):
+    """A whole note of n samples as a list, its last `fade` samples the fade-out (None: RELEASE_SHARE of it)."""
     def make():
         attack = max(1, int(SAMPLE_RATE * ATTACK))
-        release = max(1, int(n * RELEASE_SHARE))
+        release = max(1, int(n * RELEASE_SHARE) if fade is None else min(n, fade))
         parts = partials(freq, BASS_HARMONICS if bass else HARMONICS)
         gain = level * min(1.0, (TONE_ANCHOR / freq) ** TONE_TILT) * (BASS_GAIN * min(1.0, (freq / BASS_KNEE) ** BASS_TILT) if bass else 1.0)
         seg = []
@@ -55,4 +55,4 @@ def segment(freq, n, level, bass=False):
                 env *= 0.5 - 0.5 * math.cos(math.pi * remaining / release)
             seg.append(gain * env * tone(t, freq, parts))
         return seg
-    return cached(("bass" if bass else "tone", round(freq, 2), n, round(level, 4)), make)
+    return cached(("bass" if bass else "tone", round(freq, 2), n, round(level, 4), fade), make)

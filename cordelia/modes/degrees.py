@@ -109,6 +109,10 @@ SCALE_BASS = (("1", -1), ("5", -1))
 SCALE_BASS_LEVEL = 0.4         # each of the two, as under the melody mode's scale
 OUTRO_SECONDS = 2.0            # drone alone after the last answer, fading out
 RING = 0.25                    # a note rings this long past its beats
+# The question's note is held its NOTE_BEATS and then fades through the pause, gone as the answer comes.
+# Since 2026-12-02; before, it rang RING past its beats and the pause was the drone alone. A click on each
+# beat of the pause says when the answer comes, which the note's end used to.
+CLICK_LEVEL = 0.5
 
 # no `range` here: a session without one in the last config gets RANGE (see range_words)
 DEFAULTS = dict(minutes=4.0, key_pool=["all"], bpm=50.0, degrees=SHORTHANDS["major"], voice="default", answer="spoken")
@@ -368,8 +372,10 @@ class Builder:
         """Question at t. Returns (window_end, next_t)."""
         beat = self.beat
         level, voice = OCTAVE_LEVELS[self.octave(midi)], "bass" if self.low else "tone"
-        self.score.notes.append(Note(t, NOTE_BEATS * beat + RING, midi, level, voice=voice))
+        self.score.notes.append(Note(t, (NOTE_BEATS + PAUSE_BEATS) * beat, midi, level, voice=voice, fade=PAUSE_BEATS * beat))
         voice_t = t + (NOTE_BEATS + PAUSE_BEATS) * beat
+        for i in range(PAUSE_BEATS):
+            self.score.notes.append(Note(t + (NOTE_BEATS + i) * beat, 0.03, 84, CLICK_LEVEL, voice="click"))
         if self.sung:
             clip = sung_label(label, midi)
             self.score.clips.append(Clip(voice_t, clip, SUNG_LEVEL))

@@ -77,7 +77,7 @@ questions start, each at 50 BPM (1.2 s a beat; `--bpm` changes it):
 ```
 beats 1-2   the note           — press 1-7 (8 is 1), or h , . n e i l (u is 1); the same key twice, or shifted, for the flat (33 or > = ♭3), a third time for the natural again
             — a degree the list asks only flat, or only natural, is that whatever the key (minor: 3, 33 and > are all ♭3; major: all 3), since 2026-11-16
-beats 3-4   silence            — the answer window; the last key pressed in it counts
+beats 3-4   the note fades, a click on each beat — the answer window; the last key pressed in it counts (silence until 2026-12-02)
 beat  5     the voice says it  — "four", "flat seven"
 beats 6-7   the note again
 beat  8     rest
@@ -286,7 +286,7 @@ and iii over it is the tonic's major seventh in all but name. `--drone yes`
 holds the tonic as under the degrees. Each way of keeping the key is another
 exercise in the stats. Each question is one chord of the list,
 sounded as the chords drill sounds one (the four flags above; here
-`--arpeggio none` at first), two beats to answer in, the numeral said or
+`--arpeggio none` at first), two beats to answer in (the chord fading, a click on each), the numeral said or
 shown, the chord again, a beat of rest. No clicks: the drone fills the gaps.
 
 The list is the exercise, any Roman numerals. A numeral is spelt against

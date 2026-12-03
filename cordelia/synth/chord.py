@@ -29,8 +29,8 @@ TILT = 0.5                   # level falls as (ANCHOR / f) ** TILT above the anc
 ANCHOR = 174.6               # F3, the lowest close-position root, keeps full level
 
 
-def segment(freq, n, level):
-    """A struck note of n samples as a list."""
+def segment(freq, n, level, fade=None):
+    """A struck note of n samples as a list, its last `fade` samples the fade-out (None: RELEASE)."""
     def make():
         gain = level * min(1.0, (ANCHOR / freq) ** TILT) / sum(a for _, a in HARMONICS)
         out = [0.0] * n
@@ -45,8 +45,8 @@ def segment(freq, n, level):
         attack = min(n, max(1, int(SAMPLE_RATE * ATTACK)))
         for i in range(attack):
             out[i] *= 0.5 - 0.5 * math.cos(math.pi * i / attack)
-        release = min(n, max(1, int(SAMPLE_RATE * RELEASE)))
+        release = min(n, max(1, int(SAMPLE_RATE * RELEASE) if fade is None else fade))
         for i in range(release):
             out[n - 1 - i] *= 0.5 - 0.5 * math.cos(math.pi * i / release)
         return out
-    return cached(("chord", round(freq, 2), n, round(level, 4)), make)
+    return cached(("chord", round(freq, 2), n, round(level, 4), fade), make)

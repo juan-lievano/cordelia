@@ -52,7 +52,8 @@ LOWEST, HIGHEST = 48, 83           # C3, B5: the roots --range may ask for
 DEFAULTS = dict(voicing="close", inversions="root", arpeggio="before", bass="no")
 
 CHORD_BEATS = 2
-PAUSE_BEATS = 2                # the answer window's last beats, after the chord (and its arpeggio)
+PAUSE_BEATS = 2                # the answer window's last beats, after the chord (and its arpeggio), which rings on
+                               # through them, fading, gone as the answer comes (since 2026-12-02; before, cut RING past its beats)
 REST_BEATS = 1
 ARPEGGIO_BEATS = 0.5           # between the notes of the arpeggio
 ARPEGGIO_HOLD_BEATS = 1        # the whole chord held after the last note enters, at least;
@@ -148,43 +149,49 @@ class Player:
     """Writes chords into a score, at `beat` seconds a beat: the question's sound and, once the
     answer is given, the chord again, each as --arpeggio says."""
 
-    def __init__(self, score, beat, arpeggio, level=1.0, bass=1.0, bassed=False):
+    def __init__(self, score, beat, arpeggio, level=1.0, bass=1.0, bassed=False, clicks=0.0):
         """`level`: every note against the chords drill's; `bass`: the lowest note of a chord against the
-        rest of it; `bassed`: the chords come with a bass note under them (voicing's `bass`), their first."""
+        rest of it; `bassed`: the chords come with a bass note under them (voicing's `bass`), their first; `clicks`: the level
+        of a click on each beat of a question's pause, for a drill that has no clicks of its own."""
         self.score, self.beat, self.arpeggio_when, self.level, self.bass, self.bassed = score, beat, arpeggio, level, bass, bassed
+        self.clicks = clicks
 
-    def note(self, t, dur, midis, i, level, bassed=None):
+    def note(self, t, dur, midis, i, level, bassed=None, tail=0):
         """Note `i` of a chord: the bass note in the bass voice at its own level, the others
-        struck, the lowest of them `bass` times the rest when there is no bass note."""
+        struck, the lowest of them `bass` times the rest when there is no bass note. With
+        `tail` beats, it rings that much longer than `dur` and fades through them; else RING more."""
+        dur, fade = (dur + tail * self.beat, tail * self.beat) if tail else (dur + RING, None)
         if self.bassed if bassed is None else bassed:
             if i == 0:
-                return Note(t, dur, midis[0], BASS_LEVEL * self.level, voice="bass")
-            return Note(t, dur, midis[i], level * self.level, voice="chord")
-        return Note(t, dur, midis[i], level * self.level * (self.bass if i == 0 else 1), voice="chord")
+                return Note(t, dur, midis[0], BASS_LEVEL * self.level, voice="bass", fade=fade)
+            return Note(t, dur, midis[i], level * self.level, voice="chord", fade=fade)
+        return Note(t, dur, midis[i], level * self.level * (self.bass if i == 0 else 1), voice="chord", fade=fade)
 
-    def block(self, t, midis, beats=CHORD_BEATS, bassed=None):
+    def block(self, t, midis, beats=CHORD_BEATS, bassed=None, tail=0):
         for i in range(len(midis)):
-            self.score.notes.append(self.note(t, beats * self.beat + RING, midis, i, CHORD_LEVEL, bassed))
+            self.score.notes.append(self.note(t, beats * self.beat, midis, i, CHORD_LEVEL, bassed, tail))
         return t + beats * self.beat
 
     @staticmethod
     def arpeggio_beats(n):
         return math.ceil(ARPEGGIO_BEATS * (n - 1) + ARPEGGIO_HOLD_BEATS)
 
-    def arpeggio(self, t, midis):
+    def arpeggio(self, t, midis, tail=0):
         """From the bass up, each note entering half a beat after the last and
         holding until the section ends. Returns next_t."""
         end = t + self.arpeggio_beats(len(midis)) * self.beat
         for i, m in enumerate(midis):
             start = t + i * ARPEGGIO_BEATS * self.beat
-            self.score.notes.append(self.note(start, end - start + RING, midis, i, ARPEGGIO_LEVEL))
+            self.score.notes.append(self.note(start, end - start, midis, i, ARPEGGIO_LEVEL, tail=tail))
         return end
 
-    def ask(self, t, midis):
-        """The question: the chord, the chord then its arpeggio, or the arpeggio alone. Returns next_t."""
+    def ask(self, t, midis, tail=0):
+        """The question: the chord, the chord then its arpeggio, or the arpeggio alone, the last
+        of them fading through `tail` beats more. Returns next_t, the tail not counted."""
+        broken = self.arpeggio_when in ("before", "only")
         if self.arpeggio_when != "only":
-            t = self.block(t, midis)
-        return self.arpeggio(t, midis) if self.arpeggio_when in ("before", "only") else t
+            t = self.block(t, midis, tail=0 if broken else tail)
+        return self.arpeggio(t, midis, tail) if broken else t
 
     def again(self, t, midis):
         """The chord once the answer is given: the arpeggio when that is where it goes, else the chord. Returns next_t."""
@@ -200,7 +207,9 @@ class Player:
     def question(self, t, midis, clip=None, clip_beats=0):
         """A question at t: its sound, PAUSE_BEATS more to answer in, the voice's `clip` when
         there is one (`clip_beats` long), the chord again and a rest. Returns (window_end, next_t)."""
-        voice_t = self.ask(t, midis) + PAUSE_BEATS * self.beat
+        voice_t = self.ask(t, midis, PAUSE_BEATS) + PAUSE_BEATS * self.beat
+        for i in range(PAUSE_BEATS if self.clicks else 0):
+            self.score.notes.append(Note(voice_t - (PAUSE_BEATS - i) * self.beat, 0.03, 84, self.clicks, voice="click"))
         if clip:
             self.score.clips.append(Clip(voice_t, clip))
         t = self.again(voice_t + clip_beats * self.beat, midis)

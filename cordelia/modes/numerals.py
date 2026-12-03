@@ -82,6 +82,7 @@ RING = 0.25                    # a held note rings this long past its beats
 OUTRO_SECONDS = 2.0            # drone alone after the last answer, fading out
 SPOKEN_OVER = 0.3              # seconds the end of the words may run into the chord again
 LEVEL = 0.85                   # the chords, against the chords drill's: there is a drone under these
+CLICK_LEVEL = 0.5              # a click on each of the two beats before the answer, as the chord fades (progressions has its own)
 BASS = 1.25                    # a chord's lowest note against the rest of it, 2 dB up, so the root is easier to find
                                # (since 2026-12-02, later that day; 1 before, and the drill was "really tough")
 
@@ -259,7 +260,7 @@ class Builder:
         tonic = tonic_midi(parse_key(config["key"]))
         # the drone as under the degrees: its root two octaves under the middle-register tonic
         self.score = Score(drone={"midi": tonic - 24} if config["drone"] == "yes" else None, voice=bank.name)
-        self.player = harmony.Player(self.score, self.beat, config["arpeggio"], LEVEL, BASS, harmony.bassed(config))
+        self.player = harmony.Player(self.score, self.beat, config["arpeggio"], LEVEL, BASS, harmony.bassed(config), CLICK_LEVEL)
 
     def voice_beats(self, numeral):
         return 0 if self.visual else max(1, math.ceil((self.bank.seconds(clip(numeral)) - SPOKEN_OVER) / self.beat))

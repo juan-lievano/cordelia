@@ -21,11 +21,16 @@ FADE_OUT_SECONDS = 2.0       # the drone alone, after the last note or clip
 CLIP_ATTACK = 0.04           # seconds: every clip eases in over this
 CLIP_RELEASE = 0.25          # and fades out over this, cut short or not
 
+def fade(n):
+    """A note's fade-out in samples, or None when it leaves that to its voice."""
+    return None if n.fade is None else int(SAMPLE_RATE * n.fade)
+
+
 # A Note's `voice` names one of these; each makes a segment for one note.
 VOICES = {
-    "tone": lambda n: tone.segment(midi_to_freq(n.midi), int(SAMPLE_RATE * n.dur), MELODY_LEVEL * n.level),
-    "bass": lambda n: tone.segment(midi_to_freq(n.midi), int(SAMPLE_RATE * n.dur), MELODY_LEVEL * n.level, bass=True),
-    "chord": lambda n: chord.segment(midi_to_freq(n.midi), int(SAMPLE_RATE * n.dur), MELODY_LEVEL * n.level),
+    "tone": lambda n: tone.segment(midi_to_freq(n.midi), int(SAMPLE_RATE * n.dur), MELODY_LEVEL * n.level, fade=fade(n)),
+    "bass": lambda n: tone.segment(midi_to_freq(n.midi), int(SAMPLE_RATE * n.dur), MELODY_LEVEL * n.level, bass=True, fade=fade(n)),
+    "chord": lambda n: chord.segment(midi_to_freq(n.midi), int(SAMPLE_RATE * n.dur), MELODY_LEVEL * n.level, fade=fade(n)),
     "click": lambda n: click.segment(MELODY_LEVEL * n.level),
 }
 
