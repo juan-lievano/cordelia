@@ -265,8 +265,11 @@ class Builder:
     def voice_beats(self, numeral):
         return 0 if self.visual else max(1, math.ceil((self.bank.seconds(clip(numeral)) - SPOKEN_OVER) / self.beat))
 
-    def midis(self, numeral, root, inversion=0):
-        return harmony.voicing(root, CHORDS[numeral][1], self.config["voicing"] == "open", inversion, harmony.bassed(self.config))
+    def midis(self, numeral, root, inversion=0, shape="close"):
+        return harmony.voicing(root, CHORDS[numeral][1], shape, inversion, harmony.bassed(self.config))
+
+    def most_notes(self):
+        return harmony.most_notes(self.config, [CHORDS[n][1] for n in self.config["numerals"]])
 
     def cadence(self, t):
         """The key's cadence in close root-position chords around the middle of the range, a
@@ -306,8 +309,7 @@ class Builder:
 
     def max_phrase(self):
         numerals = self.config["numerals"]
-        widest = max(len(harmony.QUALITIES[CHORDS[n][1]][0]) for n in numerals)
-        return self.player.question_beats(widest, max(self.voice_beats(n) for n in numerals)) * self.beat
+        return self.player.question_beats(self.most_notes(), max(self.voice_beats(n) for n in numerals)) * self.beat
 
 
 def draw(rng, config, count):
@@ -336,11 +338,12 @@ def build_session(config, bank, rng=None):
     items = []
     for idx, (numeral, root, inversion) in enumerate(draw(rng, config, count)):
         t = b.again(t, idx, count)
-        midis = b.midis(numeral, root, inversion)
+        shape = harmony.shape(config, rng, root, CHORDS[numeral][1], inversion)
+        midis = b.midis(numeral, root, inversion, shape)
         window_end, nxt = b.phrase(t, numeral, midis)
         degree, quality = CHORDS[numeral]
         items.append(dict(idx=idx, truth=numeral, ask_s=t, window_end_s=window_end,
-                          meta=dict(numeral=numeral, degree=degree, quality=quality, root_midi=root, inversion=inversion, midis=midis)))
+                          meta=dict(numeral=numeral, degree=degree, quality=quality, root_midi=root, inversion=inversion, shape=harmony.shape_name(shape), midis=midis)))
         t = nxt
     b.score.seconds = t + OUTRO_SECONDS
     return b.score, items, keymap(config["numerals"])

@@ -182,7 +182,7 @@ class Builder:
 
     def max_phrase(self):
         qualities = self.config["qualities"]
-        widest = max(len(QUALITIES[q][0]) for q in qualities)
+        widest = harmony.most_notes(self.config, qualities)
         return self.player.question_beats(widest, max(self.voice_beats(q) for q in qualities)) * self.beat
 
 
@@ -210,11 +210,12 @@ def build_session(config, bank, rng=None):
     count = max(1, int((limit - t) // b.max_phrase()))
     items = []
     for idx, (root, quality, inversion) in enumerate(draw(rng, config, count)):
-        midis = harmony.voicing(root, quality, config["voicing"] == "open", inversion, harmony.bassed(config))
+        shape = harmony.shape(config, rng, root, quality, inversion)
+        midis = harmony.voicing(root, quality, shape, inversion, harmony.bassed(config))
         ask = t
         window_end, t = b.phrase(t, quality, midis)
         items.append(dict(idx=idx, truth=quality, ask_s=ask, window_end_s=window_end,
-                          meta=dict(quality=quality, root=harmony.root_name(root), root_midi=root, inversion=inversion, midis=midis)))
+                          meta=dict(quality=quality, root=harmony.root_name(root), root_midi=root, inversion=inversion, shape=harmony.shape_name(shape), midis=midis)))
     b.clicks(t)
     b.score.seconds = t + OUTRO_SECONDS
     return b.score, items, keymap(config["qualities"])

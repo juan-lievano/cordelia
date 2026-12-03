@@ -61,7 +61,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `cordelia chords sevenths`             | min7 maj7 m7b5 dom7 dim7                        |
 |                | `cordelia chords all`                  | all ten                                         |
 |                | `cordelia chords maj7 dom7`            | any of them                                     |
-|                | &nbsp;&nbsp;`--voicing open`           | lowest note an octave down (last; close)        |
+|                | &nbsp;&nbsp;`--voicing open`           | lowest note an octave down; `any`: every spread, drawn (last; close) |
 |                | &nbsp;&nbsp;`--inversions any`         | any position (last; root)                       |
 |                | &nbsp;&nbsp;`--bass yes`               | the root again in the bass, E1-Eb2 (last; no)   |
 |                | &nbsp;&nbsp;`--arpeggio after`         | `before` `only` `after` `none` (last; before)   |

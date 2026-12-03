@@ -142,8 +142,7 @@ class Builder(numerals.Builder):
         return hearings * ask + (hearings - 1) * CLICK_BEATS + self.config["think"] + again + REST_BEATS
 
     def max_phrase(self):
-        widest = max(len(harmony.QUALITIES[CHORDS[n][1]][0]) for n in self.config["numerals"])
-        return self.phrase_beats([(None, [0] * widest)] * self.config["length"]) * self.beat
+        return self.phrase_beats([(None, [0] * self.most_notes())] * self.config["length"]) * self.beat
 
 
 def draw(rng, config, count):
@@ -171,11 +170,12 @@ def build_session(config, bank, rng=None):
     items = []
     for idx, progression in enumerate(draw(rng, config, count)):
         t = b.again(t, idx, count)
-        chords = [(n, b.midis(n, root, inversion)) for n, root, inversion in progression]
+        shapes = [harmony.shape(config, rng, root, CHORDS[n][1], inversion) for n, root, inversion in progression]
+        chords = [(n, b.midis(n, root, inversion, s)) for (n, root, inversion), s in zip(progression, shapes)]
         window_end, nxt = b.phrase(t, chords)
         items.append(dict(idx=idx, truth=" ".join(n for n, _ in chords), ask_s=t, window_end_s=window_end,
                           meta=dict(numerals=[n for n, _ in chords], roots=[root for _, root, _ in progression],
-                                    inversions=[inversion for _, _, inversion in progression], midis=[m for _, m in chords])))
+                                    inversions=[inversion for _, _, inversion in progression], shapes=[harmony.shape_name(s) for s in shapes], midis=[m for _, m in chords])))
         t = nxt
     b.score.seconds = t + OUTRO_SECONDS
     return b.score, items, keymap(config["numerals"])

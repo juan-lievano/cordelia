@@ -237,7 +237,11 @@ triad: the diminished seventh stands in for it. How a chord sounds is four
 flags, the same for every drill that asks chords (`cordelia/modes/harmony.py`):
 
 ```
---voicing close | open          open: the lowest note an octave under the rest
+--voicing close | open | any    open: the lowest note an octave under the rest; any: each chord laid out one of
+                                the ways a piano or a guitar might, drawn afresh: each note over the lowest in
+                                the octave over it or the next (1 5 10), the lowest perhaps again on top (1 3 5 8,
+                                1 5 8 10) and in a triad one note more (1 5 8 10 12, a barre chord): 13 ways for
+                                a triad, 17 for a seventh chord, fewer where the top note would pass A5
 --inversions root | any         any: each chord in one of its positions, the root no longer the bass
                                 (the bare fifth stays on its root; inverted, a chord stays around its root)
 --bass no | yes                 yes: the root once more under the chord, in the bass register (E1 to Eb2, the

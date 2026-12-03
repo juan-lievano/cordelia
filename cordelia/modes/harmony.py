@@ -7,6 +7,7 @@ it asks and what the right answer is; what a chord is and how it is played is sa
 so are the flags for it (`--voicing`, `--inversions`, `--arpeggio`, `--range`).
 """
 
+import itertools
 import math
 
 from ..score import Clip, Note
@@ -27,7 +28,20 @@ QUALITIES = {
     "dim7": ((0, 3, 6, 9), "diminished seven", "1 ♭3 ♭5 ♭♭7"),
 }
 
-VOICINGS = ("close", "open")       # open: the lowest note an octave under the rest
+# How a chord's notes are spread over its lowest (which --inversions chooses). close: within an octave (1 3 5).
+# open: the lowest an octave under the rest (1 . 3 5), a left hand's bass under a right hand's chord. Every chord
+# of a session one or the other, or with --voicing any each chord in one of all the ways a piano or a guitar
+# might lay it out (`spreads`), drawn afresh and each as likely: every note over the lowest in the octave over
+# it or the next (1 5 10, the open triad; a seventh's 1 5 7 10), and then perhaps the lowest again an octave up
+# (1 3 5 8; 1 5 8 10, a barre chord's low strings) and, in a triad, one more note doubled over that (1 5 8 10 12,
+# the whole barre chord; 1 3 5 8 10, an open C), never a doubling a semitone from its neighbour. Of those, the
+# ones that keep the top note under CEILING and the lowest over FLOOR (close always may): a chord high in the
+# range stays tight and one low in it is not opened into the bass, as it would be played. Since 2026-12-02,
+# some hours after close and open.
+VOICINGS = ("close", "open", "any")
+CEILING = 81                       # A5
+FLOOR = 40                         # E2: an open chord's lowest stays over the octave a bass note is in
+MOST = 5                           # the notes of the widest spread
 INVERSIONS = ("root", "any")       # any: each chord in one of its positions, drawn afresh; the root no longer the bass
 # A bass note: the chord's root once more in the bass register (BASS_LOW up to the Eb over it, a bass guitar's
 # lowest octave), under the chord wherever that is and however it is turned, as a band's bass is under its
@@ -63,20 +77,67 @@ CHORD_LEVEL = 0.8              # per note in the block: 0.55 sat 4-5 dB under a 
 ARPEGGIO_LEVEL = 1.0
 
 
-def voicing(root, quality, open_=False, inversion=0, bass=False):
+def spreads(count):
+    """Every way to lay out a chord of `count` notes: each a tuple, a note for each entry, as
+    (which note of the close chord, lowest 0; octaves over its place there). Close first, open second."""
+    out = [tuple((i, 0) for i in range(count)), ((0, -1), *((i, 0) for i in range(1, count)))]
+    for lifts in itertools.product((0, 1), repeat=count - 1):
+        body = [(0, 0), *((i + 1, lift) for i, lift in enumerate(lifts))]
+        doubled = [(i, 1) for i, lift in body[1:] if not lift] if count == 3 else []
+        for extra in ([], [(0, 1)], *([(0, 1), d] for d in doubled)):
+            out.append(tuple([*body, *extra]))
+    return list(dict.fromkeys(out))
+
+
+def spread(notes, shape):
+    """A close chord's notes, lowest first, laid out as `shape` says: close, open, or one of `spreads`."""
+    shape = {"close": spreads(len(notes))[0], "open": spreads(len(notes))[1]}.get(shape, shape)
+    return sorted(notes[i] + 12 * octave for i, octave in shape)
+
+
+def voicing(root, quality, shape="close", inversion=0, bass=False):
     """MIDI notes, lowest first. Inverted, the chord stays around its root: the third in the
-    bass is over the root, the fifth or the seventh in the bass under it. Open, the bass is an
-    octave under the rest. With `bass`, the root once more under it all, in the bass register."""
+    bass is over the root, the fifth or the seventh in the bass under it. Then laid out as
+    `shape` says. With `bass`, the root once more under it all, in the bass register."""
     notes = [root + i for i in QUALITIES[quality][0]]
     notes = notes[inversion:] + [n + 12 for n in notes[:inversion]]
     if notes[0] - root >= 6:
         notes = [n - 12 for n in notes]
-    if open_:
-        notes[0] -= 12
+    notes = spread(notes, shape)
     low = BASS_LOW + (root - BASS_LOW) % 12
     while low >= notes[0]:       # an open chord turned over and low in the range: the bass still under it
         low -= 12
     return [*([low] if bass else []), *notes]
+
+
+def shape(config, rng, root, quality, inversion=0):
+    """The shape of the next chord: the one --voicing names, or with any, one of `spreads` that
+    keeps this chord between FLOOR and CEILING and puts no two notes a semitone apart that the
+    close chord does not, each as likely; close always may."""
+    if config["voicing"] != "any":
+        return config["voicing"]
+    close = voicing(root, quality, "close", inversion)
+    rubs = lambda notes: sum(b - a == 1 for a, b in zip(notes, notes[1:]))      # noqa: E731
+    fits = [close]
+    shapes = [spreads(len(close))[0]]
+    for s in spreads(len(close))[1:]:
+        notes = voicing(root, quality, s, inversion)
+        if notes[0] >= FLOOR and notes[-1] <= max(CEILING, close[-1]) and rubs(notes) <= rubs(close) and notes not in fits:
+            fits.append(notes)
+            shapes.append(s)
+    return rng.choice(shapes)
+
+
+def shape_name(shape):
+    """A shape for a question's record: close, open, or `0 2 0+ 1+`, the close chord's notes
+    from the lowest up, + for each octave up."""
+    return shape if isinstance(shape, str) else " ".join(f"{i}{'+' * octave}{'-' * -octave}" for i, octave in sorted(shape, key=lambda e: (e[1], e[0])))
+
+
+def most_notes(config, qualities):
+    """The most notes a chord of the session can have: the widest quality, or the widest
+    spread, and the bass note."""
+    return max([len(QUALITIES[q][0]) for q in qualities] + [MOST] * (config["voicing"] == "any")) + bassed(config)
 
 
 def bassed(config):
@@ -135,7 +196,7 @@ def settings(config):
 def exercise(config):
     """What of the chord settings makes a session another exercise: whatever changes what is
     heard before the answer. Not whether the arpeggio comes after the answer or never."""
-    return [*(["open"] if config["voicing"] == "open" else []), *(["inversions"] if config["inversions"] == "any" else []),
+    return [*({"open": ["open"], "any": ["any voicing"]}.get(config["voicing"], [])), *(["inversions"] if config["inversions"] == "any" else []),
             *(["bass"] if bassed(config) else []),
             *({"before": ["arpeggio first"], "only": ["arpeggio only"]}.get(config["arpeggio"], [])),
             *([range_name(config)] if list(config["range"]) != list(RANGE) else [])]
@@ -167,9 +228,16 @@ class Player:
             return Note(t, dur, midis[i], level * self.level, voice="chord", fade=fade)
         return Note(t, dur, midis[i], level * self.level * (self.bass if i == 0 else 1), voice="chord", fade=fade)
 
+    def thin(self, midis, bassed=None):
+        """What a chord of more than four notes is turned down by, each note, so that a doubled
+        chord is no louder than a seventh chord: by the notes' power."""
+        count = len(midis) - (self.bassed if bassed is None else bassed)
+        return min(1.0, math.sqrt(4 / count))
+
     def block(self, t, midis, beats=CHORD_BEATS, bassed=None, tail=0):
+        level = CHORD_LEVEL * self.thin(midis, bassed)
         for i in range(len(midis)):
-            self.score.notes.append(self.note(t, beats * self.beat, midis, i, CHORD_LEVEL, bassed, tail))
+            self.score.notes.append(self.note(t, beats * self.beat, midis, i, level, bassed, tail))
         return t + beats * self.beat
 
     @staticmethod
@@ -182,7 +250,7 @@ class Player:
         end = t + self.arpeggio_beats(len(midis)) * self.beat
         for i, m in enumerate(midis):
             start = t + i * ARPEGGIO_BEATS * self.beat
-            self.score.notes.append(self.note(start, end - start, midis, i, ARPEGGIO_LEVEL, tail=tail))
+            self.score.notes.append(self.note(start, end - start, midis, i, ARPEGGIO_LEVEL * self.thin(midis), tail=tail))
         return end
 
     def ask(self, t, midis, tail=0):

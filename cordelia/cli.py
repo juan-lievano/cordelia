@@ -212,7 +212,7 @@ def degree_flags(p):
 
 def chord_flags(p):
     """How the chords of a drill sound (harmony.py), the same flags for every drill that asks chords."""
-    p.add_argument("--voicing", help="close: the notes within an octave; open: the lowest an octave under the rest")
+    p.add_argument("--voicing", help="close: the notes within an octave; open: the lowest an octave under the rest; any: each chord spread one of the ways a piano or guitar would (README)")
     p.add_argument("--inversions", help="root: the root always the lowest note; any: each chord in any of its positions")
     p.add_argument("--bass", help="yes: the chord's root once more under it, in the bass register (E1 to Eb2: for headphones), as a band's bass is; no")
     p.add_argument("--arpeggio", help="the chord a note at a time from the lowest up. before: after the chord, before the answer; "
