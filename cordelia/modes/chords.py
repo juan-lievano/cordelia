@@ -135,12 +135,12 @@ def configure(a, last_config, rng):
 
 
 def hint(config, width):
-    """The keys as they lie under the hand, a row of the number pad a line: the digit, the key
-    under it, the chord, and where there is room its spelling against the major scale."""
+    """The keys as they lie under the hand, a row of the number pad a line: the digit, the
+    chord (not the key under the digit: on a keyboard with a number layer that is the digit), and where there is room its spelling against the major scale."""
     asked = set(config["qualities"])
     columns = [i for i in range(max(map(len, PAD))) if any(row[i] in asked for row in PAD if i < len(row))]   # a column nothing is asked from is left out
     def lines(spelt):
-        cell = lambda q: f"{DIGIT[q]} {UNDER[DIGIT[q]]}  {q}" + (f"{' ' * (5 - len(q))} {QUALITIES[q][2]}" if spelt else "")  # noqa: E731
+        cell = lambda q: f"[{DIGIT[q]}] {q}" + (f"{' ' * (5 - len(q))} {QUALITIES[q][2]}" if spelt else "")  # noqa: E731
         wide = max(len(cell(q)) for q in asked) + 3
         return ["".join((cell(row[i]) if i < len(row) and row[i] in asked else "").ljust(wide) for i in columns).rstrip()
                 for row in PAD if asked & set(row)]

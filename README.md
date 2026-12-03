@@ -261,7 +261,7 @@ The list, and whatever of those changes what is heard before the answer
 `none` are one exercise. One hand answers, on the keys the degrees are
 answered on and `o`: each quality has a digit and the key under it, laid
 out as on a number pad, a family a column (the session's box shows the
-ones asked):
+ones asked, as `[7] maj7`, the digit alone):
 
 ```
 7 l  maj7    8 u  min7    9 y  dom7
