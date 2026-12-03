@@ -304,7 +304,8 @@ progression is all it is.
 
 The answer is the root's degree, on the degrees' keys (`1`-`7` or
 `h , . n e i l`). Where the list has more than one chord on a degree, the
-key once more is the next of them, the natural root before the flat one and
+key once more is the next of them: the key's own chord first (`3` iii, `33`
+III; in a minor list `3` bIII), then the natural root before the flat one and
 the plainest first (`4` IV, `44` iv, `444` IV7; the box lists them), and the
 home-row key shifted is the second. Every chord of the list is asked as often
 as another, the tonic's too.

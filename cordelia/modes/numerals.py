@@ -139,10 +139,13 @@ def minor(numerals):
 
 
 def on_key(numerals):
-    """digit (1-7) -> the list's chords whose root is that degree, the natural root before the
-    flat one and, on a root, plainest first: the order a key pressed again goes through them."""
+    """digit (1-7) -> the list's chords whose root is that degree, in the order a key pressed
+    again goes through them: the key's own chord first (the major key's, or the minor's when the
+    list is a minor one: iii before III, and bIII before III in minor), then the natural root
+    before the flat one and, on a root, plainest first."""
+    own = {n for word in (("minor", "minor7") if minor(numerals) else ("major", "major7")) for n in SHORTHANDS[word]}
     by = {}
-    for n in sorted(numerals, key=lambda n: (CHORDS[n][0].startswith("b"), LABELS.index(n))):
+    for n in sorted(numerals, key=lambda n: (n not in own, CHORDS[n][0].startswith("b"), LABELS.index(n))):
         by.setdefault(int(CHORDS[n][0][-1]), []).append(n)
     return dict(sorted(by.items()))
 
