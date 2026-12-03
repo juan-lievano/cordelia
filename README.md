@@ -168,10 +168,14 @@ Type the degrees as you make them out, one key per note (1-7, or
 h , . n e i l; shifted for the flat, since a key twice is a repeated note
 here; a degree the list asks only flat, as the 3 of minor, or only natural, is that by either key, 3 for b3, and the box says so: since 2026-11-16). A degree is the same key in any octave: 1 answers an 8 (and the 8 key, or u, is another 1), and the
 scorer folds the two before comparing (since 2026-11-08; before, 8 and u
-were the tonic above). A note past the last starts the answer over,
-backspace clears it, and what stands when the singing starts is the
-answer, stored as `1 2 b3 1`, so a note can be right on its own in the
-stats. The singing comes from the
+were the tonic above). The space bar passes a note you did not make out
+(since 2026-12-03): its place is kept, shown and stored as `-`, never right,
+so `space space 5 1` answers the last two alone. A note past the last starts
+the answer over, backspace (or ctrl+h) takes the last note back, ctrl+w,
+ctrl+u or option+backspace clear the answer (since 2026-12-03; before,
+backspace cleared it, and old sessions are still scored so), and what stands
+when the singing starts is the answer, stored as `1 2 b3 1`, so a note can
+be right on its own in the stats. The singing comes from the
 solfege samples in `solfege_samples/` (fixed-do, one syllable per
 semitone): each note is the singer's nearest sample of that syllable,
 pitched to the note by TD-PSOLA (`cordelia/psola.py`), which moves the
@@ -321,7 +325,9 @@ in a row (4 at first), each two beats, heard `--hearings` times (2) with two
 clicks between, `--think` beats of clicks (4), then the progression once
 more as its numerals show under the ones typed (`--answer spoken`: each
 said over its chord), and a beat of rest. A numeral is typed for each chord;
-one past the last starts over, backspace clears, and what stands when the
+the space bar passes one, one past the last starts over, backspace takes the
+last back and ctrl+w, ctrl+u or option+backspace clear, all as in melody
+(since 2026-12-03), and what stands when the
 progression comes again is the answer, right only whole. A key twice is two
 chords here, so a degree can have two chords of the list at most, the
 second on the shifted home-row key. A progression is drawn a chord at a

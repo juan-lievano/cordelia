@@ -54,7 +54,10 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;flat | shifted: `H < > N E I L Y` (`>` = b3)           |
 |                | &nbsp;only b3, or only 3 | every 3 key is that one (the box says)  |
 |                | &nbsp;counts | what stands when the singing starts             |
-|                | &nbsp;past the last note / backspace | starts over / clears                            |
+|                | &nbsp;space | passes a note (`-`, never right)                |
+|                | &nbsp;past the last note | starts over                                     |
+|                | &nbsp;backspace, ctrl+h | takes the last note back                        |
+|                | &nbsp;ctrl+w, ctrl+u, option+backspace | clears                                          |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Chords**     | `cordelia chords`                      | last session's settings                         |
 |                | `cordelia chords triads`               | maj min sus4 aug 5                              |
@@ -99,7 +102,10 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--think 4`                | beats of clicks before the answer (last; 4)     |
 |                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
 |                | &nbsp;keys | a numeral a chord; second chord on a degree: shifted |
-|                | &nbsp;past the last chord / backspace | starts over / clears                            |
+|                | &nbsp;space | passes a chord (`-`, never right)               |
+|                | &nbsp;past the last chord | starts over                                     |
+|                | &nbsp;backspace, ctrl+h | takes the last chord back                       |
+|                | &nbsp;ctrl+w, ctrl+u, option+backspace | clears                                          |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Any drill**  | `--run 20`                             | rounds of `--minutes` for ~20 min, one box redrawn |
 |                | `--tag headphones`                     | sticky tag; `none` clears                       |

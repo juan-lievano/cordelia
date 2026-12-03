@@ -23,6 +23,7 @@ from datetime import date, datetime
 
 from .modes import DRILLS
 from .modes import degrees as degrees_mode
+from .scorer import PASS
 from .stats import BAR, FIFTHS, PAD, RAMP, confusion_matrix, load, tally
 
 TOP = 8               # rows of a ranking
@@ -348,10 +349,11 @@ def melody_box(rows):
     def steps(seq):          # the moves between notes, by degree number: a melody moved up or down whole keeps them
         nums = [int(re.sub(r"\D", "", d)) for d in seq]
         return [q - p for p, q in zip(nums, nums[1:])]
-    moved = sum(t != a and steps(t) == steps(a) for t, a in pairs)
+    whole = [(t, a) for t, a in pairs if PASS not in a]      # a passed note has no move to or from it
+    moved = sum(t != a and steps(t) == steps(a) for t, a in whole)
     def turns(seq):
         return [(s > 0) - (s < 0) for s in steps(seq)]
-    contour = sum(turns(t) == turns(a) for t, a in pairs)
+    contour = sum(turns(t) == turns(a) for t, a in whole)
     left = table([("note", "<", ""), ("", "<", ""), ("right %", ">", ".0f")],
                  [(f"{i + 1}{('st', 'nd', 'rd')[i] if i < 3 else 'th'}", hbar(p / 100), p) for i, p in enumerate(at)])
     facts = [("every note right", 100 * off[0] / n), ("one note off", 100 * off[1] / n), ("two or more off", 100 * sum(v for k, v in off.items() if k >= 2) / n),

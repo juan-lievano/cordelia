@@ -5,9 +5,10 @@ session opens with the key's cadence, as the numerals drill does. Each question 
 progression of `--length` chords of the list, each played as the chords drill plays one
 (harmony.py), heard `--hearings` times with two clicks between, then `--think` beats of clicks,
 and then the progression once more as its numerals show (`--answer spoken`: each said over
-its chord). The numerals are typed one a chord, on the degrees' keys; a chord past the last
-starts the answer over, backspace clears it, and what stands when the progression comes
-again is the answer.
+its chord). The numerals are typed one a chord, on the degrees' keys, the space bar for a
+chord you pass on; a chord past the last starts the answer over, backspace takes the last one
+back, ctrl+w (or ctrl+u, or option+backspace) clears it, and what stands when the progression
+comes again is the answer.
 
 The list, the length and how the chords sound are the exercise. A progression is drawn a
 chord at a time from the list, any other chord next, each as likely: nothing in it knows how
@@ -17,6 +18,7 @@ harmony moves yet (README, To do), so most are progressions no song has.
 import random
 
 from ..score import Clip, Note
+from ..scorer import PASS
 from . import harmony, numerals
 from .numerals import ANSWERS, CHORDS, DRONES, clip, minor, on_key, parse_numerals, roots, short
 from .tonal import FLAT_ROW, HOME_ROW, draw_key, key_pool, key_text
@@ -37,14 +39,15 @@ DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, numerals=numerals.SHORT
 
 def keymap(chords):
     """A chord is answered by its root's degree, on the degrees' keys; the second chord of the
-    list on a degree by the home-row key shifted (a key twice is two chords here)."""
-    return numerals.keymap(chords, again=False)
+    list on a degree by the home-row key shifted (a key twice is two chords here). The space
+    bar passes a chord, as it does a melody's note (since 2026-12-03)."""
+    return {**numerals.keymap(chords, again=False), "space": PASS}
 
 
 def hint(config, width):
     """The keys, and the degrees that have two chords of the list, the shifted key's second."""
     two = [f"{FLAT_ROW[d - 1]} {labels[1]}" for d, labels in on_key(config["numerals"]).items() if len(labels) > 1]
-    return f"1-7 {HOME_ROW}" + (f" · shifted: {'   '.join(two)}" if two else "")
+    return f"1-7 {HOME_ROW}" + (f" · shifted: {'   '.join(two)}" if two else "") + " · space passes a chord"
 
 
 def recipe(config, brief=False):
@@ -96,7 +99,8 @@ def configure(a, last_config, rng):
         raise SystemExit(f"{'; '.join(crowded)}: a key answers two chords here, itself and shifted; fewer chords on that degree")
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, numerals=list(chords),
                   length=a.length, hearings=a.hearings, think=a.think, **harmony.configure(a, last_config, numerals.RANGE),
-                  drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=a.length)
+                  drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=a.length,
+                  erase="one")      # backspace takes back one chord, since 2026-12-03; the whole answer before
     numerals.check_range(config)
     return config
 

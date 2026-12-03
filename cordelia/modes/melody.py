@@ -4,9 +4,10 @@ The session opens with the asked degrees sung up to the octave over the
 tonic and fifth, so the key is set before anything is asked. Each question
 is one melody of a few quarter notes, played a few times with a bar of
 clicks between, then a bar of clicks to think, then sung back in solfege on
-its own pitches. You type the degrees, one key per note; a note past the
-last starts the answer over, backspace clears it, and what stands when the
-singing starts is the answer.
+its own pitches. You type the degrees, one key per note, the space bar for
+a note you pass on; a note past the last starts the answer over, backspace
+takes the last one back, ctrl+w (or ctrl+u, or option+backspace) clears it,
+and what stands when the singing starts is the answer.
 
 The exercise is described on the command line, as in the degrees mode:
 which degrees a melody may use (any of the twelve), how far under and over the tonic,
@@ -19,6 +20,7 @@ import functools
 import random
 
 from ..score import Clip, Note, Score
+from ..scorer import PASS
 from ..staff import spell
 from ..voice import MAX_SHIFT, SINGERS, SYLLABLE, Choir, sampled, shift, sung_label
 from .degrees import keymap as degrees_keymap
@@ -89,8 +91,9 @@ CADENCE_BASS = (("1", -1), ("5", -1))
 def keymap(degrees=()):
     """Digits and home-row keys name the naturals, the shifted home-row key
     the flat under it; a degree the list asks only flat, or only natural, is that by either
-    key (degrees.keymap, since 2026-11-16)."""
-    return {k: label for k, label in degrees_keymap(degrees).items() if len(k) == 1}
+    key (degrees.keymap, since 2026-11-16). The space bar passes a note (since 2026-12-03):
+    its place is kept and it is not right, so the notes after it can be."""
+    return {**{k: label for k, label in degrees_keymap(degrees).items() if len(k) == 1}, "space": PASS}
 
 
 def notes(config):
@@ -311,7 +314,8 @@ def configure(a, last_config, rng):
         raise SystemExit(f"--shape is {', '.join(SHAPES)}")
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=bpm, degrees=list(degrees),
                   range=parse_range(range_words(a, last_config, RANGE)),
-                  length=length, spread=spread, hearings=hearings, think=a.think, singer=a.singer, shape=a.shape, answer=a.answer, keys=length)
+                  length=length, spread=spread, hearings=hearings, think=a.think, singer=a.singer, shape=a.shape, answer=a.answer, keys=length,
+                  erase="one")      # backspace takes back one note, since 2026-12-03; the whole answer before
     if a.singer not in SINGERS:
         raise SystemExit(f"singer {a.singer!r}: choose from {', '.join(SINGERS)}")
     check_range(config, 2)      # two notes to move between
@@ -319,10 +323,10 @@ def configure(a, last_config, rng):
 
 
 def hint(config, width):
-    """The keys and the flats' syllables."""
+    """The keys, the pass and the flats' syllables."""
     flats = sung_hint(config["degrees"])
     both = both_ways(config["degrees"])
-    return GAP.join([KEYS, *filter(None, [flat_hint(config["degrees"]), both and f"flat {FLAT_ROW[int(both) - 1]}"])]) + (
+    return GAP.join([KEYS, *filter(None, [flat_hint(config["degrees"]), both and f"flat {FLAT_ROW[int(both) - 1]}"]), "space passes a note"]) + (
         "\n" + flats if flats else "")
 
 

@@ -4,13 +4,20 @@ presses, so it can be rerun over every old session when the rule changes.
 The presses that count are the mapped ones inside the answer window, from
 the question's onset until the answer starts sounding, read `keys` at a
 time: a press past the `keys`th starts the answer over, and backspace
-clears it. One key is a degree, four a melody, joined by spaces either
-way. Presses between the window's end and the next question are recorded
+clears it, or in a session whose `erase` is "one" (melody and progressions, since 2026-12-03)
+takes the last label back, ctrl+h too, where ctrl+w, ctrl+u and
+alt+backspace clear. One key is a degree, four a melody, joined by spaces
+either way; a melody's note or a progression's chord may be passed (PASS,
+the space bar), which is never right. Presses between the window's end and the next question are recorded
 as late and never count. A degree is right in any octave: `1` answers an
 `8`, `b3` a `b10` (since 2026-11-08; before, 8 had its own key).
 """
 
 import re
+
+PASS = "-"             # a note passed over, as it is stored and shown
+ERASE_ONE = ("backspace", "ctrl+h")
+ERASE_ALL = ("ctrl+w", "ctrl+u", "alt+backspace")
 
 
 def fold(answer):
@@ -24,17 +31,20 @@ def _fold(label):
     return f"{m[1]}{(int(m[2]) - 1) % 7 + 1}" if m else label
 
 
-def typed(presses, keymap, keys=1):
+def typed(presses, keymap, keys=1, erase=None):
     """The labels a run of key names spells: at most `keys`, the next press
     starting over, backspace clearing. A keymap entry for a key pressed twice
     (`33`: b3) turns the label the first press made into another, and so on for
     as many presses as the keymap has entries for (`444`: a third chord on the
     4); one press more starts round again (`333` is 3, `3333` b3). A keymap
     without such entries never sees it. Until 2026-12-02 two presses at most,
-    which read the same."""
+    which read the same. `erase` "one": backspace takes back the last label
+    only, and the ERASE_ALL keys clear."""
     out, prev, run = [], None, 0
     for k in presses:
-        if k == "backspace":
+        if erase == "one" and k in ERASE_ONE:
+            out, prev, run = out[:-1], None, 0
+        elif k == "backspace" or erase == "one" and k in ERASE_ALL:
             out, prev, run = [], None, 0
         elif prev == k and out and k + k in keymap:
             most = next(n for n in range(2, len(presses) + 2) if k * (n + 1) not in keymap)
@@ -50,13 +60,13 @@ def typed(presses, keymap, keys=1):
     return out
 
 
-def score(items, keystrokes, keymap, keys=1):
+def score(items, keystrokes, keymap, keys=1, erase=None):
     rows = []
     presses = sorted(keystrokes)
     for i, it in enumerate(items):
         nxt = items[i + 1]["ask_ms"] if i + 1 < len(items) else float("inf")
         inside = [(t, k) for t, k in presses if it["ask_ms"] <= t < it["window_end_ms"]]
-        labels = typed([k for _, k in inside], keymap, keys)
+        labels = typed([k for _, k in inside], keymap, keys, erase)
         mapped = [(t, k) for t, k in inside if k in keymap]
         late = sum(1 for t, k in presses if it["window_end_ms"] <= t < nxt and k in keymap)
         if labels:

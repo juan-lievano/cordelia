@@ -132,17 +132,18 @@ def collect(wav_path, ask_ms, status=None, show=None, reveal_ms=None):
 
 
 def _read_key(fd):
-    """One key as a name: '4', 'space', 'esc', 'ctrl+c', 'enter', 'other'."""
+    """One key as a name: '4', 'space', 'esc', 'ctrl+c', 'enter', 'backspace', 'alt+backspace', 'other'."""
     b = sys.stdin.read(1)
     if b == ESC:
         # a lone Esc, or the start of an arrow-key sequence?
         ready, _, _ = select.select([sys.stdin], [], [], 0.03)
         if not ready:
             return "esc"
+        rest = ""
         while ready:
-            sys.stdin.read(1)
+            rest += sys.stdin.read(1)
             ready, _, _ = select.select([sys.stdin], [], [], 0.01)
-        return "other"
+        return "alt+backspace" if rest in ("\x7f", "\x08") else "other"      # option+backspace, option+ctrl+h
     if b == " ":
         return "space"
     if b in ("\r", "\n"):

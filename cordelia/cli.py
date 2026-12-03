@@ -327,7 +327,7 @@ def play(mode, a, run=None):
         rows = sorted(mode.settings(config), key=lambda row: row[0] not in LISTS)      # minutes, the list, then the rest
         rows = [("minutes", f"{score.seconds / 60:.0f}"), *rows, ("tags", ", ".join(tg) or "none")]
         status = lambda cur, n, keys, revealed: mode.status(  # noqa: E731
-            cur, n, scorer.typed(keys, keymap, config["keys"]), config, items[cur - 1] if revealed else None)
+            cur, n, scorer.typed(keys, keymap, config["keys"], config.get("erase")), config, items[cur - 1] if revealed else None)
         widest = [mode.status(len(items), len(items), [label] * config["keys"], config, item).split("\n")
                   for label in set(keymap.values()) for item in (None, dict(truth=label, meta={}))]
         text_width = max(len(l) for text in widest for l in text)
@@ -358,7 +358,7 @@ def play(mode, a, run=None):
         interrupted = outcome == "interrupted"
         outcome = "stopped" if interrupted else outcome
         store.add_keystrokes(con, sid, keystrokes)
-        store.replace_answers(con, sid, scorer.score(store.items(con, sid), keystrokes, keymap, config["keys"]))
+        store.replace_answers(con, sid, scorer.score(store.items(con, sid), keystrokes, keymap, config["keys"], config.get("erase")))
         store.finish_session(con, sid, outcome, stopped_at)
         saved = f"saved session {sid} ({outcome}, {stopped_at / 60000:.0f} min)"
         if run:     # on the line under the box, where the next round's rendering and then the box itself go
@@ -509,7 +509,7 @@ def cmd_rescore():
     for (sid,) in con.execute("SELECT id FROM sessions WHERE outcome IN ('completed','stopped')").fetchall():
         sess = store.session(con, sid)
         cfg = sess["config"]
-        rows = scorer.score(store.items(con, sid), store.keystrokes(con, sid), cfg["keymap"], cfg.get("keys", 1))
+        rows = scorer.score(store.items(con, sid), store.keystrokes(con, sid), cfg["keymap"], cfg.get("keys", 1), cfg.get("erase"))
         store.replace_answers(con, sid, rows)
         n += 1
     print(f"rescored {n} sessions")
