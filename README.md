@@ -46,7 +46,7 @@ python3 -m cordelia stats                          # the last exercise played: h
 python3 -m cordelia stats --degrees minor --tag headphones
 python3 -m cordelia stats --mode melody            # the last melody session's recipe
 python3 -m cordelia stats --bars 20                # 20 bars in the histogram instead of 60, in the same width: fewer are fatter
-python3 -m cordelia stats --full                   # the whole record: every drill in one table, the degrees by mix-up,
+python3 -m cordelia stats --full                   # the whole record: every drill in one table, each mode's and drill's last 100 questions against the 100 before and the 100 before those, the degrees by mix-up,
                                                    # speed, key, register, the note before and hour, melodies (note by note, the pairs of notes missed most, and every
                                                    # run of two and of three notes as a dot: times heard against right%), chords, numerals, progressions, records
 python3 -m cordelia history degrees                # every combination of settings played, its sessions, minutes, right%, last played
@@ -321,7 +321,9 @@ as another, the tonic's too.
 ### The `progressions` mode
 
 To `numerals` what `melody` is to `degrees`: `--length` chords of the list
-in a row (4 at first), each two beats, heard `--hearings` times (2) with two
+in a row (4 at first), each two beats, after the tonic again in two octaves
+(the lower then the upper, half a beat each, and a beat of rest; since 2026-12-05, before every progression but
+the first and one the cadence comes before), heard `--hearings` times (2) with two
 clicks between, `--think` beats of clicks (4), then the progression once
 more as its numerals show under the ones typed (`--answer spoken`: each
 said over its chord), and a beat of rest. A numeral is typed for each chord;

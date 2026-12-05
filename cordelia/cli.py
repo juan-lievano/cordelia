@@ -119,7 +119,7 @@ def main(argv=None):
     s.add_argument("--key")
     s.add_argument("--tag")
     s.add_argument("--bars", type=int, metavar="N", help=f"at most N bars in the histogram, in the same width: fewer are fatter (default: {stats.BARS})")
-    s.add_argument("--full", action="store_true", help="the whole record: every drill in one table, then the degrees by mix-up, speed, key, register and hour, the melodies note by note, by the pairs of notes missed most and by runs of two and three notes, the chords, records")
+    s.add_argument("--full", action="store_true", help="the whole record: every drill in one table, each mode's and drill's last 100 questions against the 100 before and the 100 before those, then the degrees by mix-up, speed, key, register and hour, the melodies note by note, by the pairs of notes missed most and by runs of two and three notes, the chords, records")
 
     h = sub.add_parser("history", help="the settings a drill has been played with, and how long each")
     h.add_argument("mode", nargs="?", help=" | ".join(DRILLS) + " (default: the drill played last)")

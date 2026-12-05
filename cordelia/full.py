@@ -1,5 +1,6 @@
 """The whole record on one screen (`cordelia stats --full`): every drill in one
-table, then what holds across them. For the single degrees (the degrees and
+table, each mode's latest hundreds of questions against the hundreds before them
+(and those of the drills they came from), then what holds across them. For the single degrees (the degrees and
 focus drills pooled): each degree and what it is mistaken for, the pairs mixed
 up most, and right% by how long the answer took, by key, by register, by the
 leap from the note before, by hour. Then the melodies note by note, the pairs of
@@ -31,6 +32,8 @@ RECENT = 100          # questions in a drill's "last" column
 MIN_BAR = 30          # questions a column of a chart needs
 MIN_ROW = 15          # questions a row of a table needs
 JOURNAL_WEEKS = 12    # weeks of the practice wall here; `cordelia journal` shows as many as fit
+WINDOWS = 3           # hundreds of questions the trend box sets side by side: the latest RECENT, and those before
+ROUND = ("chords", "numerals", "degrees", "melody")     # the modes the trend box lists first, in the order they are played
 DRILL_ROWS = 9        # drills listed by name; the rest are one row
 SINGLE = ("degrees", "focus")     # the modes that ask one degree a question
 ENHARMONIC = {"C#": "Db", "G#": "Ab", "D#": "Eb", "A#": "Bb", "Gb": "F#"}     # a session's key -> its name on the circle
@@ -219,6 +222,39 @@ def drills_box(rows, title):
             ("no answer %", ">", ".0f"), ("s", ">", ".1f")]
     return (title, table(cols, body), f"a melody is right only whole · last {RECENT} = right % of the latest {RECENT} questions · "
             "s = the median seconds from the question to the answer")
+
+
+def windows(rows):
+    """Right % of the latest RECENT questions, of the RECENT before them, and so on WINDOWS times, oldest first;
+    None for a window with under MIN_BAR questions."""
+    cuts = [rows[max(0, len(rows) - (k + 1) * RECENT): len(rows) - k * RECENT] for k in reversed(range(WINDOWS))]
+    return [right(c) if len(c) >= MIN_BAR else None for c in cuts]
+
+
+def trend_box(rows):
+    """A row per mode, its latest WINDOWS * RECENT questions whatever the drill, and under it one per drill
+    those came from (of the drill's own latest questions): right % a hundred at a time, as bars and as numbers."""
+    by = groups(rows, lambda r: r["mode"])
+    body = []
+    def line(name, rs):
+        vals = windows(rs)
+        body.append((name, len(rs), "".join(RAMP[0 if v is None else max(1, round(8 * v / 100))] * BAR for v in vals), *vals))
+    for mode in sorted(by, key=lambda m: (ROUND.index(m) if m in ROUND else len(ROUND), m)):
+        if len(by[mode]) < MIN_BAR:
+            continue
+        line(mode, by[mode])
+        late = {r["exercise"]: None for r in reversed(by[mode][-WINDOWS * RECENT:])}       # latest played first
+        for ex in late:
+            its = [r for r in by[mode] if r["exercise"] == ex]
+            if len(its) >= MIN_BAR and len(its) < len(by[mode]):
+                line("  " + ex[len(mode) + 1:], its)
+    if not body:
+        return None
+    old = [f"{k} before" for k in range(WINDOWS - 1, 1, -1)] + ["before"][:WINDOWS - 1]
+    cols = [("drill", "<", ""), ("questions", ">", "d"), ("", "<", ""), *((h, ">", ".0f") for h in old), (f"last {RECENT}", ">", ".0f")]
+    return (f"right % · the last {RECENT} questions and the hundreds before them", table(cols, body),
+            f"a mode's row: its latest {WINDOWS * RECENT} questions, whatever the drill · under it, the drills those came from, each by its own latest · "
+            f"the bars from 0 to 100 %, oldest left · {MIN_BAR}+ questions a bar")
 
 
 def confusions(rows, mode, what, timed=True):
@@ -590,7 +626,7 @@ def report(con, key=None, tag=None):
     days = len({day(r) for r in rows})
     title = (f"cordelia · {days} day{'s' if days != 1 else ''} · {minutes(rows) / 60:.1f} h listening · "
              f"{len({r['sid'] for r in rows})} sessions · {len(rows)} questions")
-    parts = [drills_box(rows, title), records(con, rows, single), journal_box(con)]
+    parts = [drills_box(rows, title), trend_box(rows), records(con, rows, single), journal_box(con)]
     if len(single) >= MIN_ROW:
         parts += [("degrees · every list", confusions(single, "degrees", "degree"),
                    "the degrees and focus drills together · s = the median seconds to a right answer · taken for = the wrong answer given most"),

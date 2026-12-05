@@ -1,7 +1,9 @@
 """Short chord progressions in a key over a drone, answered a numeral a chord.
 
 What `melody` is to the degrees drill: the numerals drill's question, several in a row. The
-session opens with the key's cadence, as the numerals drill does. Each question is a
+session opens with the key's cadence, as the numerals drill does, and before every
+progression after the first the tonic sounds again in two octaves, the lower then the upper, half a beat each and a beat of rest
+(since 2026-12-05; not where the cadence has just come again). Each question is a
 progression of `--length` chords of the list, each played as the chords drill plays one
 (harmony.py), heard `--hearings` times with two clicks between, then `--think` beats of clicks,
 and then the progression once more as its numerals show (`--answer spoken`: each said over
@@ -20,6 +22,7 @@ import random
 from ..score import Clip, Note
 from ..scorer import PASS
 from . import harmony, numerals
+from .tonal import parse_key, tonic_midi
 from .numerals import ANSWERS, CHORDS, DRONES, clip, minor, on_key, parse_numerals, roots, short
 from .tonal import FLAT_ROW, HOME_ROW, draw_key, key_pool, key_text
 
@@ -30,6 +33,9 @@ REST_BEATS = 1                 # after the answer
 INTRO_BEATS = numerals.INTRO_BEATS
 OUTRO_SECONDS = numerals.OUTRO_SECONDS
 CLICK_LEVEL = 0.5
+TONIC = numerals.TONIC[:2]     # the tonic again before a progression: (octave from the middle-register tonic, level), one after the other
+TONIC_BEATS = 1                # all of them take this long, each its share
+TONIC_REST_BEATS = 1           # then silence, so it is not heard as part of the first chord
 
 # numerals: the chords a progression may use; length: how many; hearings: how many times it
 # is played before the answer; think: the beats of clicks between the last hearing and the answer.
@@ -100,20 +106,23 @@ def configure(a, last_config, rng):
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, numerals=list(chords),
                   length=a.length, hearings=a.hearings, think=a.think, **harmony.configure(a, last_config, numerals.RANGE),
                   drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=a.length,
-                  erase="one")      # backspace takes back one chord, since 2026-12-03; the whole answer before
+                  erase="one",      # backspace takes back one chord, since 2026-12-03; the whole answer before
+                  tonic=len(TONIC))     # octaves the tonic sounds in before each progression, since 2026-12-05; none before
     numerals.check_range(config)
     return config
 
 
 def status(current, n, typed, config, item=None):
     """The question, the numerals typed, and two lines under them the progression once it
-    comes again, as in melody; every numeral as wide as the list's widest."""
+    comes again; every numeral set left in a column as wide as the list's widest, two spaces apart,
+    a blank as wide as the column where none is typed yet, so the brackets hold the same even row whatever is in it
+    (since 2026-12-05; before, set right and a space apart, `_` the blank)."""
     width = max(map(len, config["numerals"]))
-    slots = ["_"] * config["keys"]
+    slots = ["_" * width] * config["keys"]
     for i, k in enumerate(typed):
         slots[i] = k
     head = f"{current} / {n}   "
-    row = lambda labels: " ".join(l.rjust(width) for l in labels)      # noqa: E731
+    row = lambda labels: "  ".join(l.ljust(width) for l in labels)      # noqa: E731
     return f"{head}[{row(slots)}]\n\n" + (" " * (len(head) + 1) + row(item["truth"].split()) if item else "")
 
 
@@ -123,6 +132,16 @@ class Builder(numerals.Builder):
             self.score.notes.append(Note(t, 0.03, 84, CLICK_LEVEL, voice="click"))
             t += self.beat
         return t
+
+    def tonic(self, t):
+        """The tonic in the octaves of TONIC, lowest first, one after the other, then the rest. Returns next_t; t when the session has none."""
+        if not self.config.get("tonic"):
+            return t
+        home = tonic_midi(parse_key(self.config["key"]))
+        each = TONIC_BEATS * self.beat / self.config["tonic"]
+        for i, (octave, level) in enumerate(TONIC[:self.config["tonic"]]):
+            self.score.notes.append(Note(t + i * each, each, home + 12 * octave, level))
+        return t + (TONIC_BEATS + TONIC_REST_BEATS) * self.beat
 
     def phrase(self, t, chords):
         """Question at t: `chords` is (numeral, midis) for each chord. Returns (window_end, next_t)."""
@@ -143,7 +162,8 @@ class Builder(numerals.Builder):
         ask = sum(self.player.ask_beats(len(m)) for _, m in chords)
         again = sum(self.player.again_beats(len(m)) for _, m in chords)
         hearings = self.config["hearings"]
-        return hearings * ask + (hearings - 1) * CLICK_BEATS + self.config["think"] + again + REST_BEATS
+        tonic = TONIC_BEATS + TONIC_REST_BEATS if self.config.get("tonic") else 0
+        return tonic + hearings * ask + (hearings - 1) * CLICK_BEATS + self.config["think"] + again + REST_BEATS
 
     def max_phrase(self):
         return self.phrase_beats([(None, [0] * self.most_notes())] * self.config["length"]) * self.beat
@@ -173,7 +193,8 @@ def build_session(config, bank, rng=None):
     count = max(1, int((limit - t) // b.per_question(b.max_phrase())))
     items = []
     for idx, progression in enumerate(draw(rng, config, count)):
-        t = b.again(t, idx, count)
+        after = b.again(t, idx, count)
+        t = b.tonic(t) if idx and after == t else after      # the cadence ends on the tonic: not twice
         shapes = [harmony.shape(config, rng, root, CHORDS[n][1], inversion) for n, root, inversion in progression]
         chords = [(n, b.midis(n, root, inversion, s)) for (n, root, inversion), s in zip(progression, shapes)]
         window_end, nxt = b.phrase(t, chords)
