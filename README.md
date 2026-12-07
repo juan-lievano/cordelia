@@ -349,7 +349,9 @@ knows how harmony moves (To do).
 
 `data/cordelia.db` in the checkout (gitignored; `CORDELIA_DATA_DIR`
 overrides it), plus `data/sessions/<id>.score.json` and `<id>.key.jsonl`
-per session; `--keep-wav` keeps the audio too.
+per session; `--keep-wav` keeps the audio too. Once a week, as a session starts, a copy of
+the database is left beside it (`data/cordelia.db.bak-<date>`, since 2026-12-07); none is
+ever deleted.
 
 | table        | one row per | notes |
 |--------------|-------------|-------|

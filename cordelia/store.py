@@ -1,13 +1,16 @@
 """SQLite record of every session, question and key press.
 
 The database lives in data/ in the repo checkout (gitignored), so whatever
-syncs the checkout syncs the data. CORDELIA_DATA_DIR overrides it.
+syncs the checkout syncs the data. CORDELIA_DATA_DIR overrides it. A copy of it is
+left beside it once a week (`snapshot`): what syncs the data syncs a spoiled one too.
 """
 
 import json
 import os
 import sqlite3
+import sys
 import time
+from datetime import date
 from pathlib import Path
 
 SCHEMA = """
@@ -71,6 +74,36 @@ def connect():
     return con
 
 
+SNAPSHOT = "cordelia.db.bak-"       # and the day it was taken, 2026-12-07
+SNAPSHOT_DAYS = 7
+
+
+def snapshot(con, today=None):
+    """A copy of the database beside it, named for the day, when the newest copy is SNAPSHOT_DAYS
+    old or more (or there is none): taken as a session starts, before anything of it is written.
+    None is ever deleted. Returns the copy's path, or None when none was due or it could not be
+    made, which is said and stops nothing. Since 2026-12-07; the copies before were made by hand."""
+    today = today or date.today()
+    taken = []
+    for path in data_dir().glob(SNAPSHOT + "*"):
+        try:
+            taken.append(date.fromisoformat(path.name[len(SNAPSHOT):][:10]))
+        except ValueError:
+            pass
+    if taken and (today - max(taken)).days < SNAPSHOT_DAYS:
+        return None
+    path = data_dir() / f"{SNAPSHOT}{today.isoformat()}"
+    try:
+        copy = sqlite3.connect(path)
+        with copy:
+            con.backup(copy)
+        copy.close()
+    except (sqlite3.Error, OSError) as e:
+        sys.stderr.write(f"the database's weekly copy could not be made ({e}); the session goes on\n")
+        return None
+    return path
+
+
 def deprecate(con, ids, reason):
     """Mark sessions as no longer read by any analysis, with the reason; None brings them back.
     Nothing is deleted: the session, its questions and its presses stay as they are."""
@@ -89,6 +122,7 @@ def set_setting(con, key, value):
 
 
 def new_session(con, mode, config, tags):
+    snapshot(con)
     cur = con.execute("INSERT INTO sessions (started_at_ms, mode, config, tags, outcome) VALUES (?,?,?,?,?)",
                       (int(time.time() * 1000), mode, json.dumps(config), json.dumps(tags), "rendering"))
     con.commit()
