@@ -42,10 +42,10 @@ python3 -m cordelia numerals minor V V7/V bII --key D A   # the list is any nume
 python3 -m cordelia progressions major --length 4 --hearings 2   # four chords in a row, a numeral typed for each
 python3 -m cordelia review                         # listen to b3 4 b7 in a fresh key: cadence, scales, the tonic, pairs, triples, named, on a staff as it plays; nothing recorded
 python3 -m cordelia review b3 4 --minutes 2 --bpm 50
-python3 -m cordelia stats                          # the last exercise played: histogram, trend, confusions
+python3 -m cordelia stats                          # the last exercise played: right% as a moving average, trend, confusions
 python3 -m cordelia stats --degrees minor --tag headphones
 python3 -m cordelia stats --mode melody            # the last melody session's recipe
-python3 -m cordelia stats --bars 20                # 20 bars in the histogram instead of 60, in the same width: fewer are fatter
+python3 -m cordelia stats --bars 20                # 20 bars in the moving average instead of one a column, in the same width: fewer are fatter
 python3 -m cordelia stats --full                   # the whole record: every drill in one table, each mode's and drill's last 100 questions against the 100 before and the 100 before those, the degrees by mix-up,
                                                    # speed, key, register, the note before and hour, melodies (note by note, the pairs of notes missed most, and every
                                                    # run of two and of three notes as a dot: times heard against right%), chords, numerals, progressions, records
@@ -259,8 +259,17 @@ flags, the same for every drill that asks chords (`cordelia/modes/harmony.py`):
 --range middle | wide | C3 B4   the lowest and highest root: middle is F3 to E4, wide C3 to B4
 ```
 
+`chords` alone has one more, since a chord in a key has the key to be heard from:
+
+```
+--root no | first | held        first: the chord's root alone for a beat before the chord, a place to hear the
+                                chord from; held: and on under the chord and its arpeggio, in the sustained
+                                voice, until the answer. The lowest root the chord has, so an inverted chord
+                                stays inverted; the time to answer is counted from the chord
+```
+
 The list, and whatever of those changes what is heard before the answer
-(open, inversions, a bass note, the arpeggio first or alone, a range other than
+(open, inversions, a bass note, the arpeggio first or alone, the root first or held, a range other than
 `middle`), make the exercise the stats group by: `--arpeggio after` and
 `none` are one exercise. One hand answers, on the keys the degrees are
 answered on and `o`: each quality has a digit and the key under it, laid
@@ -369,15 +378,21 @@ went up as the note sounded.
 
 ### Stats
 
-`stats` reports the exercise of the last session played: a histogram of
-right% over its questions in the order they were asked, the trend with its
+`stats` reports the exercise of the last session played: the right% of the
+last 100 questions (`stats.MOVING`), or of a tenth of the record once that
+is more, as it stood along its
+questions in the order they were asked, from where there are that many (a quarter of
+the way in at the latest, where a point is fewer), the trend with its
 standard error, and for degrees, chords and numerals the confusion matrix and the
 confusion matrix of the latest 500 questions and the recall and precision
 of each answer over time. The
-histogram has as many bars as the terminal is wide, 60 at most; `--bars N`
-draws N at most in the same width, fewer fatter and more thinner. It is half as
-tall (10 rows, 10 % each) for a mode with a matrix, which leaves the height
-to the boxes under it. The matrix
+moving average is 180 columns wide where the terminal is, a bar a column
+(a record too short for that, a bar of two columns a question); `--bars N`
+draws N at most in the same width, fatter. Its axis runs from 0 to 100, 20 rows of 5 % (10 of 10 % for a mode with a
+matrix, which leaves the height to the boxes under it). Of 100
+answers three in four right the share is sure to 4 points or so either way,
+which would hide a trend of a point an hour: so the window grows with the
+record, and what is left moving is the drill getting better or worse. The matrix
 has a column for each label asked and one for no answer, where an answer
 outside the labels asked (a slip of the hand) is counted too; each cell is
 a block of braille dots scattered as densely as the share of that answer
@@ -387,16 +402,15 @@ left beside it (under it, a line a label, in a narrow terminal) recall and
 precision are drawn over the questions of the exercise from
 where every label has been asked 10 times (a quarter of the way in at
 the latest), so the rows start together,
-oldest left, a row a label, recall at full
-strength and precision dimmed, each four lines of bars tall where the
-terminal has the height (30 steps from the foot of the scale to 100), three,
+oldest left, a row a label, each four lines of bars tall where the
+terminal has the height (30 steps from 0 to 100), three,
 two or one where not. A point is a moving average counted in the
 label's own turns: recall, the share right of the last 30 times it was
 asked by then; precision, the share right of the last 30 times it was
-answered (`stats.WINDOW`; blank until there are 10). A window of questions
+answered (`stats.WINDOW`; blank until there are 10), or the last tenth of
+a label's share of the record once that is more than 30, as the headings say. A window of questions
 would hold few of a label that comes up seldom, and its points would be
-less sure than the others'. The bars run from the ten under the lowest
-point to 100, as the title says, and stop a quarter line short of the row
+less sure than the others'. The bars run from 0 to 100 and stop a quarter line short of the row
 above so no two rows touch. Melody and progressions have no such
 boxes: an answer there is not one label. Focus sessions are stored under mode
 `focus` (degrees questions, a focus in the config; sessions 240-244 were

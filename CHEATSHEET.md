@@ -60,6 +60,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;ctrl+w, ctrl+u, option+backspace | clears                                          |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Chords**     | `cordelia chords`                      | last session's settings                         |
+|                | &nbsp;&nbsp;`--root first`             | the chord's root alone before it; `held`: and under it; `no` |
 |                | `cordelia chords triads`               | maj min sus4 aug 5                              |
 |                | `cordelia chords sevenths`             | min7 maj7 m7b5 dom7 dim7                        |
 |                | `cordelia chords all`                  | all ten                                         |
@@ -126,7 +127,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;cadence                          | i iv V i, then i VI VII i (major: I IV V I)     |
 |                | &nbsp;screen                           | the notes on a staff as they sound (tall terminal) |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
-| **Afterwards** | `cordelia stats`                       | last exercise: right% bars, trend, confusions   |
+| **Afterwards** | `cordelia stats`                       | last exercise: right% over time, trend, confusions |
 |                | &nbsp;trend | pp per hour practised                           |
 |                | &nbsp;&nbsp;`--mode chords`            | last session of that mode (or `focus`)          |
 |                | &nbsp;&nbsp;`--degrees minor`          | degrees drill only, exactly that list; bare `--degrees`: its last list; focus: add `--mode focus` |

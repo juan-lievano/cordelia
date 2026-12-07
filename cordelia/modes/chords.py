@@ -11,9 +11,15 @@ answer is written on the screen as the chord sounds again. A soft click marks
 every beat, louder in the two to answer in, so there is no dead air between
 chords and no key either. An answer counts anywhere before the voice.
 
+With `--root first` the chord's root sounds alone for a beat before the chord, a place to hear
+the chord from (its flat fifth, say); with `--root held` it also holds on under the chord and
+its arpeggio, in the sustained voice, until the answer. The root is the chord's own: the
+lowest of its notes that is one, so an inverted chord stays inverted. The question, and the
+time to answer, are counted from the chord.
+
 A session asks the list of qualities given on the command line (`triads`,
 `sevenths` and `all` stand for three of them); the list is the exercise, with
-how the chords are voiced and whether the arpeggio is heard before the answer
+how the chords are voiced, whether the arpeggio is heard before the answer and whether the root is heard first
 (harmony.py: `--voicing`, `--inversions`, `--arpeggio`, `--range`). Until
 2026-12-02 there were six levels instead, each a list, a voicing and a place
 for the arpeggio at once (OLD_LEVELS); `read` gives those sessions' settings.
@@ -60,10 +66,14 @@ INTRO_BEATS = 2                # two clicks before the first question
 OUTRO_SECONDS = 0.0            # no drone to fade, so nothing after the last rest
 CLICK_LEVEL = 0.5              # the beats to answer in
 SOFT_CLICK_LEVEL = 0.2         # every other beat (since 2026-12-02; silence before)
+ROOTS = ("no", "first", "held")  # the chord's root alone before the chord; held: and on under it, until the answer. Since 2026-12-06; none before
+ROOT_BEATS = 1                 # the root alone
+ROOT_LEVEL = 0.8               # struck, as a note of the chord is: by the numbers, not yet by ear
+HELD_LEVEL = 0.3               # the held root, in the sustained voice, under a chord that dies away: by the numbers too
 ANSWERS = ("spoken", "visual")   # the quality said, then the chord again; or the chord again and no voice (the answer is on the screen)
 
 # no `range` here: a session without one in the last config gets harmony.RANGE
-DEFAULTS = dict(minutes=4.0, bpm=50.0, qualities=TRIADS, voice="default", answer="spoken", **harmony.DEFAULTS)
+DEFAULTS = dict(minutes=4.0, bpm=50.0, qualities=TRIADS, voice="default", answer="spoken", root="no", **harmony.DEFAULTS)
 
 
 def read(config):
@@ -107,12 +117,17 @@ def exercise(config, brief=False):
     """What the session drilled, after the mode name in the stats: its list, then what of
     the voicing and the arpeggio changes what is heard before the answer."""
     config = read(config)
-    return (short(config["qualities"]), *harmony.exercise(config))
+    return (short(config["qualities"]), *harmony.exercise(config), *([f"root {config['root']}"] if rooted(config) else []))
+
+
+def rooted(config):
+    """Whether the session's chords have their root before them."""
+    return config.get("root", "no") != "no"
 
 
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
-    return [("chords", " ".join(config["qualities"])), *harmony.settings(config), ("bpm", f"{config['bpm']:g}"),
+    return [("chords", " ".join(config["qualities"])), *harmony.settings(config), ("root", config.get("root", "no")), ("bpm", f"{config['bpm']:g}"),
             ("answer", config["answer"]), ("voice", "none" if config["answer"] == "visual" else config.get("voice", "default"))]
 
 
@@ -130,8 +145,10 @@ def configure(a, last_config, rng):
         raise SystemExit("--minutes must be positive")
     if a.answer not in ANSWERS:
         raise SystemExit(f"--answer is {' or '.join(ANSWERS)}")
+    if a.root not in ROOTS:
+        raise SystemExit(f"--root is {' or '.join(ROOTS)}")
     return dict(minutes=a.minutes, bpm=a.bpm, qualities=list(qualities), **harmony.configure(a, last_config),
-                voice=a.voice, answer=a.answer, keys=1)
+                voice=a.voice, answer=a.answer, root=a.root, keys=1)
 
 
 def hint(config, width):
@@ -167,11 +184,20 @@ class Builder:
     def voice_beats(self, quality):
         return 0 if self.visual else max(1, math.ceil(self.bank.seconds(quality) / self.beat))
 
-    def phrase(self, t, quality, midis):
-        """Question at t. Returns (window_end, next_t)."""
+    def phrase(self, t, quality, midis, root):
+        """Question at t: the chord's root alone first where --root says so, held under the
+        chord until the answer where it says that. Returns (the chord's start, window_end, next_t)."""
+        start = t
+        if rooted(self.config):
+            lead = next(m for m in midis[self.player.bassed:] if (m - root) % 12 == 0)
+            t += ROOT_BEATS * self.beat
+            self.score.notes.append(Note(start, t - start + harmony.RING, lead, ROOT_LEVEL, voice="chord"))
+        ask = t
         window_end, t = self.player.question(t, midis, None if self.visual else quality, self.voice_beats(quality))
         self.windows.append((window_end - harmony.PAUSE_BEATS * self.beat, window_end))
-        return window_end, t
+        if self.config.get("root") == "held":
+            self.score.notes.append(Note(start, window_end - start, lead, HELD_LEVEL, voice="tone", fade=harmony.PAUSE_BEATS * self.beat))
+        return ask, window_end, t
 
     def clicks(self, end):
         """A click on every beat up to `end`, louder on the beats to answer in."""
@@ -183,7 +209,7 @@ class Builder:
     def max_phrase(self):
         qualities = self.config["qualities"]
         widest = harmony.most_notes(self.config, qualities)
-        return self.player.question_beats(widest, max(self.voice_beats(q) for q in qualities)) * self.beat
+        return (ROOT_BEATS * rooted(self.config) + self.player.question_beats(widest, max(self.voice_beats(q) for q in qualities))) * self.beat
 
 
 def draw(rng, config, count):
@@ -212,8 +238,7 @@ def build_session(config, bank, rng=None):
     for idx, (root, quality, inversion) in enumerate(draw(rng, config, count)):
         shape = harmony.shape(config, rng, root, quality, inversion)
         midis = harmony.voicing(root, quality, shape, inversion, harmony.bassed(config))
-        ask = t
-        window_end, t = b.phrase(t, quality, midis)
+        ask, window_end, t = b.phrase(t, quality, midis, root)
         items.append(dict(idx=idx, truth=quality, ask_s=ask, window_end_s=window_end,
                           meta=dict(quality=quality, root=harmony.root_name(root), root_midi=root, inversion=inversion, shape=harmony.shape_name(shape), midis=midis)))
     b.clicks(t)

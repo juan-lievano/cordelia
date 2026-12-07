@@ -78,6 +78,7 @@ def main(argv=None):
                    help=f"the chords to ask, from {' '.join(chords.LABELS)}; "
                         + ", ".join(f"{w} = {' '.join(l)}" for w, l in chords.SHORTHANDS.items()))
     chord_flags(c)
+    c.add_argument("--root", help="first: the chord's root alone for a beat before the chord; held: and on under the chord and its arpeggio, until the answer; no")
     c.add_argument("--minutes", type=float)
     c.add_argument("--bpm", type=float)
     c.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
@@ -113,12 +114,12 @@ def main(argv=None):
     g.add_argument("--answer", help="spoken: each numeral said over its chord as the progression comes again; visual: no voice, the numerals shown")
     session_flags(g)
 
-    s = sub.add_parser("stats", help="the last exercise played: a right%% histogram, degree and chord confusions")
+    s = sub.add_parser("stats", help="the last exercise played: right%% as a moving average, degree and chord confusions")
     s.add_argument("--mode", default="all", help=" | ".join(DRILLS) + " | all (default: every mode in turn)")
     s.add_argument("--degrees", nargs="*", metavar="DEGREE", help="the degrees drill, the sessions that asked exactly this list (none: the last list played); with --mode focus, focus sessions")
     s.add_argument("--key")
     s.add_argument("--tag")
-    s.add_argument("--bars", type=int, metavar="N", help=f"at most N bars in the histogram, in the same width: fewer are fatter (default: {stats.BARS})")
+    s.add_argument("--bars", type=int, metavar="N", help=f"at most N bars in the moving average, in the same width: fewer are fatter (default: one a column)")
     s.add_argument("--full", action="store_true", help="the whole record: every drill in one table, each mode's and drill's last 100 questions against the 100 before and the 100 before those, then the degrees by mix-up, speed, key, register and hour, the melodies note by note, by the pairs of notes missed most and by runs of two and three notes, the chords, records")
 
     h = sub.add_parser("history", help="the settings a drill has been played with, and how long each")
