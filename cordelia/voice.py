@@ -16,6 +16,7 @@ from pathlib import Path
 
 from . import psola
 from .synth import SAMPLE_RATE
+from .synth.base import midi_to_freq
 
 
 class VoiceBank:
@@ -158,7 +159,8 @@ class SungBank(VoiceBank):
                 raise SystemExit(f"{path}: need 16-bit mono at {SOURCE_RATE} Hz")
             src = array.array("h")
             src.frombytes(w.readframes(w.getnframes()))
-        shifted = psola.shift([v / 32768.0 for v in src], midi - source, SOURCE_RATE)
+        # to the note itself, not that many semitones from wherever the singer held the sample
+        shifted = psola.shift([v / 32768.0 for v in src], midi - source, SOURCE_RATE, near=midi_to_freq(source))
         # halve the rate for the renderer, through a small triangle filter
         # so what lies above the new Nyquist does not fold down
         assert SOURCE_RATE == 2 * SAMPLE_RATE

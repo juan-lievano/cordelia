@@ -68,7 +68,14 @@ REST_BEATS = 1                 # after the answer; 2 until 2026-11-14
 INTRO_BEATS = 1                # the drone's fade-in, then the cadence, then the questions
 CADENCE_REST_BEATS = 2         # after the cadence, before the first question
 OUTRO_SECONDS = 2.0            # drone alone after the last answer, fading out
-RING = 0.25                    # a melody note rings this long past its beat
+# A note rings RING past its beat, into the next, and fades over its last NOTE_FADE. Since
+# 2026-12-07; before, 0.25 and a fade over the last 35% of the note, so each note was still at
+# 0.6 of its level as the next began: two notes a step apart sounding together, which low in
+# the range (C3 to Ab3, by the drone's loudest partial) was mud. Ending on the beat was
+# staccato, with a fade of 0.12 and still with 0.25.
+RING = 0.08
+NOTE_FADE = 0.20
+CHORD_RING = 0.25              # the chord under the cadence, and its last note, as they were
 CLICK_LEVEL = 0.5
 CHORD_LEVEL = 0.4              # each chord tone under the cadence scale
 SUNG_LEVEL = 1.3
@@ -190,7 +197,7 @@ class Builder:
     def melody(self, t, midis):
         """The notes a beat each from t. Returns next_t."""
         for m in midis:
-            self.score.notes.append(Note(t, self.beat + RING, m, voice="bass" if self.low else "tone"))
+            self.score.notes.append(Note(t, self.beat + RING, m, voice="bass" if self.low else "tone", fade=NOTE_FADE))
             t += self.beat
         return t
 
@@ -238,10 +245,11 @@ class Builder:
         steps = list(dict.fromkeys(["1", *self.config["degrees"], "8"]))
         beats = len(steps) - 1 + CADENCE_LAST_BEATS
         for degree, octave in CADENCE_BASS:
-            self.score.notes.append(Note(t, beats * self.beat + RING, self.midi(degree, octave), CHORD_LEVEL))
+            self.score.notes.append(Note(t, beats * self.beat + CHORD_RING, self.midi(degree, octave), CHORD_LEVEL))
         for i, degree in enumerate(steps):
             held = CADENCE_LAST_BEATS if i == len(steps) - 1 else 1
-            self.score.notes.append(Note(t, held * self.beat + RING, self.midi(degree)))
+            last = i == len(steps) - 1
+            self.score.notes.append(Note(t, held * self.beat + (CHORD_RING if last else RING), self.midi(degree), fade=None if last else NOTE_FADE))
             t += held * self.beat
         return t + CADENCE_REST_BEATS * self.beat
 

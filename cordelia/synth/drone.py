@@ -43,21 +43,49 @@ PARTIALS = (
 ROLLOFF_HZ = 1050.0
 
 
+# The root is G1 to F#2, and the higher it is the louder the same drone is heard (and the nearer
+# the low notes over it): TILT_DB less for each octave the root is over G1, an octave at most, so
+# 0.1 dB off in Ab and 1.3 in F. Since 2026-12-07, by ear: 1.5 dB off was right in F and far too
+# quiet in Ab.
+TILT_FROM = 49.0             # G1
+TILT_DB = 1.6
+
+
+def tilt(root):
+    return 10 ** (-TILT_DB * min(1.0, max(0.0, math.log2(root / TILT_FROM))) / 20)
+
+
 def rolloff(freq):
     return min(1.0, (ROLLOFF_HZ / freq) ** 2)
 
 
+# The table is a whole number of samples, and so the drone's pitch is the sample rate over a
+# whole number: with one cycle in it the root was up to 4 cents off the notes over it (3 in
+# Eb, E, F and F#, where the tonic beat against the drone every two seconds; none in G). Since
+# 2026-12-07 it is as many cycles as put the root nearest its pitch in at most this long,
+# which is within a twentieth of a cent in every key.
+TABLE_SECONDS = 0.5
+BREATH_SAMPLES = 256         # the partials' levels are set again this often (12 ms), as they were once a cycle
+
+
+def tuned(freq):
+    """(samples, cycles) of the table for a root at freq: the pair nearest it in pitch, the shorter of two as near."""
+    longest = max(2, int(SAMPLE_RATE * TABLE_SECONDS))
+    pairs = [(max(2, round(SAMPLE_RATE * k / freq)), k) for k in range(1, max(1, int(longest * freq / SAMPLE_RATE)) + 1)]
+    return min((p for p in pairs if p[0] <= longest or p[1] == 1), key=lambda p: (round(abs(math.log2(SAMPLE_RATE * p[1] / p[0] / freq)), 7), p[0]))
+
+
 class Drone:
-    """One period of each partial, tabulated once, and an LFO per partial."""
+    """A few cycles of each partial, tabulated once, and an LFO per partial."""
 
     def __init__(self, midi, rng):
-        self.period = max(2, round(SAMPLE_RATE / midi_to_freq(midi)))
+        self.period, cycles = tuned(midi_to_freq(midi))
         p = self.period
-        self.tables = [[math.sin(2 * math.pi * h * i / p) for i in range(p)] for h, *_ in PARTIALS]
-        root = SAMPLE_RATE / p
+        self.tables = [[math.sin(2 * math.pi * h * cycles * i / p) for i in range(p)] for h, *_ in PARTIALS]
+        root = SAMPLE_RATE * cycles / p
         self.lfos = [(level * rolloff(h * root), floor, rng.uniform(slow, quick), rng.uniform(0, 2 * math.pi))
                      for h, level, floor, slow, quick in PARTIALS]
-        self.scale = DRONE_LEVEL / sum(level for _, level, *_ in PARTIALS)
+        self.scale = DRONE_LEVEL * tilt(root) / sum(level for _, level, *_ in PARTIALS)
 
     def amps(self, seconds):
         out = []
@@ -71,11 +99,13 @@ class Drone:
         out = []
         pos = 0
         while pos < n:
-            # the amplitudes hold for one period (a few ms), then each table is
-            # scaled and summed at C speed: no per-sample Python
-            one = [0.0] * self.period
+            # the amplitudes hold for BREATH_SAMPLES, then that much of each table
+            # is scaled and summed at C speed: no per-sample Python
+            at = pos % self.period
+            size = min(BREATH_SAMPLES, self.period - at, n - pos)
+            some = [0.0] * size
             for a, table in zip(self.amps((start + pos) / SAMPLE_RATE), self.tables):
-                one = list(map(operator.add, one, map(operator.mul, table, itertools.repeat(a))))
-            out.extend(one[: n - pos])
-            pos += self.period
+                some = list(map(operator.add, some, map(operator.mul, itertools.islice(table, at, at + size), itertools.repeat(a))))
+            out.extend(some)
+            pos += size
         return out
