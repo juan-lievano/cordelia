@@ -371,17 +371,34 @@ went up as the note sounded.
 
 `stats` reports the exercise of the last session played: a histogram of
 right% over its questions in the order they were asked, the trend with its
-standard error, and for degrees and chords the confusion matrix and the
-recall and precision of each answer over the latest 500 questions. The
+standard error, and for degrees, chords and numerals the confusion matrix and the
+confusion matrix of the latest 500 questions and the recall and precision
+of each answer over time. The
 histogram has as many bars as the terminal is wide, 60 at most; `--bars N`
-draws N at most in the same width, fewer fatter and more thinner. The matrix
+draws N at most in the same width, fewer fatter and more thinner. It is half as
+tall (10 rows, 10 % each) for a mode with a matrix, which leaves the height
+to the boxes under it. The matrix
 has a column for each label asked and one for no answer, where an answer
 outside the labels asked (a slip of the hand) is counted too; each cell is
 a block of braille dots scattered as densely as the share of that answer
 (any answer at all lights a dot, so an empty cell means never), twice as
-tall where the terminal has the height. Recall and precision are
-a pair of upright bars for each label, recall first; the circle of fifths
-sits in whatever width is left. Focus sessions are stored under mode
+tall where the terminal has the height. In the width
+left beside it (under it, a line a label, in a narrow terminal) recall and
+precision are drawn over the questions of the exercise from
+where every label has been asked 10 times (a quarter of the way in at
+the latest), so the rows start together,
+oldest left, a row a label, recall at full
+strength and precision dimmed, each four lines of bars tall where the
+terminal has the height (30 steps from the foot of the scale to 100), three,
+two or one where not. A point is a moving average counted in the
+label's own turns: recall, the share right of the last 30 times it was
+asked by then; precision, the share right of the last 30 times it was
+answered (`stats.WINDOW`; blank until there are 10). A window of questions
+would hold few of a label that comes up seldom, and its points would be
+less sure than the others'. The bars run from the ten under the lowest
+point to 100, as the title says, and stop a quarter line short of the row
+above so no two rows touch. Melody and progressions have no such
+boxes: an answer there is not one label. Focus sessions are stored under mode
 `focus` (degrees questions, a focus in the config; sessions 240-244 were
 moved there from `degrees` on 2026-11-12), and the stats keep them apart as a
 drill of their own (`focus minor` beside `degrees minor`; `--mode focus`),

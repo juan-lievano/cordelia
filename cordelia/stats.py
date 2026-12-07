@@ -3,9 +3,9 @@ questions answered so far in the order they were asked (one bar per question
 up to as many bars as fit, BARS at most unless --bars says otherwise, then that
 many equal groups), and, for
 a mode whose answers are single labels (LABELS), the confusion matrix and each
-label's recall and precision as a pair of bars, with the circle of fifths in
-the width left over. A terminal with the height gets the matrix's cells two
-lines tall. Minutes practised are the journal's.
+label's recall and precision over the exercise's questions, a row a label, in
+the width left beside the matrix (under it where there is none). A terminal with
+the height gets the matrix's cells two lines tall and those rows four. Minutes practised are the journal's.
 """
 
 import json
@@ -22,18 +22,20 @@ BARS = 60             # most bars unless --bars says otherwise, where the termin
 BAR = 2               # columns wide
 RAMP = " ▁▂▃▄▅▆▇█"    # a cell filled by eighths from the bottom: the top of a bar lands within an eighth of a row
 ROWS = 20             # rows of the histogram, 100% / ROWS each; labelled every 10%
-SHORT = 44            # a terminal with fewer lines than this gets half the rows, so a report fits
+SHORT = 44            # a terminal with fewer lines than this gets half the rows, so a report fits; so does a mode with a matrix, for the boxes under
 PAD = 2               # columns between a box's edge and its contents
 NONE = "∅"            # the confusion matrix's column for questions with no answer
 RECENT = 500          # the confusion matrix covers this many of the latest questions: how the misses go now
 CELL = 4              # a confusion cell is this many braille characters wide, its dots scattered
 BIG = 2               # and this many lines tall where the terminal has the height (64 dots), one line where not (32)
 BRIGHT = " " + "".join(chr(0xE000 + i) for i in range(1, 9))   # RAMP's blocks under private codes: drawn at full strength, not dimmed
-LOW = 9               # fewest lines inside the boxes under the histogram: a few labels still get bars and a circle with room
-PAIR = 3              # columns between one label's pair of recall and precision bars and the next
-FIFTHS = ("C", "G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F")       # the circle, clockwise from the top
-MINORS = ("a", "e", "b", "f#", "c#", "g#", "eb", "bb", "f", "c", "g", "d")       # each one's relative minor, spelt by its key signature
-INNER = (0.5, 0.5)    # the minors' ring, as a share of the majors' width and height
+LOW = 9               # fewest lines inside the boxes under the histogram
+TALL = (4, 3, 2, 1)     # lines of bars a label's recall and precision over time get: the most the terminal's height has room for
+FIFTHS = ("C", "G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F")       # the circle of fifths, clockwise from C
+WINDOW = 30           # a point of recall or precision over time is a label's last this many times asked, or answered: as sure for a rare label as a common one
+FEWEST = 10           # and is drawn once there are this many
+HEAD = 2              # eighths of a line left clear over the tallest bar of a row of several lines, one over a row of one: a row never touches the one above
+ROOM = 24             # columns the two over time need beside the matrix; with fewer they go under it
 DOT = {(0, 0): 0x01, (0, 1): 0x02, (0, 2): 0x04, (0, 3): 0x40,     # (column, row from the top) -> braille bit
        (1, 0): 0x08, (1, 1): 0x10, (1, 2): 0x20, (1, 3): 0x80}
 
@@ -110,22 +112,29 @@ def report(con, mode="all", degrees=None, key=None, tag=None, most=None):
     if trend is not None:
         b, se = trend
         title += f" · trend {sig2(b, '+')} ± {sig2(se)} pp / hour"
-    hist = box(title, histogram(ex_rows, bars, slot))
+    labelled = hasattr(DRILLS.get(ex_rows[0]["mode"]), "LABELS")     # one label an answer: a matrix makes sense
+    hist = box(title, histogram(ex_rows, bars, slot, short=labelled))   # and its boxes get the height the histogram gives up
     blocks = [hist]
-    if hasattr(DRILLS.get(ex_rows[0]["mode"]), "LABELS"):     # one label an answer: a matrix makes sense
+    if labelled:
         recent = ex_rows[-RECENT:]
         span = f"q: {n - len(recent) + 1}-{n}"
         labels, counts = tally(recent)
-        big = lines() >= len(hist.split("\n")) + max(BIG * len(labels) + 2, LOW) + 4 + 4     # both boxes, the blank lines, the prompt
+        wide = lambda b: len(b.split("\n")[0])
+        inside = wide(hist) - 2 - 2 * PAD
+        room = inside - wide(box("", confusion_matrix(labels, counts, False))) - 1
+        under = room < ROOM           # no width left beside the matrix: recall and precision over time go under it, a line a label
+        free = lines() - len(hist.split("\n")) - 4 - 4 - under * (len(labels) + 7)     # lines for inside the boxes: less their edges, the blank lines, the prompt
+        big = free >= max(BIG * len(labels) + 2, LOW)
+        tall = next((t for t in TALL if free >= max(t * len(labels) + 2, LOW)), TALL[-1])
         body = confusion_matrix(labels, counts, big)
-        height = max(body.count("\n") + 1, LOW)                     # the three boxes are as tall as the matrix, LOW at least
-        matrix = box(f"confusion, {span}, rows asked", body + "\n" * (height - body.count("\n") - 1))
-        boxes = [matrix, box(f"recall, then precision, % · {span}", pairs(labels, counts, height))]
-        room = len(hist.split("\n")[0]) - sum(len(b.split("\n")[0]) + 1 for b in boxes) - 2 - 2 * PAD
-        if room >= 24:       # the width left beside the two boxes, under the histogram: the circle of fifths
-            boxes.append(box("", circle(room, height)))
-        fits = sum(len(b.split("\n")[0]) + 1 for b in boxes) - 1 <= columns()
+        height = max(body.count("\n") + 1, LOW, 0 if under else tall * len(labels) + 2)       # the boxes side by side are as tall as the taller
+        boxes = [box(f"confusion, {span}, rows asked", body + "\n" * (height - body.count("\n") - 1))]
+        if not under:
+            boxes.append(over_time(ex_rows, labels, room, tall, height))
+        fits = sum(wide(b) + 1 for b in boxes) - 1 <= columns()
         blocks += [beside(boxes)] if fits else boxes       # a narrow terminal: one under the other
+        if under:
+            blocks.append(over_time(ex_rows, labels, inside, 1))
     print("\n" + soft("\n\n".join(centred(b) for b in blocks)) + "\n")
 
 
@@ -226,8 +235,9 @@ def bar_count(n, most=None):
     return min(n, most), width / most
 
 
-def histogram(rows, bars, slot=BAR + 1):
+def histogram(rows, bars, slot=BAR + 1, short=False):
     """right% per question, or per group once there are more questions than bars, oldest left. A melody is right only whole.
+    `short` halves its rows whatever the terminal's height.
     A bar and its gap take `slot` columns (to the column, so some bars one wider than others); under 2, the bars touch."""
     edges = [round(i * slot) for i in range(bars + 1)]
     gap = 1 if slot >= 2 else 0
@@ -238,7 +248,7 @@ def histogram(rows, bars, slot=BAR + 1):
         bins[i * bars // n].append(r)
     pcts = [100 * sum(1 for r in b if r["correct"] == 1) / len(b) if b else None for b in bins]
     out = []
-    rows_ = ROWS if lines() >= SHORT else ROWS // 2
+    rows_ = ROWS // 2 if short or lines() < SHORT else ROWS
     for level in range(rows_, 0, -1):
         y = level * 100 / rows_
         cells = [RAMP[0 if p is None else round(8 * min(1, max(0, p * rows_ / 100 - level + 1)))] * w for p, w in zip(pcts, wide)]
@@ -295,42 +305,50 @@ def scatter(part, whole, rows, seed):
     return ["".join(chr(0x2800 + b) for b in cells[r * chars:(r + 1) * chars]) for r in range(rows)]
 
 
-def circle(width, height):
-    """The circle of fifths, majors around the outside and their relative minors
-    on a ring just inside, C at the top, drawn to fill width columns and height lines."""
-    grid = [[" "] * width for _ in range(height)]
-    cx, cy = (width - 1) / 2, (height - 1) / 2
+def over_time(rows, labels, width, tall, height=0):
+    """A box `width` columns inside: a row a label, its recall and beside it its precision over every question of the
+    exercise from where each label has been asked FEWEST times (so the rows start together; a quarter of the way in at the latest), oldest left, each `tall` lines of bars (recall at full strength, precision dimmed). A column is the
+    questions up to its place: recall, the share right of the label's last WINDOW times asked by then; precision, the
+    share right of its last WINDOW times answered; blank until there are FEWEST. So a point is as sure for a label
+    that comes up seldom as for one that comes up often, where a window of questions would hold few of the first.
+    The bars run from the ten under the lowest point (90 at most) to 100, HEAD short of the row's height, which the title says; a chart narrower
+    than its heading goes without the window in it."""
+    name = max(len(l) for l in labels)
+    across = (width - name - 3 - 2) // 2                         # each chart: the label, " │ " and the gap are the rest
+    n = len(rows)
+    turns = {l: [i for i, r in enumerate(rows) if r["truth"] == l] for l in labels}
+    first = max((t[FEWEST - 1] for t in turns.values() if len(t) >= FEWEST), default=0)     # every label asked FEWEST times by here: the charts start together
+    first = min(first, n // 4)       # a short exercise with a label seldom asked would have little left: its rows start where they can
+    ends = [first + -(-(c + 1) * (n - first) // across) for c in range(across)]    # questions asked by the end of each column
 
-    def put(label, rx, ry, k):
-        a = math.radians(30 * k)
-        x, y = round(cx + rx * math.sin(a) - (len(label) - 1) / 2), round(cy - ry * math.cos(a))
-        grid[y][x:x + len(label)] = label
+    def series(events):
+        """% right of the last WINDOW of a label's (question, right) by the end of each column."""
+        out, k = [], 0
+        for e in ends:
+            while k < len(events) and events[k][0] < e:
+                k += 1
+            last = [hit for _, hit in events[max(0, k - WINDOW):k]]
+            out.append(100 * sum(last) / len(last) if len(last) >= FEWEST else None)
+        return out
 
-    for k, (major, minor) in enumerate(zip(FIFTHS, MINORS)):
-        put(major, cx - 1, cy, k)
-        put(minor, (cx - 1) * INNER[0], cy * INNER[1], k)
-    return "\n".join("".join(r) for r in grid)
+    asked = {l: series([(i, r["answer"] == l) for i, r in enumerate(rows) if r["truth"] == l]) for l in labels}
+    said = {l: series([(i, r["truth"] == l) for i, r in enumerate(rows) if r["answer"] == l]) for l in labels}
+    points = [v for by in (asked, said) for vs in by.values() for v in vs if v is not None]
+    lo = min(90, int(min(points, default=0) // 10 * 10))
 
+    def bars(vals, ramp, line):
+        """One line of a chart, `line` lines up from its foot: a point is a block at least an eighth tall."""
+        top = 8 * tall - (HEAD if tall > 1 else 1)
+        levels = [0 if v is None else max(1, round((v - lo) / (100 - lo) * top)) for v in vals]
+        return "".join(ramp[max(0, min(8, lv - 8 * line))] for lv in levels)
 
-def pairs(labels, counts, height):
-    """Each asked label's recall (answered so when asked, % of asked: the matrix's diagonal)
-    and precision (asked when answered so, % of the answers) as two upright bars, recall
-    first and at full strength. `height` lines in all."""
-    right = {l: counts[l][l] for l in labels}
-    recall = {l: 100 * right[l] / sum(counts[l].values()) for l in labels}
-    said = {l: sum(counts[t][l] for t in labels) for l in labels}
-    precision = {l: 100 * right[l] / said[l] if said[l] else 0 for l in labels}
-    bar, gap = BAR, " " * PAIR
-    slot = 2 * bar + 1 + PAIR                                   # columns a label, its gap included
-    rows = max(2, (height - 2) // 2 * 2)                        # under the bars: the axis, the labels; even, so 50 is a row's top
-
-    def column(pct, level, ramp):
-        return ramp[max(0, min(8, round(pct / 100 * rows * 8) - 8 * level))] * bar
-
-    out = [""] * (height - 2 - rows)
-    for level in range(rows - 1, -1, -1):
-        tick = "100" if level == rows - 1 else " 50" if level == rows // 2 - 1 else "   "
-        out.append(tick + " │ " + gap.join(column(recall[l], level, BRIGHT) + " " + column(precision[l], level, RAMP) for l in labels))
-    out.append("    └─" + "─" * (slot * len(labels) - len(gap) + 1))
-    out.append("      " + gap.join(l.center(2 * bar + 1) for l in labels))
-    return "\n".join(out)
+    body = [[l if line == tall - 1 else "", bars(asked[l], BRIGHT, line), bars(said[l], RAMP, line)]
+            for l in labels for line in range(tall - 1, -1, -1)]
+    heads = [f"recall, moving average of {WINDOW}", f"precision, moving average of {WINDOW}"]
+    if max(map(len, heads)) > across:                            # no room to say the window: the README does
+        heads = ["recall", "precision"]
+    text = table(["", *(h.ljust(across) for h in heads)], body)
+    parts = [f"recall, precision over time, q: {first + 1}-{n}", f"{lo}-100 %", "oldest left"]
+    while len(parts) > 1 and len(" · ".join(parts)) + 5 > width + 2 * PAD:       # the box is no wider for its title: the last parts go
+        parts.pop()
+    return box(" · ".join(parts), "\n".join(l.ljust(width) for l in (text + "\n" * (height - text.count("\n") - 1)).split("\n")))
