@@ -262,14 +262,14 @@ flags, the same for every drill that asks chords (`cordelia/modes/harmony.py`):
 `chords` alone has one more, since a chord in a key has the key to be heard from:
 
 ```
---root no | first | held        first: the chord's root alone for a beat before the chord, a place to hear the
-                                chord from; held: and on under the chord and its arpeggio, in the sustained
+--root no | yes                 yes: the chord's root alone for a beat before the chord, a place to hear the
+                                chord from, and on under the chord and its arpeggio, in the sustained
                                 voice, until the answer. The lowest root the chord has, so an inverted chord
                                 stays inverted; the time to answer is counted from the chord
 ```
 
 The list, and whatever of those changes what is heard before the answer
-(open, inversions, a bass note, the arpeggio first or alone, the root first or held, a range other than
+(open, inversions, a bass note, the arpeggio first or alone, the root, a range other than
 `middle`), make the exercise the stats group by: `--arpeggio after` and
 `none` are one exercise. One hand answers, on the keys the degrees are
 answered on and `o`: each quality has a digit and the key under it, laid

@@ -78,7 +78,7 @@ def main(argv=None):
                    help=f"the chords to ask, from {' '.join(chords.LABELS)}; "
                         + ", ".join(f"{w} = {' '.join(l)}" for w, l in chords.SHORTHANDS.items()))
     chord_flags(c)
-    c.add_argument("--root", help="first: the chord's root alone for a beat before the chord; held: and on under the chord and its arpeggio, until the answer; no")
+    c.add_argument("--root", nargs="?", const="", help="yes: the chord's root alone for a beat before the chord, and on under the chord and its arpeggio until the answer; no")
     c.add_argument("--minutes", type=float)
     c.add_argument("--bpm", type=float)
     c.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
@@ -212,11 +212,12 @@ def degree_flags(p):
 
 
 def chord_flags(p):
-    """How the chords of a drill sound (harmony.py), the same flags for every drill that asks chords."""
-    p.add_argument("--voicing", help="close: the notes within an octave; open: the lowest an octave under the rest; any: each chord spread one of the ways a piano or guitar would (README)")
-    p.add_argument("--inversions", help="root: the root always the lowest note; any: each chord in any of its positions")
-    p.add_argument("--bass", help="yes: the chord's root once more under it, in the bass register (E1 to Eb2: for headphones), as a band's bass is; no")
-    p.add_argument("--arpeggio", help="the chord a note at a time from the lowest up. before: after the chord, before the answer; "
+    """How the chords of a drill sound (harmony.py), the same flags for every drill that asks chords.
+    One with nothing after it is read as an empty word, so the drill's own message names what it may be."""
+    p.add_argument("--voicing", nargs="?", const="", help="close: the notes within an octave; open: the lowest an octave under the rest; any: each chord spread one of the ways a piano or guitar would (README)")
+    p.add_argument("--inversions", nargs="?", const="", help="root: the root always the lowest note; any: each chord in any of its positions")
+    p.add_argument("--bass", nargs="?", const="", help="yes: the chord's root once more under it, in the bass register (E1 to Eb2: for headphones), as a band's bass is; no")
+    p.add_argument("--arpeggio", nargs="?", const="", help="the chord a note at a time from the lowest up. before: after the chord, before the answer; "
                                       "only: and no chord, until the answer is given; after: once the answer is given; none")
     p.add_argument("--range", nargs="+", metavar="NOTE",
                    help="the lowest and the highest root (C3 B4); "

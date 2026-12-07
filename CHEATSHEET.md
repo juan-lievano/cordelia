@@ -60,7 +60,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;ctrl+w, ctrl+u, option+backspace | clears                                          |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Chords**     | `cordelia chords`                      | last session's settings                         |
-|                | &nbsp;&nbsp;`--root first`             | the chord's root alone before it; `held`: and under it; `no` |
+|                | &nbsp;&nbsp;`--root yes`               | the chord's root alone before it, and held under it; `no`    |
 |                | `cordelia chords triads`               | maj min sus4 aug 5                              |
 |                | `cordelia chords sevenths`             | min7 maj7 m7b5 dom7 dim7                        |
 |                | `cordelia chords all`                  | all ten                                         |

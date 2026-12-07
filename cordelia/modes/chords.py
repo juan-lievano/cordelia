@@ -11,8 +11,8 @@ answer is written on the screen as the chord sounds again. A soft click marks
 every beat, louder in the two to answer in, so there is no dead air between
 chords and no key either. An answer counts anywhere before the voice.
 
-With `--root first` the chord's root sounds alone for a beat before the chord, a place to hear
-the chord from (its flat fifth, say); with `--root held` it also holds on under the chord and
+With `--root yes` the chord's root sounds alone for a beat before the chord, a place to hear
+the chord from (its flat fifth, say), and holds on under the chord and
 its arpeggio, in the sustained voice, until the answer. The root is the chord's own: the
 lowest of its notes that is one, so an inverted chord stays inverted. The question, and the
 time to answer, are counted from the chord.
@@ -66,7 +66,7 @@ INTRO_BEATS = 2                # two clicks before the first question
 OUTRO_SECONDS = 0.0            # no drone to fade, so nothing after the last rest
 CLICK_LEVEL = 0.5              # the beats to answer in
 SOFT_CLICK_LEVEL = 0.2         # every other beat (since 2026-12-02; silence before)
-ROOTS = ("no", "first", "held")  # the chord's root alone before the chord; held: and on under it, until the answer. Since 2026-12-06; none before
+ROOTS = ("no", "yes")           # the chord's root alone before the chord and on under it, until the answer. Since 2026-12-06; none before
 ROOT_BEATS = 1                 # the root alone
 ROOT_LEVEL = 0.8               # struck, as a note of the chord is: by the numbers, not yet by ear
 HELD_LEVEL = 0.3               # the held root, in the sustained voice, under a chord that dies away: by the numbers too
@@ -117,12 +117,12 @@ def exercise(config, brief=False):
     """What the session drilled, after the mode name in the stats: its list, then what of
     the voicing and the arpeggio changes what is heard before the answer."""
     config = read(config)
-    return (short(config["qualities"]), *harmony.exercise(config), *([f"root {config['root']}"] if rooted(config) else []))
+    return (short(config["qualities"]), *harmony.exercise(config), *(["root"] if rooted(config) else []))
 
 
 def rooted(config):
     """Whether the session's chords have their root before them."""
-    return config.get("root", "no") != "no"
+    return config.get("root", "no") == "yes"
 
 
 def settings(config):
@@ -185,8 +185,8 @@ class Builder:
         return 0 if self.visual else max(1, math.ceil(self.bank.seconds(quality) / self.beat))
 
     def phrase(self, t, quality, midis, root):
-        """Question at t: the chord's root alone first where --root says so, held under the
-        chord until the answer where it says that. Returns (the chord's start, window_end, next_t)."""
+        """Question at t: with --root the chord's root alone first, then held under the
+        chord until the answer. Returns (the chord's start, window_end, next_t)."""
         start = t
         if rooted(self.config):
             lead = next(m for m in midis[self.player.bassed:] if (m - root) % 12 == 0)
@@ -195,7 +195,7 @@ class Builder:
         ask = t
         window_end, t = self.player.question(t, midis, None if self.visual else quality, self.voice_beats(quality))
         self.windows.append((window_end - harmony.PAUSE_BEATS * self.beat, window_end))
-        if self.config.get("root") == "held":
+        if rooted(self.config):
             self.score.notes.append(Note(start, window_end - start, lead, HELD_LEVEL, voice="tone", fade=harmony.PAUSE_BEATS * self.beat))
         return ask, window_end, t
 
