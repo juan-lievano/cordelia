@@ -368,10 +368,12 @@ alone lists what is left out and why.
 The scorer is a pure function of items and presses (`cordelia/scorer.py`),
 and `rescore` reruns it over every session, so the rule can change later
 without losing anything. Timing: every time is counted from the moment the first sample is
-heard. The player starts the audio a second after the output is running and
+heard. The player starts the audio a second after it is launched and
 says when that is, the output's own delay added (0.16 s on AirPods, as the
 device reports it), so the screen and the presses line up with the sound on
-Bluetooth headphones too (since 2026-11-25). Before, and still when the
+Bluetooth headphones too (since 2026-11-25; since 2026-12-07 the file is played by an
+`AVAudioPlayer`, as `afplay` plays one, where an `AVAudioEngine` did: on a USB output of six
+channels the engine sounded heavier in the bass than the same file through `afplay`). Before, and still when the
 player cannot be compiled, the clock started when `afplay` was spawned: tens
 of ms early on the speakers, over half a second on AirPods, where the answer
 went up as the note sounded.
