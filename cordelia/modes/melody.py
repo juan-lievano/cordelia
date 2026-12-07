@@ -178,7 +178,8 @@ class Builder:
         self.beat = 60.0 / config["bpm"]
         self.pc = parse_key(config["key"])
         self.low = bass(config)
-        self.score = Score(drone={"midi": (48 if self.low else 36) + self.pc}, voice=bank.name)
+        # the drone as under the degrees: its root two octaves under the middle-register tonic; one, over a bass line
+        self.score = Score(drone={"midi": tonic_midi(self.pc) - (12 if self.low else 24)}, voice=bank.name)
 
     def midi(self, degree, octave=0):
         return tonic_midi(self.pc) + DEGREES[degree] + 12 * octave
