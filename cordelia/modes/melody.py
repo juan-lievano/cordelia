@@ -77,7 +77,8 @@ RING = 0.08
 NOTE_FADE = 0.20
 CHORD_RING = 0.25              # the chord under the cadence, and its last note, as they were
 CLICK_LEVEL = 0.5
-CHORD_LEVEL = 0.4              # each chord tone under the cadence scale
+CHORD_LEVEL = 0.25             # each chord tone under the cadence scale (0.4 until 2026-12-07: its root is the drone's
+                               # loudest partial again, and the two together shook the desk in A)
 SUNG_LEVEL = 1.3
 SUNG_OVERLAP = 0.06            # a sung note holds this far past the next one's vowel
 SUNG_RING = 1.5                # the last sung note rings this long at most

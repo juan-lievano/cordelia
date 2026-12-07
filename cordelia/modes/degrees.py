@@ -106,7 +106,7 @@ CADENCE_REST_BEATS = 2         # after the last one, before the first question
 # wanted in a short focus session). Since 2026-11-14; before, the cadence above for any list.
 SCALE_LAST_BEATS = 2
 SCALE_BASS = (("1", -1), ("5", -1))
-SCALE_BASS_LEVEL = 0.4         # each of the two, as under the melody mode's scale
+SCALE_BASS_LEVEL = 0.25        # each of the two, as under the melody mode's scale (0.4 until 2026-12-07)
 OUTRO_SECONDS = 2.0            # drone alone after the last answer, fading out
 RING = 0.25                    # a note rings this long past its beats
 # The question's note is held its NOTE_BEATS and then fades through the pause, gone as the answer comes.

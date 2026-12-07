@@ -22,6 +22,11 @@ BASS_GAIN = 1.9
 # very lowest too soft.
 BASS_KNEE = 82.41            # E2
 BASS_TILT = 0.3
+# Under RICH_FROM the tone takes on the bass voice's overtones, the lower the more, and all of
+# them from RICH_TO down. Since 2026-12-07: with four harmonics and the first far the strongest,
+# a note under the middle-register tonic (the wide range's lowest octave, the chord under an
+# opening scale) was a bare hum by the drone's loudest partials, hard to tell from them.
+RICH_FROM, RICH_TO = 220.0, 110.0      # A3, A2
 TONE_DAMPING = 1000.0        # Hz: a partial here is at half strength
 TONE_TILT = 0.6              # level falls as (TONE_ANCHOR / f) ** TILT, ~3.6 dB an octave
 TONE_ANCHOR = 196.0          # G3: the lowest question note keeps full level
@@ -35,6 +40,15 @@ def partials(freq, harmonics=HARMONICS):
     return [(h, level / total) for h, level in out]
 
 
+def harmonics_at(freq):
+    """The tone's harmonics for a note at freq."""
+    w = min(1.0, max(0.0, math.log2(RICH_FROM / freq) / math.log2(RICH_FROM / RICH_TO)))
+    if not w:
+        return HARMONICS
+    plain = dict(HARMONICS)
+    return tuple((h, (1 - w) * plain.get(h, 0.0) + w * level) for h, level in BASS_HARMONICS)
+
+
 def tone(t, f, parts):
     return sum(level * math.sin(2 * math.pi * h * f * t) for h, level in parts)
 
@@ -44,7 +58,7 @@ def segment(freq, n, level, bass=False, fade=None):
     def make():
         attack = max(1, int(SAMPLE_RATE * ATTACK))
         release = max(1, int(n * RELEASE_SHARE) if fade is None else min(n, fade))
-        parts = partials(freq, BASS_HARMONICS if bass else HARMONICS)
+        parts = partials(freq, BASS_HARMONICS if bass else harmonics_at(freq))
         gain = level * min(1.0, (TONE_ANCHOR / freq) ** TONE_TILT) * (BASS_GAIN * min(1.0, (freq / BASS_KNEE) ** BASS_TILT) if bass else 1.0)
         seg = []
         for i in range(n):
