@@ -231,8 +231,9 @@ beats 8-9   the chord
 beat  10    rest
 ```
 
-A soft click marks every beat, louder on the two to answer in (since
-2026-12-02; before, silence but for those two). `--answer visual` drops the
+A click on each of the two beats to answer in and on no other, as in the
+degrees and the numerals drills (from 2026-12-02 to 2026-12-07 a soft click on
+every other beat too). `--answer visual` drops the
 voice and its beat: the name shows on the screen as the chord comes again,
 under the one typed. The session's list of qualities is the exercise, any
 of `maj min sus4 aug 5 min7 maj7 m7b5 dom7 dim7`, or `triads`, `sevenths`,
@@ -265,7 +266,8 @@ flags, the same for every drill that asks chords (`cordelia/modes/harmony.py`):
 --root no | yes                 yes: the chord's root alone for a beat before the chord, a place to hear the
                                 chord from, and on under the chord and its arpeggio, in the sustained
                                 voice, until the answer. The lowest root the chord has, so an inverted chord
-                                stays inverted; the time to answer is counted from the chord
+                                stays inverted; the time to answer is counted from the chord. It comes
+                                where the beat of rest would be, so a question is no longer for it
 ```
 
 The list, and whatever of those changes what is heard before the answer

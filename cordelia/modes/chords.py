@@ -7,15 +7,18 @@ with `--arpeggio before`, comes back one note at a time from the bass up and
 holds, so the intervals inside it can be heard before answering; then two
 beats to answer in, the voice names it, and the chord sounds again (as its
 arpeggio with `--arpeggio after`). With `--answer visual` no voice: the
-answer is written on the screen as the chord sounds again. A soft click marks
-every beat, louder in the two to answer in, so there is no dead air between
-chords and no key either. An answer counts anywhere before the voice.
+answer is written on the screen as the chord sounds again. A click on each of
+the two beats to answer in and on no other, as in the degrees and the numerals
+drills, so that the clicks say the answer is coming (from 2026-12-02 to
+2026-12-07 a soft click on every other beat too, and the two were only louder).
+An answer counts anywhere before the voice.
 
 With `--root yes` the chord's root sounds alone for a beat before the chord, a place to hear
 the chord from (its flat fifth, say), and holds on under the chord and
 its arpeggio, in the sustained voice, until the answer. The root is the chord's own: the
 lowest of its notes that is one, so an inverted chord stays inverted. The question, and the
-time to answer, are counted from the chord.
+time to answer, are counted from the chord. The root comes where the beat of rest after the chord
+before would be (since 2026-12-07; before, after that rest, two beats of next to nothing).
 
 A session asks the list of qualities given on the command line (`triads`,
 `sevenths` and `all` stand for three of them); the list is the exercise, with
@@ -65,7 +68,7 @@ OLD_LEVELS = {1: (TRIADS, "close", "before"), 2: (SEVENTHS, "close", "before"), 
 INTRO_BEATS = 2                # two clicks before the first question
 OUTRO_SECONDS = 0.0            # no drone to fade, so nothing after the last rest
 CLICK_LEVEL = 0.5              # the beats to answer in
-SOFT_CLICK_LEVEL = 0.2         # every other beat (since 2026-12-02; silence before)
+SOFT_CLICK_LEVEL = 0.2         # the two before the first question
 ROOTS = ("no", "yes")           # the chord's root alone before the chord and on under it, until the answer. Since 2026-12-06; none before
 ROOT_BEATS = 1                 # the root alone
 ROOT_LEVEL = 0.8               # struck, as a note of the chord is: by the numbers, not yet by ear
@@ -178,15 +181,14 @@ class Builder:
         self.beat = 60.0 / config["bpm"]
         self.visual = config["answer"] == "visual"
         self.score = Score(voice=bank.name)
-        self.player = harmony.Player(self.score, self.beat, config["arpeggio"], bassed=harmony.bassed(config))
-        self.windows = []            # (start, end) of each stretch of beats to answer in
+        self.player = harmony.Player(self.score, self.beat, config["arpeggio"], bassed=harmony.bassed(config), clicks=CLICK_LEVEL)
 
     def voice_beats(self, quality):
         return 0 if self.visual else max(1, math.ceil(self.bank.seconds(quality) / self.beat))
 
     def phrase(self, t, quality, midis, root):
         """Question at t: with --root the chord's root alone first, then held under the
-        chord until the answer. Returns (the chord's start, window_end, next_t)."""
+        chord until the answer, and no rest after the chord again: the next root is there. Returns (the chord's start, window_end, next_t)."""
         start = t
         if rooted(self.config):
             lead = next(m for m in midis[self.player.bassed:] if (m - root) % 12 == 0)
@@ -194,22 +196,20 @@ class Builder:
             self.score.notes.append(Note(start, t - start + harmony.RING, lead, ROOT_LEVEL, voice="chord"))
         ask = t
         window_end, t = self.player.question(t, midis, None if self.visual else quality, self.voice_beats(quality))
-        self.windows.append((window_end - harmony.PAUSE_BEATS * self.beat, window_end))
         if rooted(self.config):
+            t -= harmony.REST_BEATS * self.beat
             self.score.notes.append(Note(start, window_end - start, lead, HELD_LEVEL, voice="tone", fade=harmony.PAUSE_BEATS * self.beat))
         return ask, window_end, t
 
-    def clicks(self, end):
-        """A click on every beat up to `end`, louder on the beats to answer in."""
-        for i in range(round(end / self.beat)):
-            t = i * self.beat
-            loud = any(a - 1e-6 <= t < b - 1e-6 for a, b in self.windows)
-            self.score.notes.append(Note(t, 0.03, 84, CLICK_LEVEL if loud else SOFT_CLICK_LEVEL, voice="click"))
+    def count_in(self):
+        """A soft click on each beat before the first question."""
+        for i in range(INTRO_BEATS):
+            self.score.notes.append(Note(i * self.beat, 0.03, 84, SOFT_CLICK_LEVEL, voice="click"))
 
     def max_phrase(self):
         qualities = self.config["qualities"]
         widest = harmony.most_notes(self.config, qualities)
-        return (ROOT_BEATS * rooted(self.config) + self.player.question_beats(widest, max(self.voice_beats(q) for q in qualities))) * self.beat
+        return ((ROOT_BEATS - harmony.REST_BEATS) * rooted(self.config) + self.player.question_beats(widest, max(self.voice_beats(q) for q in qualities))) * self.beat
 
 
 def draw(rng, config, count):
@@ -232,6 +232,7 @@ def build_session(config, bank, rng=None):
     rng = rng or random.Random()
     b = Builder(config, bank)
     limit = config["minutes"] * 60
+    b.count_in()
     t = INTRO_BEATS * b.beat
     count = max(1, int((limit - t) // b.max_phrase()))
     items = []
@@ -241,6 +242,5 @@ def build_session(config, bank, rng=None):
         ask, window_end, t = b.phrase(t, quality, midis, root)
         items.append(dict(idx=idx, truth=quality, ask_s=ask, window_end_s=window_end,
                           meta=dict(quality=quality, root=harmony.root_name(root), root_midi=root, inversion=inversion, shape=harmony.shape_name(shape), midis=midis)))
-    b.clicks(t)
-    b.score.seconds = t + OUTRO_SECONDS
+    b.score.seconds = t + OUTRO_SECONDS + harmony.REST_BEATS * b.beat * rooted(config)     # the last chord's rest, which no root took
     return b.score, items, keymap(config["qualities"])
