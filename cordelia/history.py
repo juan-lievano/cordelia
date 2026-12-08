@@ -28,7 +28,7 @@ SETTINGS = {
               ("answer", lambda c: c.get("answer", "spoken")), ("voice", lambda c: c.get("voice", "")), KEYS],
     "melody": [("degrees", lambda c: short(c["degrees"]) if c.get("degrees") else ""),
                ("range", lambda c: range_name(c) or f"{c.get('register', 'middle')}, {c.get('octaves', 1)} oct"),
-               ("length", lambda c: str(c.get("length", ""))), ("spread", lambda c: f"{c['spread']:g}" if "spread" in c else ""),
+               ("length", lambda c: melody.length_text(c) if "length" in c else ""), ("spread", lambda c: f"{c['spread']:g}" if "spread" in c else ""), ("tunes", lambda c: c.get("tunes", "")),
                ("hearings", lambda c: str(c.get("hearings", ""))), ("think", lambda c: str(melody.think(c))), BPM, MINUTES, ("answer", lambda c: c.get("answer", "sung")), ("singer", lambda c: c.get("singer", "")), KEYS],
     "chords": [("chords", lambda c: chords.short(chords.read(c)["qualities"])), ("range", lambda c: harmony.range_name(chords.read(c))),
                *[(name, lambda c, name=name: chords.read(c).get(name, "no")) for name in ("voicing", "inversions", "bass", "arpeggio", "root")],

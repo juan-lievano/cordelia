@@ -6,7 +6,8 @@ the question's onset until the answer starts sounding, read `keys` at a
 time: a press past the `keys`th starts the answer over, and backspace
 clears it, or in a session whose `erase` is "one" (melody and progressions, since 2026-12-03)
 takes the last label back, ctrl+h too, where ctrl+w, ctrl+u and
-alt+backspace clear. One key is a degree, four a melody, joined by spaces
+alt+backspace clear; a session whose `keys` is EACH (melody's tunes, since 2026-12-08, whose
+melodies are not all as long) reads as many as the question's answer has. One key is a degree, four a melody, joined by spaces
 either way; a melody's note or a progression's chord may be passed (PASS,
 the space bar), which is never right. Presses between the window's end and the next question are recorded
 as late and never count. A degree is right in any octave: `1` answers an
@@ -16,6 +17,7 @@ as late and never count. A degree is right in any octave: `1` answers an
 import re
 
 PASS = "-"             # a note passed over, as it is stored and shown
+EACH = "truth"         # a session's `keys` when every question takes as many as its own answer has
 ERASE_ONE = ("backspace", "ctrl+h")
 ERASE_ALL = ("ctrl+w", "ctrl+u", "alt+backspace")
 
@@ -60,13 +62,18 @@ def typed(presses, keymap, keys=1, erase=None):
     return out
 
 
+def count(keys, item):
+    """How many labels the question's answer is."""
+    return len(item["truth"].split()) if keys == EACH else keys
+
+
 def score(items, keystrokes, keymap, keys=1, erase=None):
     rows = []
     presses = sorted(keystrokes)
     for i, it in enumerate(items):
         nxt = items[i + 1]["ask_ms"] if i + 1 < len(items) else float("inf")
         inside = [(t, k) for t, k in presses if it["ask_ms"] <= t < it["window_end_ms"]]
-        labels = typed([k for _, k in inside], keymap, keys, erase)
+        labels = typed([k for _, k in inside], keymap, count(keys, it), erase)
         mapped = [(t, k) for t, k in inside if k in keymap]
         late = sum(1 for t, k in presses if it["window_end_ms"] <= t < nxt and k in keymap)
         if labels:

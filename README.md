@@ -31,6 +31,7 @@ python3 -m cordelia degrees --midi t.mid           # also write the score as MID
 python3 -m cordelia chords --ambient --minutes 60   # any mode: the same audio, no keys read, nothing recorded
 python3 -m cordelia melody                         # the last melody session's settings (at first: 5 min, four notes on 1 to 5, mostly stepwise, 55 BPM), sung back
 python3 -m cordelia melody 1 2 b3 4 5 --length 3 --spread 0.5 --key G --singer chengu
+python3 -m cordelia melody minor --length 4 8 --tunes essen/europa   # whole phrases of folk songs, four to eight notes, not drawn notes (--tunes none: drawn again)
 python3 -m cordelia melody minor --range low       # = E1 0 12, a bass line: the tonic (E1 to Eb2) up to its octave (high = G4 0 12)
 python3 -m cordelia melody minor --range E1 0 19   # the same, up to the fifth over the octave
 python3 -m cordelia chords                         # the last chords session's settings (at first: 4 min, 50 BPM, the triads, the arpeggio before the answer)
@@ -197,7 +198,7 @@ degrees a melody may use (any of the twelve, and the same shorthands),
 many notes, `--spread` for how far a move tends to go (to any other note,
 one d positions away weighing spread^(d-1): 0 is steps only, 1 any other
 note equally; the first note is uniform), and `--hearings` for
-how many times a melody is played before the answer, and `--think` for the beats of clicks before the answer (4, the only choice until 2026-11-18; not part of the exercise the stats group by). A melody is drawn from every note of
+how many times a melody is played before the answer, `--tunes` for melodies taken from songs (below), and `--think` for the beats of clicks before the answer (4, the only choice until 2026-11-18; not part of the exercise the stats group by). A melody is drawn from every note of
 the list within the range (at first `narrow`: the tonic, G3 to F#4, up to the seventh), its first note any degree equally. A
 range that sits under C3 (`low`: the tonic, E1 to Eb2, up to its octave) is a bass line:
 played with a fuller tone, the drone an octave up, and its answers spoken. Since 2026-11-14:
@@ -212,6 +213,28 @@ typed, and so is `--length 5` or `--hearings 2` on a list already played. The tw
 levels of 2026-11-03 to 11-05 were rewritten into recipes (level 2 is the
 default above; level 1 was three degrees with every move equally likely,
 shown as "any move").
+
+`--tunes essen` (since 2026-12-08) deals phrases of songs instead of drawing notes, and
+there is then no spread: every phrase of a song, whole, never a part of one. `--length`
+is then two numbers, the fewest notes and the most (`--length 4 8`; one number is
+phrases of just that many), so the melodies of a session are not all as long, and the
+answer takes as many keys as the melody on has notes. Those phrases are dealt that stay
+on the list and in the range, each as often as the songs have it, a note a beat as ever
+(nothing of the song's rhythm), the same note twice running too, which the draw by
+spread never deals. A phrase sits as far over the range's tonic as it did over its
+song's (a tune that dips to the fifth under does so here), or in the nearest octave the
+range has it in. The first sessions, the morning of 2026-12-08, dealt the first and the
+last `--length` notes of every longer phrase as well; the stats call those "cut". The songs are the Essen Folksong Collection, 8468 of its
+8473 read (one voice, one key, phrases marked by its encoders): mostly German, about a
+quarter Chinese, 768 said to be minor, which there is whatever has a minor third.
+`--tunes essen/europa`, or any folder of it, deals from those songs only; `--tunes none`
+is the draw by spread again, and wants its one `--length` said. On the minor scale over
+`wide`, four to eight notes: 1606 different phrases from Europe's songs (counted
+2026-12-08). The corpus is
+not in the repo: `git clone --depth 1 https://github.com/ccarh/essen-folksong-collection
+data/corpora/essen`. A tunes session is its own exercise in the stats, the corpus where
+the spread was; the runs `stats --full` counts as possible leave out a note twice
+running, so against tunes that count is short.
 
 ### The `chords` mode
 
@@ -470,7 +493,8 @@ sampled voice can replace the spoken one.
 
 ### To do
 
-**A melody generator that moves as tunes do** (noted 2026-11-20). A new
+**A melody generator that moves as tunes do** (noted 2026-11-20; `--tunes`, 2026-12-08,
+deals the tunes themselves, so this may never be needed). A new
 generator of its own, to choose beside today's, not a setting of it. Today's
 draws each next note by `--spread` alone: any other note, each scale note
 further away `spread` times as likely. What tunes do that no spread gives:
@@ -493,9 +517,10 @@ have to let it in; sessions of the two generators should not be pooled.
 (noted 2026-12-02). `progressions` draws any chord after any other. Next: a draw
 that follows how chords follow one another, and after it questions taken from
 real songs, for `melody` too, stored as degrees or numerals with no key so any
-of them plays in any key. Not started: a song's key has to be known to write
-its tune as degrees, and that is not always easy, so the songs have to be
-curated by hand.
+of them plays in any key. For `melody` there is `--tunes essen` since 2026-12-08, folk
+songs whose key is written in each file. Next for it: Bach's chorales for the minor
+scales together (the tonic guessed phrase by phrase), and the rock corpus of de Clercq
+and Temperley, 200 songs already written as degrees. Nothing yet for `progressions`.
 
 ### Samples, data, lineage
 

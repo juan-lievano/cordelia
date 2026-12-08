@@ -56,10 +56,14 @@ def main(argv=None):
                         + ", ".join(f"{w} = {' '.join(l)}" for w, l in degrees.SHORTHANDS.items()))
     range_flag(m, "a melody is drawn from every note of the list within it. A melody with a note no singer "
                   "recorded is spoken, not sung, as is every melody of a range whose middle is under C3 (a bass line)")
-    m.add_argument("--length", type=int, help="notes in a melody")
+    m.add_argument("--length", type=int, nargs="+", metavar="NOTES", help="notes in a melody; with --tunes, the fewest and the most (4 8)")
     m.add_argument("--spread", type=float,
                    help="how far a move tends to go: a move of d positions along the notes weighs spread^(d-1), "
                         "so 0 is steps only, 1 any other note equally, 0.2 mostly steps with the odd third")
+    m.add_argument("--tunes", metavar="CORPUS",
+                   help="deal phrases of songs instead, and no --spread: every phrase of a song under data/corpora/CORPUS "
+                        "(essen, essen/europa, ...) that is --length notes (4 8: four to eight), whole, and stays on the list "
+                        "and in the range, as often as the songs have it; none: the draw by --spread again")
     m.add_argument("--hearings", type=int, help="times a melody is played before the answer")
     m.add_argument("--think", type=int, metavar="BEATS", help="beats of clicks between the last hearing and the answer")
     m.add_argument("--minutes", type=float)
@@ -328,9 +332,11 @@ def play(mode, a, run=None):
         width = shutil.get_terminal_size().columns - 2 - 2 * stats.PAD
         rows = sorted(mode.settings(config), key=lambda row: row[0] not in LISTS)      # minutes, the list, then the rest
         rows = [("minutes", f"{score.seconds / 60:.0f}"), *rows, ("tags", ", ".join(tg) or "none")]
+        counts = [scorer.count(config["keys"], it) for it in items]      # the keys each question takes
         status = lambda cur, n, keys, revealed: mode.status(  # noqa: E731
-            cur, n, scorer.typed(keys, keymap, config["keys"], config.get("erase")), config, items[cur - 1] if revealed else None)
-        widest = [mode.status(len(items), len(items), [label] * config["keys"], config, item).split("\n")
+            cur, n, scorer.typed(keys, keymap, counts[max(cur, 1) - 1], config.get("erase")), dict(config, keys=counts[max(cur, 1) - 1]),
+            items[cur - 1] if revealed else None)
+        widest = [mode.status(len(items), len(items), [label] * max(counts), dict(config, keys=max(counts)), item).split("\n")
                   for label in set(keymap.values()) for item in (None, dict(truth=label, meta={}))]
         text_width = max(len(l) for text in widest for l in text)
         text_height = max(len(text) for text in widest)

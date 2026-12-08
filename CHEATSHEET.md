@@ -41,6 +41,8 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--range E1 0 19`          | by hand, as in degrees                          |
 |                | &nbsp;&nbsp;`--length 3`               | notes (last; 4)                                 |
 |                | &nbsp;&nbsp;`--spread 0.5`             | 0 steps only, 1 anywhere (last; 0.2)            |
+|                | &nbsp;&nbsp;`--tunes essen/europa`     | whole phrases of folk songs, no spread; `essen`, `none` (last; none) |
+|                | &nbsp;&nbsp;`--length 4 8`             | with tunes: the fewest notes and the most       |
 |                | &nbsp;&nbsp;`--hearings 2`             | plays before the answer (last; 3)               |
 |                | &nbsp;&nbsp;`--think 2`                | beats of clicks before the answer (last; 4)     |
 |                | &nbsp;&nbsp;`--bpm 60`                 | tempo (last; 55)                                |
@@ -49,7 +51,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--answer spoken`          | degrees said, a beat each; `sung`; `visual` = no voice, the melody again (last; sung) |
 |                | &nbsp;&nbsp;`--singer chengu`          | or `jennifer`; the other sings what's out of reach |
 |                | &nbsp;&nbsp;`--shape slabs`            | each note's height under the sung melody; or `braille`, `none` (last; none) |
-|                | &nbsp;exercise | list + range + length + spread + hearings |
+|                | &nbsp;exercise | list + range + length + spread or tunes + hearings |
 |                | &nbsp;keys | `1`-`9` or `h , . n e i l u y`; 8 = 1, 9 = 2    |
 |                | &nbsp;flat | shifted: `H < > N E I L Y` (`>` = b3)           |
 |                | &nbsp;only b3, or only 3 | every 3 key is that one (the box says)  |
