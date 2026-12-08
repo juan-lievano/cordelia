@@ -32,6 +32,7 @@ python3 -m cordelia chords --ambient --minutes 60   # any mode: the same audio, 
 python3 -m cordelia melody                         # the last melody session's settings (at first: 5 min, four notes on 1 to 5, mostly stepwise, 55 BPM), sung back
 python3 -m cordelia melody 1 2 b3 4 5 --length 3 --spread 0.5 --key G --singer chengu
 python3 -m cordelia melody minor --length 4 8 --tunes essen/europa   # whole phrases of folk songs, four to eight notes, not drawn notes (--tunes none: drawn again)
+python3 -m cordelia melody 1 2 b3 4 5 b6 6 b7 7 --with b3 7 --tunes bach   # only melodies that have a b3 and a 7 (--with none: any)
 python3 -m cordelia melody minor --range low       # = E1 0 12, a bass line: the tonic (E1 to Eb2) up to its octave (high = G4 0 12)
 python3 -m cordelia melody minor --range E1 0 19   # the same, up to the fifth over the octave
 python3 -m cordelia chords                         # the last chords session's settings (at first: 4 min, 50 BPM, the triads, the arpeggio before the answer)
@@ -214,6 +215,11 @@ levels of 2026-11-03 to 11-05 were rewritten into recipes (level 2 is the
 default above; level 1 was three degrees with every move equally likely,
 shown as "any move").
 
+`--with b3 7` (since 2026-12-08) has every melody hold each of those degrees, in any
+octave: one without is not dealt, whether drawn by spread (drawn again until it has
+them) or taken from tunes. It is part of the exercise the stats group by; `--with none`
+ends it.
+
 `--tunes essen` (since 2026-12-08) deals phrases of songs instead of drawing notes, and
 there is then no spread: every phrase of a song, whole, never a part of one. `--length`
 is then two numbers, the fewest notes and the most (`--length 4 8`; one number is
@@ -232,7 +238,29 @@ is the draw by spread again, and wants its one `--length` said. On the minor sca
 `wide`, four to eight notes: 1606 different phrases from Europe's songs (counted
 2026-12-08). The corpus is
 not in the repo: `git clone --depth 1 https://github.com/ccarh/essen-folksong-collection
-data/corpora/essen`. A tunes session is its own exercise in the stats, the corpus where
+data/corpora/essen`. `--tunes bach` (2026-12-08 too) is a second corpus, kept
+apart: the 370 chorales Bach set, every voice's line a tune (the bass's and the inner
+voices' in the one bag with the soprano's), a phrase ending at a fermata, 9159 of them. A chorale leaves its key and comes back, so each phrase is read
+over its own tonic, guessed from all four voices between its fermatas (the key whose
+usual share of each note goes best with how long each was heard): 55 % of the phrases
+come out in the chorale's key, the rest mostly in its dominant or relative, and 88 % end
+with the bass on the guessed tonic or its fifth. A wrong guess is still a fair question,
+the answer true over the drone that sounds; the tune is then only less usual for its
+key. A voice's line plays about where it was sung, within half an octave, when the
+range holds it there (over `wide` the soprano's lines are high and the bass's low, though 4 in 10 of the
+bass's go under it and play an octave up; `--range G3 24 24` holds them all), else
+in the nearest octave it does. A bass line's session (`--range low`) is dealt the
+bass's lines only. `low` is the tonic up to its octave, and a third of the bass's lines
+go under their tonic or run wider, so are not dealt there: `--range B1 7 19`, a fifth
+under the tonic to a fifth over its octave, holds all but a few. The bass leaps a fourth or fifth in a fifth of its moves and hardly says a note
+twice; the inner voices move as the soprano does and say one twice more often. These
+phrases are long and not many, so here, and in no corpus of songs, one longer than
+`--length` allows is cut in two, and a part still too long again: after the note held
+longest of those that leave the fewest notes or more either side, of several as long
+the one nearest the middle. Of four to eight notes: 2760 different phrases whole, 9197
+with the parts (counted 2026-12-08). `git clone --depth 1 https://github.com/craigsapp/bach-370-chorales
+data/corpora/bach`. Every corpus is a folder of its own under `data/corpora/`,
+as it was fetched, and nothing read from it is kept anywhere else. A tunes session is its own exercise in the stats, the corpus where
 the spread was; the runs `stats --full` counts as possible leave out a note twice
 running, so against tunes that count is short.
 
@@ -518,9 +546,11 @@ have to let it in; sessions of the two generators should not be pooled.
 that follows how chords follow one another, and after it questions taken from
 real songs, for `melody` too, stored as degrees or numerals with no key so any
 of them plays in any key. For `melody` there is `--tunes essen` since 2026-12-08, folk
-songs whose key is written in each file. Next for it: Bach's chorales for the minor
-scales together (the tonic guessed phrase by phrase), and the rock corpus of de Clercq
-and Temperley, 200 songs already written as degrees. Nothing yet for `progressions`.
+songs whose key is written in each file, and `--tunes bach`. Next for it: the
+rock corpus of de Clercq and Temperley, 200 songs already written as degrees. For the
+three minor scales together neither has much: a b3 with a 6 or a 7 in 472 of Europe's
+phrases, and of the chorales' 482 of four to eight notes, parts counted (the hymn tunes
+in the soprano are older than Bach; the lower voices are his own), counted 2026-12-08. Nothing yet for `progressions`.
 
 ### Samples, data, lineage
 

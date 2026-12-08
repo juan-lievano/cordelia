@@ -62,8 +62,11 @@ def main(argv=None):
                         "so 0 is steps only, 1 any other note equally, 0.2 mostly steps with the odd third")
     m.add_argument("--tunes", metavar="CORPUS",
                    help="deal phrases of songs instead, and no --spread: every phrase of a song under data/corpora/CORPUS "
-                        "(essen, essen/europa, ...) that is --length notes (4 8: four to eight), whole, and stays on the list "
-                        "and in the range, as often as the songs have it; none: the draw by --spread again")
+                        "(essen, essen/europa, bach, ...) that is --length notes (4 8: four to eight), whole, and stays on the list "
+                        "and in the range, as often as the songs have it; of bach every voice's line, a longer one cut in two; "
+                        "none: the draw by --spread again")
+    m.add_argument("--with", dest="need", nargs="+", metavar="DEGREE",
+                   help="degrees every melody has, each of them, in any octave (--with b3 7), by --spread or from --tunes; none: no such")
     m.add_argument("--hearings", type=int, help="times a melody is played before the answer")
     m.add_argument("--think", type=int, metavar="BEATS", help="beats of clicks between the last hearing and the answer")
     m.add_argument("--minutes", type=float)

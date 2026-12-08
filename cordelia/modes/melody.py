@@ -53,9 +53,11 @@ RANGE = RANGES["narrow"]       # what a melody session had before there were ran
 # every phrase of a song, whole, that is all notes of the session's, as often as the songs
 # have it, the same note twice running too; `length` is then the fewest notes and the most,
 # and the melodies of a session not all as long. Since 2026-12-08; `none` is the draw by spread;
+# need (`--with`): degrees every melody has, each of them, in any octave: a melody without
+# one is not dealt, by spread or from tunes. Since 2026-12-08; none before, and none unless said;
 # hearings: how many times a melody is played before the answer;
 # think: the beats of clicks between the last hearing and the answer.
-DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=55.0, degrees=("1", "2", "3", "4", "5"), length=4, spread=0.2, tunes="none",
+DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=55.0, degrees=("1", "2", "3", "4", "5"), length=4, spread=0.2, tunes="none", need=[],
                 hearings=3, think=4, singer="jennifer", shape="none", answer="sung")
 
 # --shape: under the sung melody, a mark under each note as high as the note is above the
@@ -164,7 +166,7 @@ def recipe(config, brief=False):
         where = [*([config["register"]] if config.get("register", "middle") != "middle" else []),
                  *([f"{config['octaves']} octaves"] if config.get("octaves", 1) > 1 else [])]
     return ((short if brief else " ".join)(config["degrees"]),
-            ", ".join([*where, f"{length_text(config)} notes", moves, f"heard {config['hearings']}x"]))
+            ", ".join([*where, f"{length_text(config)} notes", moves, *([f"with {' '.join(config['need'])}"] if config.get("need") else []), f"heard {config['hearings']}x"]))
 
 
 def lengths(config):
@@ -189,7 +191,7 @@ def settings(config):
              ("spread", f"{config['spread']:g}") if "spread" in config else
              ("step", "any move" if config["step"] is None else f"{config['step']:g}"))
     return [("key", key_text(config)), ("degrees", " ".join(config["degrees"])), ("range", span_text(config)),
-            ("length", f"{length_text(config)} notes"), moves, ("hearings", f"{config['hearings']}"), ("think", f"{think(config)} beats"),
+            ("length", f"{length_text(config)} notes"), moves, *([("with", " ".join(config["need"]))] if config.get("need") else []), ("hearings", f"{config['hearings']}"), ("think", f"{think(config)} beats"),
             ("bpm", f"{config['bpm']:g}"), ("answer", config.get("answer", "sung")), ("singer", config.get("singer", "jennifer"))]
 
 
@@ -280,6 +282,9 @@ class Builder:
         return hearings * notes + (hearings - 1) * CLICK_BEATS + think(self.config) + answer + REST_BEATS
 
 
+TRIES = 2000                   # melodies drawn for each one dealt before --with is said to ask too much
+
+
 def next_note(rng, config, among, last):
     """Any other note, weighted spread ** (positions away - 1)."""
     i = among.index(last)
@@ -287,12 +292,14 @@ def next_note(rng, config, among, last):
     return rng.choices([m for m, _ in others], [config["spread"] ** (away - 1) for _, away in others])[0]
 
 
-def placed(config, piece, among):
+def placed(config, piece, among, middle=False):
     """A piece of a song (semitones over its tonic) as the session's notes: as far over the
     range's tonic as it was over the song's when those are all notes of the session's, else
-    the nearest octave where they are (up before down). None when there is none."""
+    the nearest octave where they are (up before down). None when there is none. `middle`:
+    over the key's middle tonic instead, whatever the range, for a piece that says where it
+    was sung (a chorale's voice: the bass's lines low in the range, the soprano's high)."""
     low, _ = span(config)
-    tonic = low + config["range"][1]
+    tonic = tonic_midi(parse_key(config["key"])) if middle else low + config["range"][1]
     for octave in (0, 1, -1, 2, -2, 3, -3):
         midis = [tonic + 12 * octave + s for s in piece]
         if among.issuperset(midis):
@@ -300,10 +307,19 @@ def placed(config, piece, among):
     return None
 
 
+def has(config, midis):
+    """Whether the melody has every degree the session's melodies need (`--with`)."""
+    return {label(config, m) for m in midis}.issuperset(config.get("need", ()))
+
+
 def dealt(config):
-    """The melodies a session of tunes deals from, each as often as the songs have it."""
-    among = set(notes(config))
-    return [tuple(m) for m in (placed(config, p, among) for p in tunes.pieces(config["tunes"], *lengths(config))) if m]
+    """The melodies a session of tunes deals from, each as often as the songs have it. Where a
+    piece is a voice's line (a chorale's) a bass line's session is dealt the bass's only: it
+    is there to hear bass lines, and a soprano's two octaves down is not one."""
+    among, low = set(notes(config)), bass(config)
+    return [tuple(m) for m in (placed(config, p, among, voice is not None) for p, voice in tunes.pieces(config["tunes"], *lengths(config))
+                               if not low or voice in (None, "bass"))
+            if m and has(config, m)]
 
 
 def draw(rng, config, count):
@@ -320,13 +336,17 @@ def draw(rng, config, count):
     # the first note: every degree as likely, whichever of its notes (so not the tonic twice
     # as often where the range has it at both ends; since 2026-11-15, any note equally before)
     first = [1 / sum(1 for other in among if (other - m) % 12 == 0) for m in among]
+    tries = 0
     while len(out) < count:
         melody = [rng.choices(among, first)[0]]
         while len(melody) < config["length"]:
             melody.append(next_note(rng, config, among, melody[-1]))
-        if melody != previous:
+        if melody != previous and has(config, melody):      # --with: drawn again until it has them
             out.append(melody)
             previous = melody
+        tries += 1
+        if tries > TRIES * (len(out) + 1):
+            raise SystemExit(f"--with {' '.join(config['need'])}: not one melody in {TRIES} drawn has them, at this length and spread")
     return out
 
 
@@ -360,6 +380,11 @@ def configure(a, last_config, rng):
     if a.tunes == "none" and length[0] != length[-1]:
         raise SystemExit(f"--length {length[0]} {length[-1]} is for --tunes; with --spread every melody is as long (--length {length[-1]})")
     length = length[0] if a.tunes == "none" else [length[0], length[-1]]
+    need = [] if [str(w).lower() for w in a.need] == ["none"] else list(parse_degrees(["1" if w == "8" else w for w in a.need]))
+    if not set(need) <= set(degrees):
+        raise SystemExit(f"--with {' '.join(need)}: {' '.join(d for d in need if d not in degrees)} is not on the list")
+    if len(need) > (length if a.tunes == "none" else length[-1]):
+        raise SystemExit(f"--with {' '.join(need)}: more degrees than a melody has notes")
     if hearings < 1:
         raise SystemExit("--hearings must be at least 1")
     if a.think < 0:
@@ -375,13 +400,14 @@ def configure(a, last_config, rng):
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=bpm, degrees=list(degrees),
                   range=parse_range(range_words(a, last_config, RANGE)),
                   length=length, **(dict(spread=spread) if a.tunes == "none" else dict(tunes=a.tunes)),
-                  hearings=hearings, think=a.think, singer=a.singer, shape=a.shape, answer=a.answer,
+                  **(dict(need=need) if need else {}), hearings=hearings, think=a.think, singer=a.singer, shape=a.shape, answer=a.answer,
                   keys=length if a.tunes == "none" else EACH, erase="one")      # backspace takes back one note, since 2026-12-03; the whole answer before
     if a.singer not in SINGERS:
         raise SystemExit(f"singer {a.singer!r}: choose from {', '.join(SINGERS)}")
     check_range(config, 2)      # two notes to move between
     if "tunes" in config and len(set(dealt(config))) < 2:
-        raise SystemExit(f"--tunes {a.tunes}: its songs have fewer than two phrases of {length_text(config)} notes on these degrees in this range")
+        raise SystemExit(f"--tunes {a.tunes}: its songs have fewer than two phrases of {length_text(config)} notes on these degrees in this range"
+                         + (f" with {' '.join(need)}" if need else ""))
     return config
 
 
