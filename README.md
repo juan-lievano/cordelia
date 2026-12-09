@@ -227,7 +227,10 @@ phrases of just that many), so the melodies of a session are not all as long, an
 answer takes as many keys as the melody on has notes. Those phrases are dealt that stay
 on the list and in the range, each as often as the songs have it, a note a beat as ever
 (nothing of the song's rhythm), the same note twice running too, which the draw by
-spread never deals. A phrase sits as far over the range's tonic as it did over its
+spread never deals, but not three times: a phrase that says a note three times running
+or more is not dealt (since the evening of 2026-12-08; a fifth of Essen's of six to eight
+notes till then, a seventh of the chorales' over `wide`, hardly one of the bass's), so
+the counts of phrases here, made before, are high by about that. A phrase sits as far over the range's tonic as it did over its
 song's (a tune that dips to the fifth under does so here), or in the nearest octave the
 range has it in. The first sessions, the morning of 2026-12-08, dealt the first and the
 last `--length` notes of every longer phrase as well; the stats call those "cut". The songs are the Essen Folksong Collection, 8468 of its

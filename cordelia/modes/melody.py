@@ -51,7 +51,8 @@ RANGE = RANGES["narrow"]       # what a melody session had before there were ran
 # first note is uniform);
 # tunes: a corpus of songs (tunes.py) whose phrases are dealt instead, and then no spread:
 # every phrase of a song, whole, that is all notes of the session's, as often as the songs
-# have it, the same note twice running too; `length` is then the fewest notes and the most,
+# have it, the same note twice running too but not SAME times (those with one are not dealt,
+# since the evening of 2026-12-08); `length` is then the fewest notes and the most,
 # and the melodies of a session not all as long. Since 2026-12-08; `none` is the draw by spread;
 # need (`--with`): degrees every melody has, each of them, in any octave: a melody without
 # one is not dealt, by spread or from tunes. Since 2026-12-08; none before, and none unless said;
@@ -282,6 +283,8 @@ class Builder:
         return hearings * notes + (hearings - 1) * CLICK_BEATS + think(self.config) + answer + REST_BEATS
 
 
+SAME = 3                       # a phrase of a tune with a note this many times running is not dealt: a fifth of
+                               # Essen's of 6 to 8 notes, a seventh of the chorales' over `wide`, hardly one of the bass's
 TRIES = 2000                   # melodies drawn for each one dealt before --with is said to ask too much
 
 
@@ -312,14 +315,20 @@ def has(config, midis):
     return {label(config, m) for m in midis}.issuperset(config.get("need", ()))
 
 
+def stuck(midis):
+    """Whether the melody has one note SAME times running or more."""
+    return any(len(set(midis[i:i + SAME])) == 1 for i in range(len(midis) - SAME + 1))
+
+
 def dealt(config):
-    """The melodies a session of tunes deals from, each as often as the songs have it. Where a
+    """The melodies a session of tunes deals from, each as often as the songs have it, but none
+    that says a note SAME times running. Where a
     piece is a voice's line (a chorale's) a bass line's session is dealt the bass's only: it
     is there to hear bass lines, and a soprano's two octaves down is not one."""
     among, low = set(notes(config)), bass(config)
     return [tuple(m) for m in (placed(config, p, among, voice is not None) for p, voice in tunes.pieces(config["tunes"], *lengths(config))
                                if not low or voice in (None, "bass"))
-            if m and has(config, m)]
+            if m and has(config, m) and not stuck(m)]
 
 
 def draw(rng, config, count):
