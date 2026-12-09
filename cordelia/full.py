@@ -409,11 +409,12 @@ DOTS = (0x01, 0x02, 0x04, 0x40, 0x08, 0x10, 0x20, 0x80)     # a braille characte
 
 
 def count_ticks(at, most, across):
-    """The line of labels under a doubling scale: 1, 2, 4, 8 ..."""
-    line = [" "] * (across + 4)
+    """The line of labels under a doubling scale: 1, 2, 4, 8 ... The last one ends where the axis does, if it would run past it."""
+    line = [" "] * across
     n = 1
     while n <= most:
-        line[int(at(n) * across): int(at(n) * across) + len(str(n))] = str(n)
+        start = min(int(at(n) * across), across - len(str(n)))
+        line[start: start + len(str(n))] = str(n)
         n *= 2
     return "".join(line).rstrip()
 
