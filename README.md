@@ -243,26 +243,35 @@ is the draw by spread again, and wants its one `--length` said. On the minor sca
 not in the repo: `git clone --depth 1 https://github.com/ccarh/essen-folksong-collection
 data/corpora/essen`. `--tunes bach` (2026-12-08 too) is a second corpus, kept
 apart: the 370 chorales Bach set, every voice's line a tune (the bass's and the inner
-voices' in the one bag with the soprano's), a phrase ending at a fermata, 9159 of them. A chorale leaves its key and comes back, so each phrase is read
-over its own tonic, guessed from all four voices between its fermatas (the key whose
-usual share of each note goes best with how long each was heard): 55 % of the phrases
-come out in the chorale's key, the rest mostly in its dominant or relative, and 88 % end
-with the bass on the guessed tonic or its fifth. A wrong guess is still a fair question,
-the answer true over the drone that sounds; the tune is then only less usual for its
-key. A voice's line plays about where it was sung, within half an octave, when the
+voices' in the one bag with the soprano's). A chorale leaves its key and comes back, so each note is read
+over the tonic of the key it is heard in, as written chord by chord in the analyses of
+Dmitri Tymoczko and his colleagues (the When in Rome collection, a file a chorale, made
+against these very files: each chord's bar and beat, and the key wherever it changes).
+A phrase ends at a fermata and where the key changes, so each is in one key: 13719 of
+them, 52 % in the key the chorale opens in. A chorale whose analysis counts its bars
+another way is left out: one where fewer than three in four of its plain I and V chords
+fall on that bass note, 9 of the 370 (121, 179, 197, 253, 272, 280, 333, 344, 359); over
+all 370, 97 % of those chords do (counted 2026-12-09). Until 2026-12-09 the tonic was
+guessed, one a phrase between two fermatas, from how long each of the twelve notes was
+heard in it: the analysts' tonic for about 8 phrases in 10, mostly a fifth off or the
+relative for the rest, and of no help in the nearly half of them where the key changes
+inside; those sessions (13, of 2026-12-08 and 09) are deprecated. A voice's line plays about where it was sung, within half an octave, when the
 range holds it there (over `wide` the soprano's lines are high and the bass's low, though 4 in 10 of the
 bass's go under it and play an octave up; `--range G3 24 24` holds them all), else
 in the nearest octave it does. A bass line's session (`--range low`) is dealt the
-bass's lines only. `low` is the tonic up to its octave, and a third of the bass's lines
+bass's lines only. `low` is the tonic up to its octave, and 3 in 10 of the bass's lines
 go under their tonic or run wider, so are not dealt there: `--range B1 7 19`, a fifth
-under the tonic to a fifth over its octave, holds all but a few. The bass leaps a fourth or fifth in a fifth of its moves and hardly says a note
+under the tonic to a fifth over its octave, holds all but a few (recounted 2026-12-09). The bass leaps a fourth or fifth in a fifth of its moves and hardly says a note
 twice; the inner voices move as the soprano does and say one twice more often. These
-phrases are long and not many, so here, and in no corpus of songs, one longer than
+phrases are long beside a song's, so here, and in no corpus of songs, one longer than
 `--length` allows is cut in two, and a part still too long again: after the note held
 longest of those that leave the fewest notes or more either side, of several as long
-the one nearest the middle. Of four to eight notes: 2760 different phrases whole, 9197
-with the parts (counted 2026-12-08). `git clone --depth 1 https://github.com/craigsapp/bach-370-chorales
-data/corpora/bach`. Every corpus is a folder of its own under `data/corpora/`,
+the one nearest the middle. Of four to eight notes: 4684 different phrases whole, 8645
+with the parts (counted 2026-12-09). Neither is in the repo: `git clone --depth 1 https://github.com/craigsapp/bach-370-chorales
+data/corpora/bach`, and for the analyses `git clone --depth 1 --filter=blob:none --sparse
+https://github.com/MarkGotham/When-in-Rome data/corpora/when-in-rome && git -C
+data/corpora/when-in-rome sparse-checkout set 'Corpus/Early_Choral/Bach,_Johann_Sebastian/Chorales'`
+(CC BY-SA 4.0). Every corpus is a folder of its own under `data/corpora/`,
 as it was fetched, and nothing read from it is kept anywhere else. A tunes session is its own exercise in the stats, the corpus where
 the spread was; the runs `stats --full` counts as possible leave out a note twice
 running, so against tunes that count is short.

@@ -42,7 +42,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--length 3`               | notes (last; 4)                                 |
 |                | &nbsp;&nbsp;`--spread 0.5`             | 0 steps only, 1 anywhere (last; 0.2)            |
 |                | &nbsp;&nbsp;`--tunes essen/europa`     | whole phrases of folk songs, no spread; `essen`, any folder of it, `none` (last; none) |
-|                | &nbsp;&nbsp;`--tunes bach`             | the chorales, all four voices at their own height, long phrases cut in two; in a bass range (`low`, `B1 7 19`) the bass's lines only |
+|                | &nbsp;&nbsp;`--tunes bach`             | the chorales, all four voices at their own height, each note over the tonic of the key its analysis says, a phrase ending at a fermata or a change of key, long ones cut in two; in a bass range (`low`, `B1 7 19`) the bass's lines only |
 |                | &nbsp;&nbsp;`--length 4 8`             | with tunes: the fewest notes and the most       |
 |                | &nbsp;&nbsp;`--with b3 7`              | every melody has each of these; `none` (last; none) |
 |                | &nbsp;&nbsp;`--hearings 2`             | plays before the answer (last; 3)               |

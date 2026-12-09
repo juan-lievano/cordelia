@@ -63,7 +63,7 @@ def main(argv=None):
     m.add_argument("--tunes", metavar="CORPUS",
                    help="deal phrases of songs instead, and no --spread: every phrase of a song under data/corpora/CORPUS "
                         "(essen, essen/europa, bach, ...) that is --length notes (4 8: four to eight), whole, and stays on the list "
-                        "and in the range, as often as the songs have it; of bach every voice's line, a longer one cut in two; "
+                        "and in the range, as often as the songs have it; of bach every voice's line, in the key its analysis says, a longer one cut in two; "
                         "none: the draw by --spread again")
     m.add_argument("--with", dest="need", nargs="+", metavar="DEGREE",
                    help="degrees every melody has, each of them, in any octave (--with b3 7), by --spread or from --tunes; none: no such")
