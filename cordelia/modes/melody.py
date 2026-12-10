@@ -1,7 +1,7 @@
 """Short melodies over a drone, sung back by a voice.
 
-The session opens with the asked degrees sung up to the octave over the
-tonic and fifth, so the key is set before anything is asked. Each question
+The session opens with the key's cadence in four voices over the drone (I IV I V7 I, or
+the same in minor, or the natural minor's own i VI VII i), so the key is set before anything is asked. Each question
 is one melody of a few quarter notes, played a few times with a bar of
 clicks between, then a bar of clicks to think, then sung back in solfege on
 its own pitches. You type the degrees, one key per note, the space bar for
@@ -83,19 +83,42 @@ OUTRO_SECONDS = 2.0            # drone alone after the last answer, fading out
 # staccato, with a fade of 0.12 and still with 0.25.
 RING = 0.08
 NOTE_FADE = 0.20
-CHORD_RING = 0.25              # the chord under the cadence, and its last note, as they were
+CHORD_RING = 0.25              # a chord of the cadence rings this long past its beats
 CLICK_LEVEL = 0.5
-CHORD_LEVEL = 0.25             # each chord tone under the cadence scale (0.4 until 2026-12-07: its root is the drone's
-                               # loudest partial again, and the two together shook the desk in A)
 SUNG_LEVEL = 1.3
 SUNG_OVERLAP = 0.06            # a sung note holds this far past the next one's vowel
 SUNG_RING = 1.5                # the last sung note rings this long at most
 
-# The cadence: 1, the asked degrees and 8, a beat each, the last held, over
-# the tonic and fifth an octave down. No third, so the list says what the key
-# is and nothing else does.
+# The cadence: chords a beat each, the last held, in the chords drill's struck tone, written
+# in four voices as a hymn's are: a bass, two inner voices, and on top a tune that comes down
+# by step to the tonic (3 4 3 2 1), no voice leaping where it can step or stay, the upper
+# three moving against the bass. The major key's, I IV I V7 I (the second I over the fifth,
+# the 7 of V7 coming from the tenor's 5 and falling to the 3), when the list has 3 and no b3;
+# else the same in minor, with its V7, when the list has a 7; else the natural minor's own,
+# i VI VII i under b3 b3 2 1, which has no chord off that scale and so no leading tone.
+# Since 2026-12-09 (for an hour first as I IV V I in close position, every voice leaping).
+# Before, 1, the asked degrees and 8 up the octave, a beat each, over the tonic and fifth an
+# octave down: no third but the list's, so the list said what the key was and nothing else
+# did; of a list of nine it was a crawl by semitones that said little of where the tonic is.
 CADENCE_LAST_BEATS = 2
-CADENCE_BASS = (("1", -1), ("5", -1))
+CADENCE_LEVELS = (0.5, 0.36, 0.36, 0.6)      # bass, tenor, alto, and the tune over them
+
+
+def _cadence(third, sixth):
+    """I IV I V7 I, or i iv i V7 i: each chord its bass, tenor, alto and soprano, as (degree, octave from the middle tonic)."""
+    return ((("1", -1), ("5", 0), ("1", 1), (third, 1)), (("4", -1), (sixth, 0), ("1", 1), ("4", 1)),
+            (("5", -1), ("5", 0), ("1", 1), (third, 1)), (("5", -1), ("4", 0), ("7", 0), ("2", 1)),
+            (("1", -1), (third, 0), ("5", 0), ("1", 1)))
+
+
+CADENCES = {"major": _cadence("3", "6"), "minor": _cadence("b3", "b6"),
+            "natural": ((("1", -1), ("5", 0), ("1", 1), ("b3", 1)), (("b6", -2), ("b6", 0), ("1", 1), ("b3", 1)),
+                        (("b7", -2), ("4", 0), ("b7", 0), ("2", 1)), (("1", -1), ("b3", 0), ("5", 0), ("1", 1)))}
+
+
+def cadence(degrees):
+    """Which cadence a list's key has: major, minor (i iv i V7 i) or natural (i VI VII i)."""
+    return "major" if "3" in degrees and "b3" not in degrees else "minor" if "7" in degrees else "natural"
 
 
 # A melody has repeats, so a key twice must stay two notes: the flat is the
@@ -263,16 +286,13 @@ class Builder:
         return window_end, t + REST_BEATS * self.beat
 
     def cadence(self, t):
-        """1, the asked degrees and 8 up the octave from the middle-register tonic, a beat
-        each, the last held, over the tonic and fifth, starting at t. Returns next_t."""
-        steps = list(dict.fromkeys(["1", *self.config["degrees"], "8"]))
-        beats = len(steps) - 1 + CADENCE_LAST_BEATS
-        for degree, octave in CADENCE_BASS:
-            self.score.notes.append(Note(t, beats * self.beat + CHORD_RING, self.midi(degree, octave), CHORD_LEVEL))
-        for i, degree in enumerate(steps):
-            held = CADENCE_LAST_BEATS if i == len(steps) - 1 else 1
-            last = i == len(steps) - 1
-            self.score.notes.append(Note(t, held * self.beat + (CHORD_RING if last else RING), self.midi(degree), fade=None if last else NOTE_FADE))
+        """The key's cadence (`cadence`) in four voices over the bass an octave under the
+        middle-register tonic, a beat a chord, the last held, starting at t. Returns next_t."""
+        chords = CADENCES[cadence(self.config["degrees"])]
+        for i, chord in enumerate(chords):
+            held = CADENCE_LAST_BEATS if i == len(chords) - 1 else 1
+            for (degree, octave), level in zip(chord, CADENCE_LEVELS):
+                self.score.notes.append(Note(t, held * self.beat + CHORD_RING, self.midi(degree, octave), level, voice="chord"))
             t += held * self.beat
         return t + CADENCE_REST_BEATS * self.beat
 

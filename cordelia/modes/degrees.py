@@ -42,6 +42,7 @@ SPOKEN = {"1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "
 SHORTHANDS = {
     "major": ("1", "2", "3", "4", "5", "6", "7"),
     "minor": ("1", "2", "b3", "4", "5", "b6", "b7"),
+    "minors": ("1", "2", "b3", "4", "5", "b6", "6", "b7", "7"),      # the natural, harmonic and melodic minor together (since 2026-12-09)
     "all": tuple(SEMITONES),
 }
 

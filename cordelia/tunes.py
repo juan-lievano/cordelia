@@ -12,22 +12,24 @@ phrases in braces; the tonic is the song's. A song of two keys, or of no key, is
 (5 of 8473).
 
 `bach`, the 370 chorales Bach set in four voices: every voice's line is a tune
-(the bass's and the inner voices' with the soprano's, one bag), and the tonic is that of
-the key each note is heard in, as its analyst wrote it (`analysis`), since a chorale
-leaves its key and comes back: read against the chorale's key, a phrase in the dominant
+(the bass's and the inner voices' with the soprano's, one bag), a phrase is a line of the
+hymn, from one fermata of the soprano's to the next, and its tonic is that of the key its
+first strong beat is heard in, as its analyst wrote it (`analysis`), since a chorale
+leaves its key and comes back: read against the chorale's key, a line in the dominant
 would be a tune full of #4. The analyses are a second folder, `when-in-rome` (ANALYSES):
 Tymoczko's and his colleagues', a file a chorale, written against these very files, chord
-by chord with its bar and beat and the key said wherever it changes. A phrase ends at a
-fermata of the soprano's and where the key changes. A chorale whose analysis counts its
+by chord with its bar and beat and the key said wherever it changes. Nearly half the
+lines change key on the way to their fermata, and are read as if they did not: over one
+drone a tune has one tonic, and where a listener gives up the old one is not written
+anywhere. A chorale whose analysis counts its
 bars another way is left out (SITS; 9 of the 370). Until 2026-12-09 the tonic was guessed,
-one a phrase between two fermatas, from how long each note was heard (Krumhansl and
-Schmuckler's way): right for 8 phrases in 10, mostly a fifth off for the rest, and no
-help where the key changed inside the phrase, as in nearly half. A voice's line is kept
+one a line, from how long each note was heard (Krumhansl and
+Schmuckler's way): right for 8 lines in 10, mostly a fifth off for the rest. A voice's line is kept
 where it was sung, the bass low and the soprano high (`MIDDLE`), where a song of Essen's
 is only so far over its tonic, and a session that is a bass line is dealt the bass's lines
 only. Its phrases are long beside a song's (a fifth of the lower voices' ten notes or
-more), so one longer than a session wants is cut in two (`cut`), which no song of
-Essen's is.
+more), so where a song's phrase is dealt whole or not at all, of a chorale's every run of
+notes from strong beat to strong beat is a melody too (`pieces`).
 """
 
 import functools
@@ -111,9 +113,12 @@ def analysis(text):
 
 
 def rows(text):
-    """A chorale's lines of notes, each as (bar, quarter notes into it, the voices' tokens):
-    the bar the last numbered barline said (a repeat sign inside a bar starts none), and
-    the notes before the first are bar 0, as far into it as a whole bar less them is long."""
+    """A chorale's lines of notes, each as (bar, quarter notes into it, the voices' tokens,
+    whether it is on a strong beat): the bar the last numbered barline said (a repeat sign
+    inside a bar starts none), and the notes before the first are bar 0, as far into it as
+    a whole bar less them is long. The strong beats are a bar's first, and of a bar of four
+    quarters the third."""
+    strong = lambda into, whole: abs(into) < 1e-6 or whole == 4 and abs(into - 2) < 1e-6
     out, ends, bar, start, now, whole, numbered = [], None, 0, 0.0, 0.0, 4.0, False
     for line in text.splitlines():
         voices = line.split("\t")
@@ -122,7 +127,7 @@ def rows(text):
             whole = int(count) * 4 / int(of)
         elif line.startswith("=") and re.match(r"=+\d", line):
             if not numbered:
-                out = [(0, whole - now + into, v) for _, into, v in out]
+                out = [(0, whole - now + into, v, strong(whole - now + into, whole)) for _, into, v, _ in out]
             bar, start, numbered = int(re.search(r"\d+", line)[0]), now, True
         elif line and line[0] not in "!*=":
             ends = ends or [0.0] * len(voices)
@@ -130,53 +135,60 @@ def rows(text):
                 for token in cell.split(" "):
                     if "q" not in token and (midi(token) is not None or "r" in token):
                         ends[i] = now + beats(token)
-            out.append((bar, now - start, voices))
+            out.append((bar, now - start, voices, strong(now - start, whole)))
             now = min([e for e in ends if e > now + 1e-9], default=now)
     return out
 
 
 def chorale(text, chords):
-    """A chorale's phrases, voice after voice, each as (notes, how many beats each lasts, the voice): a
-    voice's notes as semitones over the tonic of the key its analyst hears them in (`chords`,
-    as `analysis` reads them; a note is in the key of the last chord at or before it), in
-    the octave from MIDDLE up: so a bass line's notes are mostly under 0 and a soprano's over
-    it, and played over a middle tonic each is within half an octave of where it was sung.
-    A phrase ends at a fermata of the soprano's and where the key changes, so each is in one
-    key. Nothing when the analysis does not sit on these notes (SITS): its bars are then
-    counted another way, and its keys would fall on the wrong notes."""
+    """A chorale's phrases, voice after voice, each as (notes, where a run of them may start
+    and where end, a list each of a yes or no a note, the voice). A phrase is a line of the
+    hymn, from one fermata of the soprano's to the next, and its notes are semitones over
+    one tonic: that of the key its analyst hears its first strong beat in (`chords`, as
+    `analysis` reads them; a note is in the key of the last chord at or before it, and the
+    beat or so before the bar that most lines start with is often still in the key the line
+    before ended in). A line that leaves that key, as nearly half do, is heard as not
+    leaving it: one that goes from E to B is a tune in E that ends on its 5, by way of a #4.
+    The tonic is in the octave from MIDDLE up: so a bass line's notes are mostly under 0 and
+    a soprano's over it, and played over a middle tonic each is within half an octave of
+    where it was sung. A run starts on the phrase's first note or one that starts on a
+    strong beat (`rows`), and ends on its last or one on a strong beat. Nothing when the
+    analysis does not sit on these notes (SITS): its bars are then counted another way, and
+    its keys would fall on the wrong notes."""
     lines = rows(text)
     if not lines or not chords:
         return []
     said = sorted(((bar, into), tonic) for bar, into, tonic, _ in chords)
     bass, sounding = {}, None
-    for bar, into, voices in lines:
+    for bar, into, voices, _ in lines:
         token = voices[0].split(" ")[-1]
         sounding = None if "r" in token else midi(token) % 12 if midi(token) is not None else sounding
         bass[bar, round(into, 3)] = sounding
     plain = [(bass.get((bar, round(into, 3))), (tonic + ROOTS[numeral]) % 12) for bar, into, tonic, numeral in chords if numeral in ROOTS]
     if not plain or sum(a == b for a, b in plain) < SITS * len(plain):
         return []
-    tonics, parts, at, new = [], [], 0, True      # the key of each line, and which phrase it is of
-    for bar, into, voices in lines:
+    tonics, parts, at, new = [], [], 0, True      # each phrase's tonic, None until its first strong beat, and which phrase each line is of
+    for bar, into, voices, strong in lines:
         while at + 1 < len(said) and said[at + 1][0] <= (bar, into + 1e-9):
             at += 1
-        new = new or said[at][1] != tonics[-1]
-        parts.append((parts[-1] if parts else -1) + new)
-        tonics.append(said[at][1])
+        tonics += [None] if new else []
+        if tonics[-1] is None and (strong or ";" in voices[-1]):
+            tonics[-1] = said[at][1]
+        parts.append(len(tonics) - 1)
         new = ";" in voices[-1]
+    tonics[-1] = said[at][1] if tonics[-1] is None else tonics[-1]
     out = []
     for column in range(len(lines[0][2])):
         phrases = {}
-        for (_, _, voices), tonic, part in zip(lines, tonics, parts):
+        for (_, _, voices, strong), part in zip(lines, parts):
             token = voices[column].split(" ")[-1]
-            notes, lasts, _ = phrases.setdefault(part, ([], [], tonic))
-            if midi(token) is not None and "r" not in token and "q" not in token:
-                if held(token):
-                    lasts[-1:] = [l + beats(token) for l in lasts[-1:]]
-                else:
-                    notes.append(midi(token))
-                    lasts.append(beats(token))
-        out += [([n - (MIDDLE + (tonic - MIDDLE) % 12) for n in notes], lasts, VOICES[column]) for notes, lasts, tonic in phrases.values() if notes]
+            if note(token) is not None:
+                notes, strongs = phrases.setdefault(part, ([], []))
+                notes.append(midi(token))
+                strongs.append(strong)
+        for part, (notes, strongs) in phrases.items():
+            low = MIDDLE + (tonics[part] - MIDDLE) % 12
+            out.append(([n - low for n in notes], ([True] + strongs[1:], strongs[:-1] + [True]), VOICES[column]))
     return out
 
 
@@ -208,14 +220,19 @@ def song(text):
         return None
     lowest = min(map(min, phrases))
     tonic += 12 * round((lowest - tonic) / 12)
-    return [([n - tonic for n in p], None, None) for p in phrases]
+    return [([n - tonic for n in p], None, None) for p in phrases]      # a song's phrase is dealt whole or not at all
 
 
 @functools.lru_cache
 def phrases(corpus):
-    """Every phrase of every song of the corpus, as (notes, how long each lasts, the voice whose
-    line it is; a song's phrase, which is not to be cut and is nobody's line, None for both),
-    or a SystemExit saying how to get it."""
+    """Every phrase of every song of the corpus, as (notes, where a run of them may start and
+    where end, the voice whose line it is; a song's phrase, which is dealt whole and is
+    nobody's line, None for both),
+    or a SystemExit saying how to get it. A corpus named with a voice after it (`bach-soprano`)
+    is that voice's lines of it only."""
+    name, _, voice = corpus.rpartition("-")
+    if name and voice in VOICES:
+        return [p for p in phrases(name) if p[2] == voice]
     folder = root() / corpus
     files = sorted(folder.rglob("*.krn")) if folder.is_dir() and ".." not in corpus else []
     if not files:
@@ -242,24 +259,14 @@ def heard(file):
     return analysis(written.read_text(errors="replace")) if written and written.is_file() else []
 
 
-def cut(notes, lasts, shortest, longest):
-    """A phrase of more than `longest` notes as its parts, cut in two and each part again
-    until none is too long: after the note that lasts longest of those that leave `shortest`
-    notes or more either side (a held note is where a line breathes), of several as long
-    the one nearest the middle. A phrase that cannot be cut so gives nothing."""
-    if len(notes) <= longest:
-        return [tuple(notes)] if len(notes) >= shortest else []
-    places = range(shortest, len(notes) - shortest + 1)
-    if not places:
-        return []
-    at = max(places, key=lambda i: (lasts[i - 1], -abs(i - len(notes) / 2)))
-    return cut(notes[:at], lasts[:at], shortest, longest) + cut(notes[at:], lasts[at:], shortest, longest)
-
-
 def pieces(corpus, shortest, longest):
-    """The phrases of `shortest` to `longest` notes, as often as the songs have them, each as
+    """The melodies of `shortest` to `longest` notes, as often as the songs have them, each as
     (notes, the voice whose line it is, as the chorales' are, over a middle tonic; else None):
-    whole, and of a corpus whose phrases may be cut (the chorales again) the parts of the
-    longer ones."""
-    return [(piece, voice) for notes, lasts, voice in phrases(corpus)
-            for piece in (cut(notes, lasts, shortest, longest) if lasts else [tuple(notes)] if shortest <= len(notes) <= longest else [])]
+    a song's phrases that are so long, whole, and of a chorale's phrase every run of so many
+    notes from a place it may start to one it may end (`chorale`), the whole phrase one of
+    them. Until 2026-12-09 a chorale's phrase was dealt whole, a longer one cut in two after
+    its longest held note, and a part still too long again."""
+    return [(tuple(notes[i:j + 1]), voice) for notes, places, voice in phrases(corpus)
+            for i in range(len(notes)) if not places or places[0][i]
+            for j in (range(i + shortest - 1, min(i + longest, len(notes))) if places else [len(notes) - 1] if i == 0 and shortest <= len(notes) <= longest else [])
+            if not places or places[1][j]]

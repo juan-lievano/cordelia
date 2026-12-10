@@ -32,7 +32,7 @@ python3 -m cordelia chords --ambient --minutes 60   # any mode: the same audio, 
 python3 -m cordelia melody                         # the last melody session's settings (at first: 5 min, four notes on 1 to 5, mostly stepwise, 55 BPM), sung back
 python3 -m cordelia melody 1 2 b3 4 5 --length 3 --spread 0.5 --key G --singer chengu
 python3 -m cordelia melody minor --length 4 8 --tunes essen/europa   # whole phrases of folk songs, four to eight notes, not drawn notes (--tunes none: drawn again)
-python3 -m cordelia melody 1 2 b3 4 5 b6 6 b7 7 --with b3 7 --tunes bach   # only melodies that have a b3 and a 7 (--with none: any)
+python3 -m cordelia melody minors --with b3 7 --tunes bach   # only melodies that have a b3 and a 7 (--with none: any)
 python3 -m cordelia melody minor --range low       # = E1 0 12, a bass line: the tonic (E1 to Eb2) up to its octave (high = G4 0 12)
 python3 -m cordelia melody minor --range E1 0 19   # the same, up to the fifth over the octave
 python3 -m cordelia chords                         # the last chords session's settings (at first: 4 min, 50 BPM, the triads, the arpeggio before the answer)
@@ -91,8 +91,8 @@ asks twice what 50 does; faster, a "flat" word takes two.
 
 Each session draws its key from the `--key` list (all twelve until one is
 given), never the one the last session was in. The session asks the degrees listed on the command line,
-any of `1 b2 2 b3 3 4 b5 5 b6 6 b7 7` (`major`, `minor` and `all` expand
-to lists while typing; only the list is stored). The list is the exercise:
+any of `1 b2 2 b3 3 4 b5 5 b6 6 b7 7` (`major`, `minor`, `minors` and `all` expand
+to lists while typing; only the list is stored; `minors`, since 2026-12-09, is the minor with 6 and 7 too, the natural, harmonic and melodic together). The list is the exercise:
 there is no level table, `cordelia degrees 1 2 5 6` is a new exercise the
 first time it is typed, and the stats keep each list apart. Without a list
 the last degrees session's is asked again. Every degree is typeable
@@ -144,9 +144,13 @@ line gives the run's right count. Esc ends the run after its round.
 
 ### The `melody` mode
 
-The same drone, with 1, the asked degrees and 8 played up the octave over
-the tonic and fifth to set the key (a beat a step, the last held; no third,
-so the list alone says what the key is). Then each question is one melody
+The same drone, with the key's cadence over it to set the key, a chord a beat and the
+last held, in four voices led as a hymn's are, the top one a tune that steps down to the
+tonic: I IV I V7 I under 3 4 3 2 1 when the list has 3 and no b3 (the second I over the
+fifth in the bass), else the same in minor with its V7 when the list has a 7, else the
+natural minor's own i VI VII i under b3 b3 2 1, no chord of which leaves that scale (since
+2026-12-09; before, 1, the asked degrees and 8 played up the octave over the tonic and
+fifth, which of a list of nine was a crawl by semitones). Then each question is one melody
 of quarter notes, drawn at random within the recipe; with the default
 three hearings:
 
@@ -243,31 +247,41 @@ is the draw by spread again, and wants its one `--length` said. On the minor sca
 not in the repo: `git clone --depth 1 https://github.com/ccarh/essen-folksong-collection
 data/corpora/essen`. `--tunes bach` (2026-12-08 too) is a second corpus, kept
 apart: the 370 chorales Bach set, every voice's line a tune (the bass's and the inner
-voices' in the one bag with the soprano's). A chorale leaves its key and comes back, so each note is read
-over the tonic of the key it is heard in, as written chord by chord in the analyses of
-Dmitri Tymoczko and his colleagues (the When in Rome collection, a file a chorale, made
-against these very files: each chord's bar and beat, and the key wherever it changes).
-A phrase ends at a fermata and where the key changes, so each is in one key: 13719 of
-them, 52 % in the key the chorale opens in. A chorale whose analysis counts its bars
+voices' in the one bag with the soprano's). A phrase is a line of the hymn, from one
+fermata to the next, 2204 in each voice. A chorale leaves its key and comes back, so
+a line is read over the tonic of the key it starts in: the key of its first strong beat,
+as written chord by chord in the analyses of Dmitri Tymoczko and his colleagues (the
+When in Rome collection, a file a chorale, made against these very files: each chord's
+bar and beat, and the key wherever it changes; the beat before the bar that most lines
+start with is often still in the key of the line before). 1165 of the 2204 lines stay
+in that key. The rest change key on the way to their fermata, and are read as if they
+did not: a line that goes from E to B is a tune in E that ends on its 5, by way of a #4.
+Over one drone a tune has one tonic, and where a listener lets go of the old one is not
+written anywhere: the analyst marks the chord both keys share, a note or two before
+anything foreign is heard. A list without the foreign notes is not dealt such a line
+whole, only the runs of it before them. A chorale whose analysis counts its bars
 another way is left out: one where fewer than three in four of its plain I and V chords
 fall on that bass note, 9 of the 370 (121, 179, 197, 253, 272, 280, 333, 344, 359); over
 all 370, 97 % of those chords do (counted 2026-12-09). Until 2026-12-09 the tonic was
-guessed, one a phrase between two fermatas, from how long each of the twelve notes was
-heard in it: the analysts' tonic for about 8 phrases in 10, mostly a fifth off or the
-relative for the rest, and of no help in the nearly half of them where the key changes
-inside; those sessions (13, of 2026-12-08 and 09) are deprecated. A voice's line plays about where it was sung, within half an octave, when the
-range holds it there (over `wide` the soprano's lines are high and the bass's low, though 4 in 10 of the
-bass's go under it and play an octave up; `--range G3 24 24` holds them all), else
+guessed, one a line, from how long each of the twelve notes was heard in it: the
+analysts' tonic for about 8 lines in 10, mostly a fifth off or the relative for the
+rest; those sessions (13, of 2026-12-08 and 09) are deprecated. A voice's line plays about where it was sung, within half an octave, when the
+range holds it there (over `wide` the soprano's lines are high and the bass's low, though half of the
+bass's whole lines go under it and play an octave up; `--range G3 24 24` holds nearly all), else
 in the nearest octave it does. A bass line's session (`--range low`) is dealt the
-bass's lines only. `low` is the tonic up to its octave, and 3 in 10 of the bass's lines
-go under their tonic or run wider, so are not dealt there: `--range B1 7 19`, a fifth
+bass's lines only. `--tunes bach-soprano` (since 2026-12-09; `-alto`, `-tenor`, `-bass` too) deals one voice's lines only, and is an exercise of its own in the stats: the soprano's are the hymn tunes, by step in 76 % of their moves and wider than a third in 5 %, where the inner voices step in 66 % and the bass leaps in 24 %; on the major scale over `wide`, six to eight notes, 1489 different melodies where all four voices have 6132 (counted 2026-12-09). `low` is the tonic up to its octave, and over half of the bass's whole lines
+go under their tonic or run wider, so only runs of them are dealt there: `--range B1 7 19`, a fifth
 under the tonic to a fifth over its octave, holds all but a few (recounted 2026-12-09). The bass leaps a fourth or fifth in a fifth of its moves and hardly says a note
 twice; the inner voices move as the soprano does and say one twice more often. These
-phrases are long beside a song's, so here, and in no corpus of songs, one longer than
-`--length` allows is cut in two, and a part still too long again: after the note held
-longest of those that leave the fewest notes or more either side, of several as long
-the one nearest the middle. Of four to eight notes: 4684 different phrases whole, 8645
-with the parts (counted 2026-12-09). Neither is in the repo: `git clone --depth 1 https://github.com/craigsapp/bach-370-chorales
+phrases are long beside a song's, so here, and in no corpus of songs, a melody is any
+run of a phrase's notes that is `--length` long, the whole phrase one of them (since
+2026-12-09): from the phrase's first note, most often a beat before the bar, or one
+that starts on a strong beat (a bar's first beat, and of a bar of four the third), to
+its last note or another on a strong beat. Fermatas are on a strong beat in 96 % of the
+bars of four. Of four to eight notes: 24838 different melodies (counted 2026-12-09).
+For some hours of 2026-12-09 a phrase also ended wherever the key changed, and one too
+long was cut in two after its longest held note, as before that day; the one session so
+dealt is deprecated. Neither is in the repo: `git clone --depth 1 https://github.com/craigsapp/bach-370-chorales
 data/corpora/bach`, and for the analyses `git clone --depth 1 --filter=blob:none --sparse
 https://github.com/MarkGotham/When-in-Rome data/corpora/when-in-rome && git -C
 data/corpora/when-in-rome sparse-checkout set 'Corpus/Early_Choral/Bach,_Johann_Sebastian/Chorales'`
