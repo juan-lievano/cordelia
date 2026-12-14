@@ -1,4 +1,4 @@
-"""cordelia: ear training that writes down every answer. The drills are `degrees`, `melody`, `chords`, `numerals` and `progressions`. See README.md."""
+"""cordelia: ear training that writes down every answer. The drills are `degrees`, `melody`, `chords`, `numerals`, `progressions` and `changes`. See README.md."""
 
 import argparse
 import json
@@ -14,7 +14,7 @@ import time
 
 from . import full, history, journal, review, scorer, staff, stats, store
 from .collector import collect
-from .modes import DRILLS, MODES, chords, degrees, harmony, melody, numerals, tonal
+from .modes import DRILLS, MODES, changes, chords, degrees, harmony, melody, numerals, tonal
 from .synth import render
 from .voice import SINGERS
 
@@ -25,7 +25,7 @@ KEY_HELP = ("the keys a session's tonic is drawn from, not the last session's wh
 
 # A drill's list as it is typed, for the message when a flag is not one.
 EXAMPLES = dict(degrees="1 b3 5 --bpm 70", focus="minor --minutes 3", melody="minor --length 3", chords="maj7 dom7 --bass yes",
-                numerals="I IV V vi --bass yes", progressions="I IV V vi --length 4")
+                numerals="I IV V vi --bass yes", progressions="I IV V vi --length 4", changes="I-V-I I-IV-I I-V-vi-IV --inversions any")
 
 
 def main(argv=None):
@@ -120,6 +120,22 @@ def main(argv=None):
     g.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
     g.add_argument("--answer", help="spoken: each numeral said over its chord as the progression comes again; visual: no voice, the numerals shown")
     session_flags(g)
+
+    w = sub.add_parser("changes", help="progressions songs have, a whole one a question: which of the list is it, a digit each")
+    w.add_argument("progressions", nargs="*", metavar="PROGRESSION",
+                   help="the progressions to ask, each its numerals with a dash between (I-V-vi-IV; a numeral as for `numerals`), "
+                        f"{changes.MOST} at most; all = {' '.join(changes.TEN)}. One shorter than the longest says one of its chords twice")
+    w.add_argument("--hearings", type=int, help="times a progression is played before the answer")
+    w.add_argument("--think", type=int, metavar="BEATS", help="beats of clicks between the last hearing and the answer")
+    chord_flags(w)
+    w.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
+    w.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
+    w.add_argument("--minutes", type=float)
+    w.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
+    w.add_argument("--bpm", type=float)
+    w.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
+    w.add_argument("--answer", help="spoken: each numeral said over its chord as the progression comes again; visual: no voice, the progression's name shown")
+    session_flags(w)
 
     s = sub.add_parser("stats", help="the last exercise played: right%% as a moving average, degree and chord confusions")
     s.add_argument("--mode", default="all", help=" | ".join(DRILLS) + " | all (default: every mode in turn)")
@@ -346,6 +362,9 @@ def play(mode, a, run=None):
         hint = [textwrap.fill(l, width) for l in mode.hint(config, width).split("\n")]
         hint_width = max(len(l) for h in hint for l in h.split("\n"))
         lines = with_panel(settings_table(rows, width).split("\n"), text_width, text_height, hint_width, width)
+        if getattr(mode, "HINT_CENTRED", False):      # the keys as a block in the middle of the box, their columns kept
+            indent = " " * ((max(len(l) for l in lines) - hint_width) // 2)
+            hint = ["\n".join(indent + l for l in h.split("\n")) for h in hint]
         body = "\n".join(lines + [""] + hint)
         session = stats.box(title, body)
         inner = len(session.split("\n")[0]) - 2 - 2 * stats.PAD      # the warning matches the session box's width
@@ -392,7 +411,7 @@ def play(mode, a, run=None):
     return sid, outcome
 
 
-LISTS = ("degrees", "chords")      # the settings row that is the exercise's list, whatever the drill calls it
+LISTS = ("degrees", "chords", "progressions")      # the settings row that is the exercise's list, whatever the drill calls it
 PANEL = "\ue000"   # marks where the question panel's text starts, until the screen is printed
 
 

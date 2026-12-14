@@ -8,7 +8,7 @@ keymap, the commit) are left out, and a setting that never changed goes in the t
 import json
 from datetime import datetime
 
-from .modes import DRILLS, chords, harmony, melody, numerals
+from .modes import DRILLS, changes, chords, harmony, melody, numerals
 from .modes.degrees import degrees_of, range_name, short
 from .stats import box, centred, table
 
@@ -39,6 +39,9 @@ SETTINGS = {
     "progressions": [("chords", lambda c: numerals.short(c["numerals"])), ("length", lambda c: str(c["length"])), ("range", harmony.range_name),
                      *[(name, lambda c, name=name: str(c.get(name, "no"))) for name in ("voicing", "inversions", "bass", "arpeggio", "drone", "hearings", "think")],
                      ("cadence", lambda c: str(c.get("cadence", 0))), BPM, MINUTES, ("answer", lambda c: c["answer"]), ("voice", lambda c: c.get("voice", "")), KEYS],
+    "changes": [("progressions", lambda c: changes.short(c["progressions"])), ("range", harmony.range_name),
+                *[(name, lambda c, name=name: str(c.get(name, "no"))) for name in ("voicing", "inversions", "bass", "arpeggio", "drone", "hearings", "think")],
+                ("cadence", lambda c: str(c.get("cadence", 0))), BPM, MINUTES, ("answer", lambda c: c["answer"]), ("voice", lambda c: c.get("voice", "")), KEYS],
 }
 
 

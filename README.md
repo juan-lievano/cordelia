@@ -42,6 +42,8 @@ python3 -m cordelia numerals major                 # chords in a key: which one,
 python3 -m cordelia numerals I IV V vi --bass yes  # just those four, a bass note under each chord
 python3 -m cordelia numerals minor V V7/V bII --key D A   # the list is any numerals: the minor key's own, its V, the V7 of V, the flat two
 python3 -m cordelia progressions major --length 4 --hearings 2   # four chords in a row, a numeral typed for each
+python3 -m cordelia changes                        # ten progressions songs have, one a question: which is it, a digit each
+python3 -m cordelia changes I-V-I I-IV-I I-V-vi-IV --inversions any --bass yes   # just those three, any progression written with dashes
 python3 -m cordelia review                         # listen to b3 4 b7 in a fresh key: cadence, scales, the tonic, pairs, triples, named, on a staff as it plays; nothing recorded
 python3 -m cordelia review b3 4 --minutes 2 --bpm 50
 python3 -m cordelia stats                          # the last exercise played: right% as a moving average, trend, confusions
@@ -424,6 +426,44 @@ second on the shifted home-row key. A progression is drawn a chord at a
 time, any other chord of the list next and each as likely: nothing in it
 knows how harmony moves (To do).
 
+### The `changes` mode
+
+A whole progression a question, and which of a short list it is. At first
+the ten of `changes.TEN` (`all`): `I-V-I`, `I-IV-I`, `i-V-i`, `i-iv-i`,
+`I-V-vi-IV`, `I-V-ii-IV`, `I-iii-vi-V`, `I-ii7-V7-Imaj7`,
+`IVmaj7-V7-iii7-vi7`, `i-bVII-bVI-V7`. The list is the exercise, ten at
+most, and any progression can be on it, written as its numerals with a dash
+between. It sounds as a progression of `progressions` does: the cadence
+(the major one unless every tonic chord of the list is minor), the tonic
+again before each, the chords two beats each and voiced by the same flags,
+`--hearings` times (1 at first), `--think` beats of clicks (2), then once
+more as its name shows. One key answers: each of the ten has its digit (or
+the key under it, as in chords), laid out as on a number pad, the minor
+key's on the bottom row, each two-chord one under its major twin, the major
+key's plain ones and then the sevenths in the middle, the loops of four
+triads on top:
+
+    7 I-V-vi-IV   8 I-V-ii-IV   9 I-iii-vi-V
+    4 I-V-I       5 I-IV-I      6 I-ii7-V7-Imaj7   0 IVmaj7-V7-iii7-vi7
+    1 i-V-i       2 i-iv-i      3 i-bVII-bVI-V7
+
+A progression of your own takes the lowest digit left; the box lists them
+as they lie, in its middle, each with its name under it (authentic,
+plagal, minor authentic, minor plagal, axis, jazz, royal road, andalusian;
+`I-V-ii-IV` is `alt axis`, the drill's own word, and `I-iii-vi-V` `mediant
+turnaround`, one site's; one of your own has none) (for the drill's first hour, 2026-12-14, `1` to `9` and `0` in
+the order of the list above; a session's keymap says which it had).
+
+So that the number of chords says nothing, every progression is heard as
+long as the longest of the list: a shorter one says one of its chords twice
+running, whichever of them drawn afresh each question (`I-V-I` is `I I V I`,
+`I V V I` or `I V I I`), and the chord said twice is drawn as any chord is,
+so with `--inversions any`, `--voicing any` or a range of two octaves it is
+seldom the same notes twice. That a chord stays can still be heard, as it
+would in a song: a progression of two chords is one however it is laid out.
+The answer shows it as it was heard (`I-IV-IV-I`), and the numerals heard
+are in the question's record (`meta.numerals`).
+
 ### What is recorded
 
 `data/cordelia.db` in the checkout (gitignored; `CORDELIA_DATA_DIR`
@@ -466,7 +506,7 @@ last 100 questions (`stats.MOVING`), or of a tenth of the record once that
 is more, as it stood along its
 questions in the order they were asked, from where there are that many (a quarter of
 the way in at the latest, where a point is fewer), the trend with its
-standard error, and for degrees, chords and numerals the confusion matrix and the
+standard error, and for degrees, chords, numerals and changes the confusion matrix and the
 confusion matrix of the latest 500 questions and the recall and precision
 of each answer over time. The
 moving average is 180 columns wide where the terminal is, a bar a column
@@ -527,7 +567,7 @@ and `status` (the two lines the terminal shows), `describe`, `exercise`
 matrix; leave it out for a mode without one); `cordelia/modes/melody.py`
 is the second one, and `cordelia/modes/chords.py` the third, the first
 without a drone; `numerals.py` and `progressions.py` are chords in a key,
-one and several. Two files are no mode but what modes share:
+one and several, and `changes.py` whole progressions by name. Two files are no mode but what modes share:
 `modes/tonal.py`, the key a drill is in (note names, the `--key` list, where
 the tonic sits, the keys under the hand), and `modes/harmony.py`, how a
 chord sounds (the qualities, voicings, inversions, the arpeggio, the roots'
@@ -576,7 +616,7 @@ songs whose key is written in each file, and `--tunes bach`. Next for it: the
 rock corpus of de Clercq and Temperley, 200 songs already written as degrees. For the
 three minor scales together neither has much: a b3 with a 6 or a 7 in 472 of Europe's
 phrases, and of the chorales' 482 of four to eight notes, parts counted (the hymn tunes
-in the soprano are older than Bach; the lower voices are his own), counted 2026-12-08. Nothing yet for `progressions`.
+in the soprano are older than Bach; the lower voices are his own), counted 2026-12-08. Nothing yet for `progressions`; `changes` (2026-12-14) asks ten progressions songs have, by name.
 
 ### Samples, data, lineage
 

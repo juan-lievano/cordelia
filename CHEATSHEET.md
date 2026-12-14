@@ -112,6 +112,15 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;backspace, ctrl+h | takes the last chord back                       |
 |                | &nbsp;ctrl+w, ctrl+u, option+backspace | clears                                          |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
+| **Changes**    | `cordelia changes`                     | last session's settings (at first the ten)      |
+|                | `cordelia changes I-V-I I-V-vi-IV`     | which of these; any numerals, dashes between    |
+|                | &nbsp;&nbsp;`--hearings 1` `--think 2` | as progressions (last; 1, 2)                    |
+|                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
+|                | &nbsp;keys, as a number pad | `7` I-V-vi-IV · `8` I-V-ii-IV · `9` I-iii-vi-V  |
+|                | &nbsp;&nbsp;major, then sevenths | `4` I-V-I · `5` I-IV-I · `6` I-ii7-V7-Imaj7 · `0` IVmaj7-V7-iii7-vi7 |
+|                | &nbsp;&nbsp;minor, under its major twin | `1` i-V-i · `2` i-iv-i · `3` i-bVII-bVI-V7      |
+|                | &nbsp;short ones | padded to the longest: one chord twice running  |
+|   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Any drill**  | `--run 20`                             | rounds of `--minutes` for ~20 min, one box redrawn |
 |                | `--tag headphones`                     | sticky tag; `none` clears                       |
 |                | `--seed 7`                             | same questions again                            |
@@ -140,7 +149,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--bars 20`                | at most 20 bars, same width: fewer are fatter   |
 |                | &nbsp;confusions | rows asked, latest 500 q; degrees and chords    |
 |                | `cordelia history`                     | settings played (named as the flags), sessions + minutes played each, newest first |
-|                | &nbsp;&nbsp;`history melody`           | that drill (`degrees` `focus` `melody` `chords` `numerals` `progressions`) |
+|                | &nbsp;&nbsp;`history melody`           | that drill (`degrees` `focus` `melody` `chords` `numerals` `progressions` `changes`) |
 |                | `cordelia journal`                     | a cell a day, a dot per 2 min practised         |
 |                | `cordelia rescore`                     | rebuild answers from the key presses            |
 |                | `cordelia deprecate 18-46 --because "…"` | leave sessions out of the stats, kept; `--mode melody`, `--undo`; alone: the list |

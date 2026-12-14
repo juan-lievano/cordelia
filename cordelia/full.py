@@ -7,7 +7,7 @@ leap from the note before, by hour. Then the melodies note by note, the pairs of
 notes in a row missed most, every run of
 two and of three notes inside them as a dot (times heard against right%), the chord
 qualities, the chords of a key one at a time (numerals) and in progressions (whole,
-by position, and chord by chord), and records.
+by position, and chord by chord), whole progressions by name (changes), and records.
 
 A box is (title, body, note). They are packed into as few rows as the
 terminal's width allows, every row stretched to the widest and every box in a
@@ -564,6 +564,13 @@ def progression_chords_box(rows):
             "a chord is right by itself here, whatever the rest of its progression · taken for = the wrong answer given most")
 
 
+def changes_box(rows):
+    """Whole progressions asked by name: each one and what it was taken for."""
+    if len(rows) < MIN_ROW:
+        return None
+    return ("changes", confusions(rows, "changes", "progression"), "s = the median seconds to a right answer · taken for = the wrong answer given most")
+
+
 def streaks(days):
     """(longest run of consecutive days, the run ending on the last day)."""
     best = run = 1
@@ -636,8 +643,10 @@ def report(con, key=None, tag=None):
     melodies = [r for r in rows if r["mode"] == "melody"]
     numerals = [r for r in rows if r["mode"] == "numerals"]
     progressions = [r for r in rows if r["mode"] == "progressions"]
+    changes = [r for r in rows if r["mode"] == "changes"]
     parts += [melody_box(melodies), pairs_box(melodies), chords_box(chords), matrix_box(chords, f"chords · every question, {len(chords)}"),
               numerals_box(numerals), matrix_box(numerals, f"numerals · every question, {len(numerals)}"),
-              progressions_box(progressions), progression_chords_box(progressions)]
+              progressions_box(progressions), progression_chords_box(progressions),
+              changes_box(changes), matrix_box(changes, f"changes · every question, {len(changes)}")]
     clouds = [c for c in (fragments_box(melodies, n) for n in RUNS) if c]
     print("\n" + soft(grid([p for p in parts if p], clouds)) + "\n")
