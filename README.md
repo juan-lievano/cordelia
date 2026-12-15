@@ -37,13 +37,13 @@ python3 -m cordelia melody minor --range low       # = E1 0 12, a bass line: the
 python3 -m cordelia melody minor --range E1 0 19   # the same, up to the fifth over the octave
 python3 -m cordelia chords                         # the last chords session's settings (at first: 4 min, 50 BPM, the triads, the arpeggio before the answer)
 python3 -m cordelia chords sevenths --answer visual --arpeggio after   # no voice: the name on the screen, then the arpeggio
-python3 -m cordelia chords maj7 dom7 --inversions any --range wide     # just those two, in any position, the roots over two octaves
+python3 -m cordelia chords maj7 dom7 --voicing inverted --range wide     # just those two, in any position, the roots over two octaves
 python3 -m cordelia numerals major                 # chords in a key: which one, as a Roman numeral
 python3 -m cordelia numerals I IV V vi --bass yes  # just those four, a bass note under each chord
 python3 -m cordelia numerals minor V V7/V bII --key D A   # the list is any numerals: the minor key's own, its V, the V7 of V, the flat two
 python3 -m cordelia progressions major --length 4 --hearings 2   # four chords in a row, a numeral typed for each
 python3 -m cordelia changes                        # ten progressions songs have, one a question: which is it, a digit each
-python3 -m cordelia changes I-V-I I-IV-I I-V-vi-IV --inversions any --bass yes   # just those three, any progression written with dashes
+python3 -m cordelia changes I-V-I I-IV-I I-V-vi-IV --voicing smooth --bass yes   # just those three (any progression written with dashes), each chord near the one before
 python3 -m cordelia review                         # listen to b3 4 b7 in a fresh key: cadence, scales, the tonic, pairs, triples, named, on a staff as it plays; nothing recorded
 python3 -m cordelia review b3 4 --minutes 2 --bpm 50
 python3 -m cordelia stats                          # the last exercise played: right% as a moving average, trend, confusions
@@ -318,16 +318,25 @@ under the one typed. The session's list of qualities is the exercise, any
 of `maj min sus4 aug 5 min7 maj7 m7b5 dom7 dim7`, or `triads`, `sevenths`,
 `all`: Joe Luegers' "The 10 Best Chords" (Epic Ear Training). No diminished
 triad: the diminished seventh stands in for it. How a chord sounds is four
-flags, the same for every drill that asks chords (`cordelia/modes/harmony.py`):
+flags, the same for every drill that asks chords (`cordelia/modes/harmony.py`).
+All of how its notes are laid out is the one flag `--voicing` and the words
+after it (since 2026-12-14; before, `--voicing close | open | any` and
+`--inversions root | any`, which a session's settings are still kept as):
+what is not said is close, in root position.
 
 ```
---voicing close | open | any    open: the lowest note an octave under the rest; any: each chord laid out one of
+--voicing WORD ...              close (the notes within an octave) | open | spread, then inverted where
+                                wanted: --voicing open, --voicing spread inverted
+                                open: the lowest note an octave under the rest
+                                spread: each chord laid out one of
                                 the ways a piano or a guitar might, drawn afresh: each note over the lowest in
                                 the octave over it or the next (1 5 10), the lowest perhaps again on top (1 3 5 8,
                                 1 5 8 10) and in a triad one note more (1 5 8 10 12, a barre chord): 13 ways for
                                 a triad, 17 for a seventh chord, fewer where the top note would pass A5
---inversions root | any         any: each chord in one of its positions, the root no longer the bass
+                                inverted: each chord in one of its positions, the root no longer the bass
                                 (the bare fifth stays on its root; inverted, a chord stays around its root)
+                                any: spread inverted; root: close, in root position
+                                (`changes` takes one word of its own three: root, any, smooth)
 --bass no | yes                 yes: the root once more under the chord, in the bass register (E1 to Eb2, the
                                 synth's bass voice: for headphones), whatever the voicing and the inversion,
                                 as a band's bass is under its guitar
@@ -350,7 +359,7 @@ flags, the same for every drill that asks chords (`cordelia/modes/harmony.py`):
 ```
 
 The list, and whatever of those changes what is heard before the answer
-(open, inversions, a bass note, the arpeggio first or alone, the root, a range other than
+(open or spread, inverted, a bass note, the arpeggio first or alone, the root, a range other than
 `middle`), make the exercise the stats group by: `--arpeggio after` and
 `none` are one exercise. One hand answers, on the keys the degrees are
 answered on and `o`: each quality has a digit and the key under it, laid
@@ -433,10 +442,18 @@ the ten of `changes.TEN` (`all`): `I-V-I`, `I-IV-I`, `i-V-i`, `i-iv-i`,
 `I-V-vi-IV`, `I-V-ii-IV`, `I-iii-vi-V`, `I-ii7-V7-Imaj7`,
 `IVmaj7-V7-iii7-vi7`, `i-bVII-bVI-V7`. The list is the exercise, ten at
 most, and any progression can be on it, written as its numerals with a dash
-between. It sounds as a progression of `progressions` does: the cadence
-(the major one unless every tonic chord of the list is minor), the tonic
-again before each, the chords two beats each and voiced by the same flags,
-`--hearings` times (1 at first), `--think` beats of clicks (2), then once
+between. Its chords are voiced by the chords' flags, two beats each, and it
+is played in time, in bars of four beats with a soft click on every beat
+from the first cadence to the last answer, a bar's first a little louder
+(since 2026-12-14, some hours after the drill began; before, as a
+progression of `progressions`, two clicks between the hearings and none
+under the chords). The cadence (the major one unless every tonic chord of
+the list is minor) is two bars; then for each question a bar that leads in
+(two beats of rest, the tonic in two octaves on the third; a bar of rest
+where the cadence comes again), the progression `--hearings` times (1 at
+first) with nothing between, round as a song has it, a bar of louder clicks
+to answer in (no flag for it: the hearings one after the other are the time
+to think; `--think` for the drill's first day), and once
 more as its name shows. One key answers: each of the ten has its digit (or
 the key under it, as in chords), laid out as on a number pad, the minor
 key's on the bottom row, each two-chord one under its major twin, the major
@@ -458,9 +475,22 @@ So that the number of chords says nothing, every progression is heard as
 long as the longest of the list: a shorter one says one of its chords twice
 running, whichever of them drawn afresh each question (`I-V-I` is `I I V I`,
 `I V V I` or `I V I I`), and the chord said twice is drawn as any chord is,
-so with `--inversions any`, `--voicing any` or a range of two octaves it is
+so with `--voicing any` or a range of two octaves it is
 seldom the same notes twice. That a chord stays can still be heard, as it
 would in a song: a progression of two chords is one however it is laid out.
+
+How the chords are laid out is one word here, `--voicing root`, `any` or
+`smooth` (since the end of the drill's first day; before, the chords' words
+and `smooth` beside them). `root`: every chord close and in root position.
+`any`: every chord drawn by itself, in any position and any spread. `smooth`:
+the chords lead into one another, a progression's first a close chord in any
+position and each one after it one of the two close chords nearest the chord
+before, each as likely (`changes.NEAREST`; for its first hours the nearest
+alone, and a progression came out much the same each time), of every octave
+of its root and every position: a hand that moves little turns its chords
+over. With `--bass yes` it is a left hand on the roots under such a right
+hand. Each word is another exercise in the stats.
+
 The answer shows it as it was heard (`I-IV-IV-I`), and the numerals heard
 are in the question's record (`meta.numerals`).
 

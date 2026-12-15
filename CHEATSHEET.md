@@ -69,8 +69,8 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `cordelia chords sevenths`             | min7 maj7 m7b5 dom7 dim7                        |
 |                | `cordelia chords all`                  | all ten                                         |
 |                | `cordelia chords maj7 dom7`            | any of them                                     |
-|                | &nbsp;&nbsp;`--voicing open`           | lowest note an octave down; `any`: every spread, drawn (last; close) |
-|                | &nbsp;&nbsp;`--inversions any`         | any position (last; root)                       |
+|                | &nbsp;&nbsp;`--voicing open`           | lowest note an octave down; `spread`: every spread, drawn; `close` |
+|                | &nbsp;&nbsp;`--voicing spread inverted` | and `inverted`: any position; `any` = both. Unsaid: close, root position (flag left out: last) |
 |                | &nbsp;&nbsp;`--bass yes`               | the root again in the bass, E1-Eb2 (last; no)   |
 |                | &nbsp;&nbsp;`--arpeggio after`         | `before` `only` `after` `none` (last; before)   |
 |                | &nbsp;&nbsp;`--range wide`             | roots C3-B4; `middle` F3-E4; or two notes       |
@@ -94,7 +94,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--drone no`               | no drone, cadence only (last; no)               |
 |                | &nbsp;&nbsp;`--cadence 4`              | cadence again every 4 questions (last; 4), 0: start only |
 |                | &nbsp;&nbsp;`--key D Eb`               | as degrees                                      |
-|                | &nbsp;&nbsp;`--voicing` `--inversions` `--bass` `--arpeggio` `--range` | as chords (arpeggio at first: none) |
+|                | &nbsp;&nbsp;`--voicing` `--bass` `--arpeggio` `--range` | as chords (arpeggio at first: none) |
 |                | &nbsp;&nbsp;`--answer spoken`          | the numeral said (last; visual)                 |
 |                | &nbsp;&nbsp;`--minutes 5` `--bpm 70`   | (last; 4, 60)                                   |
 |                | &nbsp;keys | the root's degree: `1`-`7` or `h , . n e i l`   |
@@ -114,7 +114,10 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Changes**    | `cordelia changes`                     | last session's settings (at first the ten)      |
 |                | `cordelia changes I-V-I I-V-vi-IV`     | which of these; any numerals, dashes between    |
-|                | &nbsp;&nbsp;`--hearings 1` `--think 2` | as progressions (last; 1, 2)                    |
+|                | &nbsp;&nbsp;`--hearings 1`             | times heard, back to back, then a bar of louder clicks to answer in (last; 1) |
+|                | &nbsp;&nbsp;`--voicing root`           | one word: `root` close, root position; `any` any position and spread, each drawn |
+|                | &nbsp;&nbsp;`--voicing smooth`         | each chord one of the two nearest the one before, any position |
+|                | &nbsp;in time | bars of 4, a click on every beat, louder to answer in |
 |                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
 |                | &nbsp;keys, as a number pad | `7` I-V-vi-IV · `8` I-V-ii-IV · `9` I-iii-vi-V  |
 |                | &nbsp;&nbsp;major, then sevenths | `4` I-V-I · `5` I-IV-I · `6` I-ii7-V7-Imaj7 · `0` IVmaj7-V7-iii7-vi7 |

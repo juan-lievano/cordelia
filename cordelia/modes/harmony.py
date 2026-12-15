@@ -4,7 +4,7 @@ One place for every drill that asks chords, alone (`chords`) or in a key: the qu
 chord's notes from its root (close or open, in root position or inverted), the register the
 roots are drawn from, and the chord as a block, as an arpeggio, or as both. A drill says what
 it asks and what the right answer is; what a chord is and how it is played is said here, and
-so are the flags for it (`--voicing`, `--inversions`, `--arpeggio`, `--range`).
+so are the flags for it (`--voicing`, `--bass`, `--arpeggio`, `--range`).
 """
 
 import itertools
@@ -38,7 +38,15 @@ QUALITIES = {
 # ones that keep the top note under CEILING and the lowest over FLOOR (close always may): a chord high in the
 # range stays tight and one low in it is not opened into the bass, as it would be played. Since 2026-12-02,
 # some hours after close and open.
+# On the command line all of how the notes are laid out is one flag, --voicing, and its words (since 2026-12-14; before,
+# --voicing close | open | any and --inversions root | any): close, open or spread (the `any` here), and with it inverted
+# (`inversions` any); `any` is spread and inverted at once, every way a chord can be laid out, and `root` close in root position.
+# A drill may take one word of a few of its own instead (`changes`: root, any, smooth; its VOICINGS). A session's
+# settings are kept as they were: `voicing`, `inversions`, and a drill's own.
 VOICINGS = ("close", "open", "any")
+WORDS = {"close": dict(voicing="close"), "open": dict(voicing="open"), "spread": dict(voicing="any"), "inverted": dict(inversions="any"),
+         "root": dict(inversions="root"), "any": dict(voicing="any", inversions="any")}
+VOICING_HELP = "--voicing is close, open or spread, and after it inverted where wanted (--voicing open inverted); any: spread inverted; root: close, in root position"
 CEILING = 81                       # A5
 FLOOR = 40                         # E2: an open chord's lowest stays over the octave a bass note is in
 MOST = 5                           # the notes of the widest spread
@@ -110,22 +118,27 @@ def voicing(root, quality, shape="close", inversion=0, bass=False):
     return [*([low] if bass else []), *notes]
 
 
-def shape(config, rng, root, quality, inversion=0):
-    """The shape of the next chord: the one --voicing names, or with any, one of `spreads` that
-    keeps this chord between FLOOR and CEILING and puts no two notes a semitone apart that the
-    close chord does not, each as likely; close always may."""
+def shapes(config, root, quality, inversion=0):
+    """The shapes a chord may have: the one --voicing names, or with any, those of `spreads` that
+    keep this chord between FLOOR and CEILING and put no two notes a semitone apart that the
+    close chord does not; close always may."""
     if config["voicing"] != "any":
-        return config["voicing"]
+        return [config["voicing"]]
     close = voicing(root, quality, "close", inversion)
     rubs = lambda notes: sum(b - a == 1 for a, b in zip(notes, notes[1:]))      # noqa: E731
     fits = [close]
-    shapes = [spreads(len(close))[0]]
+    out = [spreads(len(close))[0]]
     for s in spreads(len(close))[1:]:
         notes = voicing(root, quality, s, inversion)
         if notes[0] >= FLOOR and notes[-1] <= max(CEILING, close[-1]) and rubs(notes) <= rubs(close) and notes not in fits:
             fits.append(notes)
-            shapes.append(s)
-    return rng.choice(shapes)
+            out.append(s)
+    return out
+
+
+def shape(config, rng, root, quality, inversion=0):
+    """The shape of the next chord: one of `shapes`, each as likely."""
+    return config["voicing"] if config["voicing"] != "any" else rng.choice(shapes(config, root, quality, inversion))
 
 
 def shape_name(shape):
@@ -176,6 +189,35 @@ def roots(config):
     return range(low, high + 1)
 
 
+def read_voicing(a, own=None):
+    """The words after --voicing, when there are any, as the settings they are: what is not said is close and in
+    root position. `own`: a drill's own words, one of which is all it takes, each the settings it is. With no word,
+    the settings are left for the last session's. A SystemExit for a word that is none of them, and for --inversions,
+    which the words took the place of."""
+    if getattr(a, "inversions", None) is not None and not isinstance(a.voicing, str):
+        raise SystemExit("--inversions is a word of --voicing now. " + (f"--voicing is {', '.join(own)}" if own else VOICING_HELP))
+    if not isinstance(a.voicing, list):
+        return
+    if not a.voicing:
+        a.voicing = None
+        return
+    if own and (len(a.voicing) != 1 or a.voicing[0].lower() not in own):
+        raise SystemExit(f"--voicing is one of {', '.join(own)}")
+    said = dict(voicing="close", inversions="root")
+    for word in a.voicing:
+        if word.lower() not in (own or WORDS):
+            raise SystemExit(f"--voicing {word}: {VOICING_HELP}")
+        said.update((own or WORDS)[word.lower()])
+    for name, value in said.items():
+        setattr(a, name, value)
+
+
+def voicing_words(config):
+    """A session's voicing as it is typed: `close`, `spread inverted`."""
+    shape = config.get("voicing", "close")
+    return " ".join([{"any": "spread"}.get(shape, shape), *(["inverted"] if config.get("inversions") == "any" else [])])
+
+
 def configure(a, last_config, default=RANGE):
     """The chord settings of a session config from the parsed flags, or a SystemExit saying why not.
     `default`: the range of a drill's first session."""
@@ -189,14 +231,13 @@ def configure(a, last_config, default=RANGE):
 def settings(config):
     """The chord settings for the session's box, as (name, value) rows."""
     low, high = config["range"]
-    return [("range", f"roots {low} to {high} ({range_name(config)})"), ("voicing", config["voicing"]),
-            ("inversions", config["inversions"]), ("bass", config.get("bass", "no")), ("arpeggio", config["arpeggio"])]
+    return [("range", f"roots {low} to {high} ({range_name(config)})"), ("voicing", voicing_words(config)), ("bass", config.get("bass", "no")), ("arpeggio", config["arpeggio"])]
 
 
 def exercise(config):
     """What of the chord settings makes a session another exercise: whatever changes what is
     heard before the answer. Not whether the arpeggio comes after the answer or never."""
-    return [*({"open": ["open"], "any": ["any voicing"]}.get(config["voicing"], [])), *(["inversions"] if config["inversions"] == "any" else []),
+    return [*({"open": ["open"], "any": ["spread"]}.get(config["voicing"], [])), *(["inverted"] if config["inversions"] == "any" else []),
             *(["bass"] if bassed(config) else []),
             *({"before": ["arpeggio first"], "only": ["arpeggio only"]}.get(config["arpeggio"], [])),
             *([range_name(config)] if list(config["range"]) != list(RANGE) else [])]

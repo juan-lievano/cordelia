@@ -23,7 +23,7 @@ before would be (since 2026-12-07; before, after that rest, two beats of next to
 A session asks the list of qualities given on the command line (`triads`,
 `sevenths` and `all` stand for three of them); the list is the exercise, with
 how the chords are voiced, whether the arpeggio is heard before the answer and whether the root is heard first
-(harmony.py: `--voicing`, `--inversions`, `--arpeggio`, `--range`). Until
+(harmony.py: `--voicing`, `--bass`, `--arpeggio`, `--range`). Until
 2026-12-02 there were six levels instead, each a list, a voicing and a place
 for the arpeggio at once (OLD_LEVELS); `read` gives those sessions' settings.
 

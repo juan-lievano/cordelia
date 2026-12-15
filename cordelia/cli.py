@@ -24,8 +24,8 @@ KEY_HELP = ("the keys a session's tonic is drawn from, not the last session's wh
 
 
 # A drill's list as it is typed, for the message when a flag is not one.
-EXAMPLES = dict(degrees="1 b3 5 --bpm 70", focus="minor --minutes 3", melody="minor --length 3", chords="maj7 dom7 --bass yes",
-                numerals="I IV V vi --bass yes", progressions="I IV V vi --length 4", changes="I-V-I I-IV-I I-V-vi-IV --inversions any")
+EXAMPLES = dict(degrees="1 b3 5 --bpm 70", focus="minor --minutes 3", melody="minor --length 3", chords="maj7 dom7 --voicing open inverted",
+                numerals="I IV V vi --bass yes", progressions="I IV V vi --length 4", changes="I-V-I I-IV-I I-V-vi-IV --voicing smooth")
 
 
 def main(argv=None):
@@ -126,8 +126,8 @@ def main(argv=None):
                    help="the progressions to ask, each its numerals with a dash between (I-V-vi-IV; a numeral as for `numerals`), "
                         f"{changes.MOST} at most; all = {' '.join(changes.TEN)}. One shorter than the longest says one of its chords twice")
     w.add_argument("--hearings", type=int, help="times a progression is played before the answer")
-    w.add_argument("--think", type=int, metavar="BEATS", help="beats of clicks between the last hearing and the answer")
-    chord_flags(w)
+    chord_flags(w, "one of " + ", ".join(changes.VOICINGS) + ". root: every chord close, in root position; any: every chord drawn by itself, in any position and any "
+                   "spread a piano or guitar would give it; smooth: the first chord of a progression in any position, each one after it one of the two close chords nearest the chord before")
     w.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
     w.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
     w.add_argument("--minutes", type=float)
@@ -234,11 +234,17 @@ def degree_flags(p):
     p.add_argument("--answer", help="spoken: the degree said, then the note again; sung: its syllable sung on the note; visual: no voice, the note again as the degree shows")
 
 
-def chord_flags(p):
+def chord_flags(p, voicing=None):
     """How the chords of a drill sound (harmony.py), the same flags for every drill that asks chords.
-    One with nothing after it is read as an empty word, so the drill's own message names what it may be."""
-    p.add_argument("--voicing", nargs="?", const="", help="close: the notes within an octave; open: the lowest an octave under the rest; any: each chord spread one of the ways a piano or guitar would (README)")
-    p.add_argument("--inversions", nargs="?", const="", help="root: the root always the lowest note; any: each chord in any of its positions")
+    One with nothing after it is read as an empty word, so the drill's own message names what it may be.
+    `voicing`: the help for a drill whose --voicing has words of its own."""
+    p.add_argument("--voicing", nargs="*", metavar="WORD",
+                   help=voicing or "all of how a chord's notes are laid out, as words; what is not said is close, in root position. "
+                        "close: the notes within an octave; open: the lowest an octave under the rest; spread: each chord one of the ways a piano or guitar would lay it (README). "
+                        "inverted: each chord in any of its positions, the root no longer the lowest. any: spread inverted. root: close, in root position. "
+                        "--voicing open inverted")
+    p.add_argument("--inversions", nargs="?", const="", help=argparse.SUPPRESS)      # until 2026-12-14; now says where it went
+    p.set_defaults(smooth=None)
     p.add_argument("--bass", nargs="?", const="", help="yes: the chord's root once more under it, in the bass register (E1 to Eb2: for headphones), as a band's bass is; no")
     p.add_argument("--arpeggio", nargs="?", const="", help="the chord a note at a time from the lowest up. before: after the chord, before the answer; "
                                       "only: and no chord, until the answer is given; after: once the answer is given; none")
@@ -287,6 +293,8 @@ def cmd_session(mode, a, focused=False):
     settings worked out afresh before each (a new key, with an auto focus a new focus).
     A focus session remembers its --run too; `--run 0` is one session."""
     a.focused = focused
+    if hasattr(a, "voicing"):
+        harmony.read_voicing(a, getattr(mode, "VOICINGS", None) if isinstance(getattr(mode, "VOICINGS", None), dict) else None)
     con = store.connect()
     last = last_config(con, mode, focused)
     if focused and a.run is None:
