@@ -112,6 +112,43 @@ def analysis(text):
     return out
 
 
+def spans(text):
+    """A chorale's chords as its analyst wrote them, in spans: each (whether its key is a minor one, the numerals in
+    the order written), a span ending where the key changes, at a fermata (`||`) and where bars are not written out
+    (`m5-6 = m1-2`), so two chords next to each other in one were heard one after the other in one key and one
+    line of the hymn. A bar said a second way (`m11var1`) is not read. For the progressions drill (since 2026-12-22)."""
+    out, minor, span = [], None, []
+    for line in text.splitlines():
+        bar = BAR.match(line)
+        if not bar and re.match(r"m\d", line) and "var" not in line.split()[0]:
+            out, span = out + [(minor, span)], []
+        for word in bar[2].split() if bar else ():
+            if KEY_SAID.fullmatch(word) or "|" in word:
+                out, span = out + [(minor, span)], []
+                minor = word[0].islower() if KEY_SAID.fullmatch(word) else minor
+            elif not BEAT.fullmatch(word) and minor is not None:
+                span.append(word)
+    return [(low, words) for low, words in out + [(minor, span)] if words]
+
+
+@functools.lru_cache
+def analysed(flag="--from bach"):
+    """Every analysed chorale's spans of chords (`spans`), as (the chorale's number, its spans), or a SystemExit saying how to get the analyses."""
+    return [(folder.name, spans((folder / "analysis.txt").read_text(errors="replace")))
+            for folder in sorted(analyses(flag).iterdir()) if (folder / "analysis.txt").is_file()]
+
+
+def analyses(flag):
+    """The folder of the chorales' analyses, or a SystemExit saying how to get them, for the flag that needs them."""
+    folder = root() / ANALYSES
+    if not folder.is_dir():
+        at = root() / "when-in-rome"
+        raise SystemExit(f"{flag}: the chorales' chords and keys are read from their analyses, and there are none under {folder}. They are had by\n"
+                         f"  git clone --depth 1 --filter=blob:none --sparse {SOURCES['when-in-rome']} {at} && "
+                         f"git -C {at} sparse-checkout set '{ANALYSES.split('/', 1)[1]}'")
+    return folder
+
+
 def rows(text):
     """A chorale's lines of notes, each as (bar, quarter notes into it, the voices' tokens,
     whether it is on a strong beat): the bar the last numbered barline said (a repeat sign
@@ -248,12 +285,7 @@ def phrases(corpus):
 def heard(file):
     """The analysis of the chorale in the file (`chor012.krn`: chorale 12's), none where there
     is none of that number, or a SystemExit saying how to get them all."""
-    folder = root() / ANALYSES
-    if not folder.is_dir():
-        at = root() / "when-in-rome"
-        raise SystemExit(f"--tunes bach: the chorales' keys are read from their analyses, and there are none under {folder}. They are had by\n"
-                         f"  git clone --depth 1 --filter=blob:none --sparse {SOURCES['when-in-rome']} {at} && "
-                         f"git -C {at} sparse-checkout set '{ANALYSES.split('/', 1)[1]}'")
+    folder = analyses("--tunes bach")
     number = re.search(r"\d+", file.stem)
     written = folder / f"{int(number[0]):03}" / "analysis.txt" if number else None
     return analysis(written.read_text(errors="replace")) if written and written.is_file() else []

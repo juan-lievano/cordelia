@@ -90,6 +90,10 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `cordelia numerals minor V`            | i ii° bIII iv v bVI bVII, and V                 |
 |                | `cordelia numerals major7`             | Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7 (`minor7`)   |
 |                | `cordelia numerals major V7/V bVI`     | any numerals; `V7/V` is stored as `II7`         |
+|                | `cordelia numerals big18 --bass yes`   | the 18 classical chords, the bass note where the figure says; `big18 minor`: 17. `--voicing close`, not `root` |
+|                | &nbsp;a figure | the lowest note: `I6` third, `I64` fifth; `V65` `V43` `V42` third, fifth, seventh of V7 |
+|                | &nbsp;&nbsp;`--ask-inversion no`       | right as the chord, any figure or none: `I` for `I64` (last; no) |
+|                | &nbsp;&nbsp;`--ask-inversion yes`      | right only figure and all: `V65`, `I64`, `viio6` |
 |                | &nbsp;typing a numeral | `viio` = vii°, `iim7b5` = iiø7, `IM7` = Imaj7   |
 |                | &nbsp;&nbsp;`--drone no`               | no drone, cadence only (last; no)               |
 |                | &nbsp;&nbsp;`--cadence 4`              | cadence again every 4 questions (last; 4), 0: start only |
@@ -97,19 +101,22 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--voicing` `--bass` `--arpeggio` `--range` | as chords (arpeggio at first: none) |
 |                | &nbsp;&nbsp;`--answer spoken`          | the numeral said (last; visual)                 |
 |                | &nbsp;&nbsp;`--minutes 5` `--bpm 70`   | (last; 4, 60)                                   |
-|                | &nbsp;keys | the root's degree: `1`-`7` or `h , . n e i l`   |
-|                | &nbsp;two chords on a degree | key again for the next (`4` IV, `44` iv), or shifted |
+|                | &nbsp;the answer | typed out, capitals and all: `V7` `ii` `viio`; backspace |
+|                | &nbsp;° and b | may go where the list has one such chord: `vii6`, `VI` for bVI |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Progressions** | `cordelia progressions`              | last session's settings                         |
 |                | `cordelia progressions major`          | chords in a row from that list                  |
+|                | &nbsp;&nbsp;`--from bach`              | runs of chords a chorale has, all on the list; `none`: any chord after any other (last; none) |
+|                | &nbsp;&nbsp;`--ask-inversion yes`      | as numerals: right only figure and all |
+|                | &nbsp;&nbsp;`--voicing smooth`         | one word, as changes: `root`, `any`, `smooth` (chords and bass line led) |
 |                | &nbsp;&nbsp;`--length 4`               | chords each (last; 4)                           |
 |                | &nbsp;&nbsp;`--hearings 2`             | times heard before the answer (last; 2)         |
 |                | &nbsp;&nbsp;`--think 4`                | beats of clicks before the answer (last; 4)     |
 |                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
-|                | &nbsp;keys | a numeral a chord; second chord on a degree: shifted |
-|                | &nbsp;space | passes a chord (`-`, never right)               |
+|                | &nbsp;the answer | the numerals typed out, a space between         |
+|                | &nbsp;`-` | passes a chord (never right)                    |
 |                | &nbsp;past the last chord | starts over                                     |
-|                | &nbsp;backspace, ctrl+h | takes the last chord back                       |
+|                | &nbsp;backspace, ctrl+h | takes a letter back, into the chord before      |
 |                | &nbsp;ctrl+w, ctrl+u, option+backspace | clears                                          |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Changes**    | `cordelia changes`                     | last session's settings (at first the ten)      |

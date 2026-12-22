@@ -14,7 +14,8 @@ import re
 import shutil
 import sys
 
-from .modes import DRILLS
+from . import scorer
+from .modes import DRILLS, numerals
 from .modes.degrees import degrees_of, parse_degrees
 
 BARS = 60             # most bars of BAR columns and a gap, where the terminal is wide enough: the chart is that wide, and a record with more questions gets a bar a column
@@ -45,7 +46,9 @@ def load(con, mode=None, degrees=None, key=None, tag=None):
     a session marked as too unlike the rest to be counted with it; every analysis reads through here). `mode` is one mode, a tuple of
     modes, or None for every mode; `degrees` picks a list within those. Degrees and focus
     are separate drills: rows carry their mode and are grouped by exercise, and a caller
-    that wants both pooled names both, as the auto focus does."""
+    that wants both pooled names both, as the auto focus does. Of a written answer
+    (scorer: a chord's numeral, figure and all) `answer` is the chord it names, which `correct`
+    is about, and `whole` has all that was written and what it should have been."""
     modes = None if mode is None else ((mode,) if isinstance(mode, str) else tuple(mode))
     sql = """SELECT s.id, s.started_at_ms, s.mode, s.config, s.tags, s.stopped_at_ms,
                     i.truth, i.meta, i.ask_ms, a.answer, a.correct, a.latency_ms
@@ -64,10 +67,28 @@ def load(con, mode=None, degrees=None, key=None, tag=None):
             continue
         if tag and tag not in tg:
             continue
-        rows.append(dict(sid=sid, started=started, mode=smode, config=cfg, truth=truth, meta=json.loads(meta),
-                         ask=ask, answer=answer, correct=correct, latency=latency, stopped=stopped,
+        meta = json.loads(meta)
+        whole = None
+        if cfg.get("written"):
+            answer, wrote = scorer.split(answer)
+            whole = dict(truth=meta["numeral"] if "numeral" in meta else " ".join(meta["numerals"]), answer=wrote)
+        rows.append(dict(sid=sid, started=started, mode=smode, config=cfg, truth=truth, meta=meta,
+                         ask=ask, answer=answer, correct=correct, latency=latency, stopped=stopped, whole=whole,
                          exercise=exercise(smode, cfg)))
     return rows
+
+
+def inversions(rows):
+    """Every chord of a session answered in writing, as a question of its own, right or not by itself:
+    the numeral whole, figure and all, against what was written for it, whether or not the session asked the figure. A progression answered with fewer chords than it has is
+    all unanswered."""
+    out = []
+    for r in rows:
+        if r["whole"]:
+            truth, said = r["whole"]["truth"].split(), (r["whole"]["answer"] or "").split()
+            for t, a in zip(truth, said if len(said) == len(truth) else [None] * len(truth)):
+                out.append(dict(truth=t, answer=a, correct=int(t == a), latency=None))
+    return out
 
 
 def exercise(mode, cfg, brief=False):
@@ -109,6 +130,12 @@ def report(con, mode="all", degrees=None, key=None, tag=None, most=None):
     bars, slot = bar_count(n - first, most)
     right = 100 * sum(1 for r in ex_rows if r["correct"] == 1) / n
     title = f"{exercise(ex_rows[-1]['mode'], ex_rows[-1]['config'], brief=True)} · {n} q · {right:.0f}% right · moving average of {window}, q: {first + 1}-{n}"
+    wholes = [r for r in ex_rows if r["whole"]]
+    if wholes and numerals.inversion_asked(wholes[-1]["config"]):        # right only figure and all: beside it, how often the chord alone was
+        chord = numerals.chord_of
+        title += f" · {100 * sum(chord(r['whole']['answer'] or '') == chord(r['whole']['truth']) for r in wholes) / len(wholes):.0f}% the chord"
+    elif wholes and numerals.figured(wholes[-1]["config"]["numerals"]):        # right as the chord: beside it, how often the numeral was right whole
+        title += f" · {100 * sum(r['whole']['answer'] == r['whole']['truth'] for r in wholes) / len(wholes):.0f}% with the inversion"
     trend = slope(practised(ex_rows), [100 * (r["correct"] == 1) for r in ex_rows])
     if trend is not None:
         b, se = trend

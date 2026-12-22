@@ -15,16 +15,30 @@ borrowed into a major key. Upper case is major, lower minor; ° diminished, + au
 seventh (V7 dominant, ii7 minor, Imaj7 major, iiø7 half diminished, vii°7 diminished). A
 chord is its root and its quality and has one label: a secondary dominant can be asked for
 as it is thought of (`V7/V`), and is the chord it sounds as (`II7`).
+
+A figure after a numeral says which of the chord's notes is the lowest, as figured bass does
+(since 2026-12-22): I6 the third, I64 the fifth; V65, V43, V42 the third, the fifth and the
+seventh of V7. A numeral with none has its root there. A list with a figure in it (`big18`:
+Seth Monahan's eighteen chords of the classical style) is played with each chord's lowest
+note where its numeral says.
+
+An answer is written: the numeral typed out as it is read, capitals and all (since
+2026-12-22; before, the root's degree on the degrees' keys, the key again or shifted for a
+second chord on it, which a session's keymap still says). A chord is right as the chord it
+is, whatever figure is written or none (I for an I64), and how often the numeral was right
+whole is counted beside it; with `--ask-inversion yes` it is right only figure and all.
 """
 
 import math
 import random
+import re
 
 from ..score import Note, Score
+from ..scorer import PASS
 from ..voice import VoiceBank
 from . import harmony
 from .degrees import SEMITONES, SPOKEN
-from .tonal import FLAT_ROW, HOME_ROW, draw_key, key_pool, key_text, parse_key, tonic_midi
+from .tonal import draw_key, key_pool, key_text, parse_key, tonic_midi
 
 NAME = "numerals"
 
@@ -49,21 +63,42 @@ def name(degree, quality):
     return degree[:-1] + case(ROMAN[int(degree[-1]) - 1]) + after
 
 
+# A figure, by how many notes the chord has: which of them is the lowest, the root first. A triad's is after its
+# numeral (I6, ii°6), a seventh chord's where its 7 is (V65, iiø42, Imaj43). Since 2026-12-22.
+FIGURES = {3: ("", "6", "64"), 4: ("7", "65", "43", "42")}
+
+
+def spell(degree, quality, turned=0):
+    """The numeral of that chord with that note of it the lowest: `V`, `V65`, `ii°6`."""
+    plain, figures = name(degree, quality), FIGURES[len(harmony.QUALITIES[quality][0])]
+    return (plain[:-1] if len(figures) == 4 else plain) + figures[turned]
+
+
 # Every chord there is a numeral for: numeral -> (the degree its root is, its quality), in
-# order up the octave and, on a root, plainest first.
-CHORDS = {name(d, q): (d, q) for d in SEMITONES for q in SPELT}
+# order up the octave and, on a root, plainest first and each from its root position on; and
+# which note of it is the lowest (0 the root).
+CHORDS = {spell(d, q, t): (d, q) for d in SEMITONES for q in SPELT for t in range(len(harmony.QUALITIES[q][0]))}
+TURNED = {spell(d, q, t): t for d in SEMITONES for q in SPELT for t in range(len(harmony.QUALITIES[q][0]))}
 LABELS = tuple(CHORDS)             # the order the stats list the chords in
 # How else a numeral may be typed on the command line: the signs a keyboard lacks.
 TYPED = (("m7b5", "ø7"), ("M7", "maj7"), ("o", "°"), ("#IV", "bV"), ("#iv", "bv"))
+SLASHED = re.compile(r"(\d)/(\d)")   # a figure with a slash in it, as an analysis writes one: V6/5 is V65
 
 SHORTHANDS = {
     "major": ("I", "ii", "iii", "IV", "V", "vi", "vii°"),
     "minor": ("i", "ii°", "bIII", "iv", "v", "bVI", "bVII"),       # the natural minor's own, as the degrees' `minor`: its V is asked for by name (minor V)
     "major7": ("Imaj7", "ii7", "iii7", "IVmaj7", "V7", "vi7", "viiø7"),
     "minor7": ("i7", "iiø7", "bIIImaj7", "iv7", "v7", "bVImaj7", "bVII7"),
+    # Seth Monahan's Big 18 ("Building Your Vocabulary", lesson 16 of his classical harmony videos): the diatonic chords
+    # the classical style is mostly made of, by his count; of the chords of the Bach chorales' analyses, 90 % in a major
+    # key and 78 % in a minor one (counted 2026-12-22). The minor key's are 17 (no ii° on its root), its 7 always raised.
+    "big18": ("I", "I6", "I64", "ii", "ii6", "ii7", "ii65", "ii42", "IV", "IV6", "V", "V6", "V7", "V65", "V43", "V42", "vi", "vii°6"),
+    "big18-minor": ("i", "i6", "i64", "ii°6", "iiø7", "iiø65", "iiø42", "iv", "iv6", "V", "V6", "V7", "V65", "V43", "V42", "bVI", "vii°6"),
 }
+JOINED = {("big18", "minor"): "big18-minor", ("big18", "major"): "big18"}      # two words typed for one list
 CADENCES = {False: ("I", "IV", "V", "I"), True: ("i", "iv", "V", "i")}      # by whether the list is a minor one
 
+INVERSIONS = ("no", "yes")         # --ask-inversion: whether a chord is right only figure and all (V65), or as the chord it is (V7, or V65, or V43)
 ANSWERS = ("spoken", "visual")     # the numeral said, then the chord again; or the chord again and no voice (the answer is on the screen)
 DRONES = ("yes", "no")
 # Every chord of the list is as likely as another, the tonic's too (for the drill's first hours, 2026-12-02, the
@@ -92,7 +127,7 @@ RANGE = harmony.RANGES["wide"]     # where the drill starts: a chord of a key is
 # that day; the sessions before have none and are 0). With `--drone no` it is what keeps the key in the ear: the drone
 # is a note of its own under every chord, so iii over it is the tonic's major seventh in all but name. So a drill
 # starts with no drone and the cadence every 4 (at first, for a few hours, the drone and no cadence again).
-DEFAULTS = dict(minutes=4.0, key_pool=["all"], bpm=60.0, numerals=SHORTHANDS["major"], drone="no", cadence=4, voice="default", answer="visual",
+DEFAULTS = dict(minutes=4.0, key_pool=["all"], bpm=60.0, numerals=SHORTHANDS["major"], ask_inversion="no", drone="no", cadence=4, voice="default", answer="visual",
                 **dict(harmony.DEFAULTS, arpeggio="none"))
 
 
@@ -101,25 +136,90 @@ def parse_numeral(word):
     the ii: the chord a fifth over that root, which is the label it gets (VI7)."""
     for typed, spelt in TYPED:
         word = word.replace(typed, spelt)
-    chord, _, of = word.partition("/")
+    chord, _, of = SLASHED.sub(r"\1\2", word).partition("/")
     if chord not in CHORDS or (of and of not in CHORDS):
         return None
     if not of:
         return chord
     degree, quality = CHORDS[chord]
-    semitones = (SEMITONES[degree] + SEMITONES[CHORDS[of][0]]) % 12
-    return name(next(d for d, s in SEMITONES.items() if s == semitones), quality)
+    return spell(degree_at(SEMITONES[degree] + SEMITONES[CHORDS[of][0]]), quality, TURNED[chord])
+
+
+WRITTEN = re.compile(r"([b#]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)")
+
+
+def written(word, low=False):
+    """A numeral as an analysis writes it (RomanText: `viio6`, `V6/5`, `ii/o7`, `V2`, `Cad64`, `V7/vi`) -> its label,
+    or None for what has none (an augmented sixth, a Neapolitan). In a minor key (`low`) an analysis spells against
+    the minor scale, where a label is always against the major one: its III is bIII, and its VI and VII in upper
+    case are bVI and bVII (in lower case the raised ones: vii°). A major chord with a seventh on any degree but the
+    fifth is left out, the analysts writing it both for the seventh the key has there and for a dominant one."""
+    word = re.sub(r"\[.*?\]", "", word.replace("Cad64", "i64" if low else "I64").replace("/o", "ø"))
+    word = re.sub(r"(?<!\d)2(?=$|/)", "42", SLASHED.sub(r"\1\2", word))
+    parts = []
+    for part in word.split("/"):
+        m = WRITTEN.fullmatch(part)
+        if not m:
+            return None
+        flat = low and not m[1] and (m[2].upper() == "III" or m[2] in ("VI", "VII"))
+        parts.append(("b" if flat else m[1]) + m[2] + m[3])
+    label = parse_numeral("/".join(parts))
+    if label and len(parts) == 1 and CHORDS[label] != ("5", "dom7") and CHORDS[label][1] == "dom7":
+        return None
+    return label
+
+
+def degree_at(semitones):
+    """The degree that many semitones over the tonic, in any octave."""
+    return next(d for d, s in SEMITONES.items() if s == semitones % 12)
+
+
+def plain(numeral):
+    """A numeral without its figure, the chord on its root: V65 is V7, I64 is I. What a chord is answered as."""
+    return name(*CHORDS[numeral])
+
+
+def bass(numeral):
+    """The degree a chord's lowest note is: V65's is 7, I64's 5, IV's 4."""
+    degree, quality = CHORDS[numeral]
+    return degree_at(SEMITONES[degree] + harmony.QUALITIES[quality][0][TURNED[numeral]])
+
+
+def asked(numerals):
+    """The chords a list is answered as, each once and in LABELS order: its numerals without their figures."""
+    plains = {plain(n) for n in numerals}
+    return tuple(l for l in LABELS if l in plains)
+
+
+def figured(numerals):
+    """Whether a list says where a chord's lowest note is: some numeral of it has a figure."""
+    return any(TURNED[n] for n in numerals)
+
+
+def positions(config, numeral, inversions=None):
+    """The positions the chord's notes over the bass may be in. In a list with figures the lowest note is the
+    numeral's to say: with no bass note under the chords, the chord itself is turned as it says; with one, the bass
+    note is that note (`Builder.midis`) and the chord over it is as --voicing has it, as it is in a list with none."""
+    if figured(config["numerals"]) and not harmony.bassed(config):
+        return [TURNED[numeral]]
+    return harmony.positions(CHORDS[numeral][1], inversions or config["inversions"])
 
 
 def parse_numerals(words):
     """Numerals and shorthands from the command line -> the list of chords, in LABELS order
     and without repeats, or a SystemExit saying why not."""
+    words = list(words)
+    for (first, second), one in JOINED.items():
+        for i in range(len(words) - 1, 0, -1):
+            if (words[i - 1].lower(), words[i].lower()) == (first, second):
+                words[i - 1:i + 1] = [one]
     words = [w for word in words for w in SHORTHANDS.get(word.lower(), (word,))]
     labels = [parse_numeral(w) for w in words]
     bad = [w for w, l in zip(words, labels) if l is None]
     if bad:
         raise SystemExit(f"no such chord: {' '.join(bad)}. A numeral is I to VII (lower case: minor), b before it, and after it "
-                         f"° (or o), +, 7, maj7, ø7 (or m7b5), °7; V7/ii for the V7 of ii; or {', '.join(SHORTHANDS)}.")
+                         f"° (or o), +, 7, maj7, ø7 (or m7b5), °7, then a figure for the note in the bass (I6, I64; V65, V43, V42 of V7); "
+                         f"V7/ii for the V7 of ii; or {', '.join(SHORTHANDS)}.")
     return tuple(l for l in LABELS if l in labels)
 
 
@@ -139,45 +239,58 @@ def minor(numerals):
     return bool(on_tonic & {"min", "min7"}) and not on_tonic & {"maj", "maj7"}
 
 
-def on_key(numerals):
-    """digit (1-7) -> the list's chords whose root is that degree, in the order a key pressed
-    again goes through them: the key's own chord first (the major key's, or the minor's when the
-    list is a minor one: iii before III, and bIII before III in minor), then the natural root
-    before the flat one and, on a root, plainest first."""
-    own = {n for word in (("minor", "minor7") if minor(numerals) else ("major", "major7")) for n in SHORTHANDS[word]}
+def inversion_asked(config):
+    """Whether a chord is right only figure and all (--ask-inversion yes), or as the chord it is whatever figure is written."""
+    return config.get("ask_inversion", "no") == "yes"
+
+
+SKELETON = re.compile(r"[°øo/+b]")
+
+
+def reader(config):
+    """What a written answer's word is, for the scorer: word -> (what the question is right or wrong by, the
+    numeral whole). The first is the chord the word names, without its figure, or with --ask-inversion yes the
+    numeral whole. A word is the numeral as typed (`parse_numeral`: o for °, V6/5), capitals and all: v is not V.
+    Its signs and its flat may be left out where one chord of the list alone is spelt so but for them (`vii6`,
+    `ii7`, `VI` in a list with vii°6, iiø7 and bVI and no vii, ii7 or VI). A word that is no numeral is itself,
+    which is never right, and a chord passed (PASS) is passed."""
     by = {}
-    for n in sorted(numerals, key=lambda n: (n not in own, CHORDS[n][0].startswith("b"), LABELS.index(n))):
-        by.setdefault(int(CHORDS[n][0][-1]), []).append(n)
-    return dict(sorted(by.items()))
+    for label in [*config["numerals"], *map(plain, config["numerals"])]:
+        by.setdefault(SKELETON.sub("", label), set()).add(label)
+
+    def read(word):
+        if word == PASS:
+            return PASS, PASS
+        same = by.get(SKELETON.sub("", word), ())
+        label = next(iter(same)) if len(same) == 1 else parse_numeral(word)
+        return (label if inversion_asked(config) else plain(label), label) if label else (word, word)
+    return read
 
 
-def keymap(numerals, again=True):
-    """A chord is answered by its root's degree, on the keys the degrees are answered on (the
-    digit, or the home-row key under it). Where the list has more than one chord on a degree,
-    the key once more is the next of them (`4` is IV, `44` iv, `444` IV7), and the home-row
-    key shifted is the second. Without `again` (a progression, where a key twice is two
-    chords), the shifted key alone."""
-    km = {}
-    for d, labels in on_key(numerals).items():
-        for k in (str(d), HOME_ROW[d - 1]):
-            for i, label in enumerate(labels if again else labels[:1], 1):
-                km[k * i] = label
-        if len(labels) > 1:
-            km[FLAT_ROW[d - 1]] = labels[1]
-    return km
+def chord_of(written):
+    """Numerals as they are stored, a space between -> each as the chord it is, without its figure; a word that is no numeral as it is."""
+    return " ".join(plain(w) if w in CHORDS else w for w in written.split())
 
 
 def hint(config, width):
-    """The keys, and the degrees that have more than one chord of the list, in the order the key goes through them."""
-    many = [f"{d}: {' '.join(labels)}" for d, labels in on_key(config["numerals"]).items() if len(labels) > 1]
-    return f"1-7 {HOME_ROW}" + (f" · the key again for the next (or shifted for the second) · {'   '.join(many)}" if many else "")
+    """How an answer is written."""
+    return ("write the numeral, capitals and all: V7, ii, vii° (o for °, ø or /o; the sign or the flat may go where the list has one such chord: vii)"
+            + (" · its figure too: V65, I64" if inversion_asked(config) else " · a figure is welcome and not needed: I is right for I64")
+            + " · backspace takes a letter back")
+
+
+def widest(config):
+    """The widest numeral a question's panel may show: a chord of the list with its figure."""
+    return max(map(len, config["numerals"]))
 
 
 def status(current, n, typed, config, item=None):
     """The question, the chord typed, and two lines under it the right answer once it has been
-    given, under the typed one."""
+    given, under the typed one: the chord with its figure, as it was played, whether or not the
+    figure was asked."""
     head = f"{current} / {n}   "
-    return f"{head}[{typed[-1] if typed else ' '}]\n\n" + (" " * (len(head) + 1) + item["truth"] if item else "")
+    numeral = item and (item["meta"].get("numeral") or max([item["truth"], *config["numerals"]], key=len))
+    return f"{head}[{typed[-1] if typed else ' '}]\n\n" + (" " * (len(head) + 1) + numeral if item else "")
 
 
 def clip(numeral):
@@ -186,6 +299,7 @@ def clip(numeral):
 
 
 def spoken(numerals):
+    """The words for each chord of a list: a chord is said without its figure."""
     return {clip(n): SPOKEN[CHORDS[n][0]] + SPELT[CHORDS[n][1]][2] for n in numerals}
 
 
@@ -198,13 +312,17 @@ def exercise(config, brief=False):
 
 def context(config):
     """What of the way the key is kept in the ear makes a session another exercise: no drone, the cadence again every so often."""
-    return [*(["no drone"] if config["drone"] == "no" else []), *([f"cadence every {config['cadence']}"] if config.get("cadence") else [])]
+    return [*(["the inversion asked"] if inversion_asked(config) else []),
+            *(["no drone"] if config["drone"] == "no" else []), *([f"cadence every {config['cadence']}"] if config.get("cadence") else [])]
+
+
+
 
 
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config) + (" minor" if minor(config["numerals"]) else " major")), ("chords", " ".join(config["numerals"])),
-            *harmony.settings(config), ("drone", config["drone"]), cadence_row(config), ("bpm", f"{config['bpm']:g}"),
+            ("inversion asked", config.get("ask_inversion", "no")), *harmony.settings(config), ("drone", config["drone"]), cadence_row(config), ("bpm", f"{config['bpm']:g}"),
             ("answer", config["answer"]), ("voice", "none" if config["answer"] == "visual" else config.get("voice", "default"))]
 
 
@@ -216,7 +334,7 @@ def cadence_row(config):
 def bank(config, data_dir):
     b = VoiceBank(config.get("voice", "default"), data_dir)
     if config["answer"] != "visual":
-        b.ensure(spoken(config["numerals"]))
+        b.ensure(spoken(asked(config["numerals"])))
     return b
 
 
@@ -224,6 +342,7 @@ def configure(a, last_config, rng):
     """A session config from the parsed flags, or a SystemExit saying why not."""
     pool = key_pool(a.key_pool)
     numerals = parse_numerals(a.numerals)
+    check_voicing(a, numerals)
     if a.minutes <= 0:
         raise SystemExit("--minutes must be positive")
     if a.answer not in ANSWERS:
@@ -233,9 +352,28 @@ def configure(a, last_config, rng):
     if a.cadence < 0:
         raise SystemExit("--cadence is a number of questions, or 0 for the start alone")
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, numerals=list(numerals),
-                  **harmony.configure(a, last_config, RANGE), drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=1)
+                  **asking(a), **harmony.configure(a, last_config, RANGE), drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=1)
     check_range(config)
     return config
+
+
+def check_voicing(a, numerals):
+    """A SystemExit for --voicing root with a list whose figures say where each chord's lowest note is: they are
+    not all in root position, and the word for the notes over the bass kept within an octave is close."""
+    if "root" in getattr(a, "voicing_said", ()) and figured(numerals):
+        turned = next(n for n in numerals if TURNED[n])
+        raise SystemExit(f"--voicing root: every chord in root position, but this list's figures say each chord's inversion ({turned}). "
+                         "--voicing close: the notes over the bass note within an octave, the bass note where the figure says")
+
+
+def asking(a):
+    """Whether the session asks a chord's inversion, as its settings, or a SystemExit saying why not: `ask_inversion`,
+    and `written`, which has the answers read as words (scorer), as every session's are since 2026-12-22."""
+    if a.ask_inversion not in INVERSIONS:
+        raise SystemExit("--ask-inversion is yes (a chord is right only figure and all: V65) or no (as the chord it is: V7, with any figure or none)")
+    if a.ask_inversion == "yes" and a.answer != "visual":
+        raise SystemExit("--ask-inversion yes: the figure is shown, not said: --answer visual")
+    return dict(ask_inversion=a.ask_inversion, written=True)
 
 
 def roots(config, numeral):
@@ -265,8 +403,10 @@ class Builder:
     def voice_beats(self, numeral):
         return 0 if self.visual else max(1, math.ceil((self.bank.seconds(clip(numeral)) - SPOKEN_OVER) / self.beat))
 
-    def midis(self, numeral, root, inversion=0, shape="close"):
-        return harmony.voicing(root, CHORDS[numeral][1], shape, inversion, harmony.bassed(self.config))
+    def midis(self, numeral, root, inversion=0, shape="close", near=None):
+        """The chord's notes, lowest first; its bass note, when the session has one, the note the numeral's figure
+        says (the root with none), near the bass note `near` when that is said."""
+        return harmony.voicing(root, CHORDS[numeral][1], shape, inversion, harmony.bassed(self.config), TURNED[numeral], near)
 
     def most_notes(self):
         return harmony.most_notes(self.config, [CHORDS[n][1] for n in self.config["numerals"]])
@@ -321,7 +461,7 @@ def draw(rng, config, count):
     for _ in range(count):
         while True:
             n = rng.choice(numerals)
-            q = (n, rng.choice(roots(config, n)), rng.choice(harmony.positions(CHORDS[n][1], config["inversions"])))
+            q = (n, rng.choice(roots(config, n)), rng.choice(positions(config, n)))
             if not out or q != out[-1] or len(numerals) == 1:
                 break
         out.append(q)
@@ -342,8 +482,13 @@ def build_session(config, bank, rng=None):
         midis = b.midis(numeral, root, inversion, shape)
         window_end, nxt = b.phrase(t, numeral, midis)
         degree, quality = CHORDS[numeral]
-        items.append(dict(idx=idx, truth=numeral, ask_s=t, window_end_s=window_end,
-                          meta=dict(numeral=numeral, degree=degree, quality=quality, root_midi=root, inversion=inversion, shape=harmony.shape_name(shape), midis=midis)))
+        items.append(dict(idx=idx, truth=numeral if inversion_asked(config) else plain(numeral), ask_s=t, window_end_s=window_end,
+                          meta=dict(numeral=numeral, degree=degree, quality=quality, bass=bass(numeral), root_midi=root, inversion=inversion, shape=harmony.shape_name(shape), midis=midis)))
         t = nxt
     b.score.seconds = t + OUTRO_SECONDS
-    return b.score, items, keymap(config["numerals"])
+    return b.score, items, keymap(config)
+
+
+def keymap(config):
+    """What a session answered in writing has for a keymap: no keys, each numeral that may be the answer as itself."""
+    return {n: n for n in (config["numerals"] if inversion_asked(config) else asked(config["numerals"]))}

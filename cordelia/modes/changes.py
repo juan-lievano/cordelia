@@ -27,7 +27,7 @@ import random
 
 from . import harmony, numerals, progressions
 from .chords import UNDER
-from .numerals import ANSWERS, CHORDS, DRONES, LABELS as NUMERALS, clip, minor, parse_numeral, roots
+from .numerals import ANSWERS, DRONES, LABELS as NUMERALS, clip, minor, parse_numeral, roots
 from ..score import Clip, Note
 from .tonal import draw_key, key_pool, key_text
 
@@ -61,12 +61,8 @@ OUTRO_SECONDS = progressions.OUTRO_SECONDS
 BAR = 4                            # beats; a chord is two of them
 LEAD_REST_BEATS = 2                # of the bar that leads in, before the tonic: the rest after the answer before
 SOFT_CLICK_LEVELS = (0.3, 0.15)    # the click on a bar's first beat and on its others; the beats to answer in have progressions' louder one. By the numbers, not yet by ear
-# --voicing here is one word, each the settings it is (harmony's and `smooth`); for the drill's first day, 2026-12-14, harmony's
-# words and `smooth` beside them, so a session of that day may have a voicing that is none of the three.
-VOICINGS = {"root": dict(voicing="close", inversions="root", smooth="no"), "any": dict(voicing="any", inversions="any", smooth="no"),
-            "smooth": dict(voicing="close", inversions="root", smooth="yes")}
-NEAREST = 2                        # with `smooth` a chord is one of this many nearest the chord before, each as likely (for its first hours, 2026-12-14,
-                                   # the nearest alone, or one within half a semitone a note of it: a progression came out much the same each time)
+VOICINGS = progressions.VOICINGS   # --voicing here is one word of three, each the settings it is: this drill's first, `progressions`' too since 2026-12-22
+smooth, voicing_word, led = progressions.smooth, progressions.voicing_word, progressions.led
 
 THINK_BEATS = BAR                  # of louder clicks between the last hearing and the answer: a session's `think`. No flag for it since the end
                                    # of 2026-12-14 (--think before, 2 at first): the hearings one after the other are the time to think
@@ -149,17 +145,6 @@ def exercise(config, brief=False):
     return (short(config["progressions"]), ", ".join([*laid, *[p for p in harmony.exercise(config) if p not in ("open", "spread", "inverted")], f"heard {config['hearings']}x", *numerals.context(config)]))
 
 
-def voicing_word(config):
-    """The session's voicing as its word of VOICINGS; as harmony's words (and smooth) for a session whose voicing is none of them."""
-    mine = {name: config.get(name, "no") for name in VOICINGS["root"]}
-    return next((word for word, settings in VOICINGS.items() if settings == mine), " ".join([harmony.voicing_words(config), *(["smooth"] if smooth(config) else [])]))
-
-
-def smooth(config):
-    """Whether the session's chords lead into one another."""
-    return config.get("smooth", "no") == "yes"
-
-
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config) + (" minor" if minor(config["numerals"]) else " major")), ("progressions", " ".join(config["progressions"])),
@@ -191,6 +176,7 @@ def configure(a, last_config, rng):
     if a.cadence < 0:
         raise SystemExit("--cadence is a number of questions, or 0 for the start alone")
     heard = {c for p in listed for c in chords_of(p)}
+    numerals.check_voicing(a, sorted(heard))
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, progressions=list(listed),
                   numerals=[n for n in NUMERALS if n in heard],        # every chord a progression of the list has: what the cadence, the voice and the range are worked out from
                   length=max(len(chords_of(p)) for p in listed),       # chords heard in each, the shorter ones with a chord twice
@@ -218,35 +204,11 @@ def draw(rng, config, count):
     out = []
     while len(out) < count:
         p = rng.choice(config["progressions"])
-        q = (p, [(n, rng.choice(roots(config, n)), rng.choice(harmony.positions(CHORDS[n][1], "any" if smooth(config) else config["inversions"])))
+        q = (p, [(n, rng.choice(roots(config, n)), rng.choice(numerals.positions(config, n, "any" if smooth(config) else None)))
                  for n in padded(rng, chords_of(p), config["length"])])
         if not out or q != out[-1]:
             out.append(q)
     return out
-
-
-def led(rng, config, heard):
-    """The chords of a progression as (numeral, root, inversion, shape), the first as drawn (with `smooth` in any position) and its shape drawn too;
-    with `smooth` each one after it one of the NEAREST nearest to the chord before it, of every root and shape it may have
-    and every position: a hand that moves little turns its chords over."""
-    out, last = [], None
-    for n, root, inversion in heard:
-        quality = CHORDS[n][1]
-        if last is None or not smooth(config):
-            form = (root, inversion, harmony.shape(config, rng, root, quality, inversion))
-        else:
-            forms = {tuple(harmony.voicing(r, quality, s, i)): (r, i, s) for r in roots(config, n) for i in harmony.positions(quality, "any")
-                     for s in harmony.shapes(config, r, quality, i)}
-            near = sorted(rng.sample(sorted(forms), len(forms)), key=lambda notes: apart(notes, last))[:NEAREST]      # dealt first, so chords as near as each other are in any order
-            form = forms[rng.choice(near)]
-        last = harmony.voicing(form[0], quality, form[2], form[1])
-        out.append((n, *form))
-    return out
-
-
-def apart(a, b):
-    """How far two chords are from each other: from each note of one to the nearest of the other, a note's share, both ways added."""
-    return sum(min(abs(x - y) for y in b) for x in a) / len(a) + sum(min(abs(x - y) for x in a) for y in b) / len(b)
 
 
 class Builder(progressions.Builder):
@@ -319,7 +281,7 @@ def build_session(config, bank, rng=None):
     for idx, (progression, heard) in enumerate(draw(rng, config, count)):
         t = b.lead(t, idx, count)
         forms = led(rng, config, heard)
-        chords = [(n, b.midis(n, root, inversion, s)) for n, root, inversion, s in forms]
+        chords = progressions.voiced(b, config, forms)
         window_end, nxt = b.phrase(t, chords)
         items.append(dict(idx=idx, truth=progression, ask_s=t, window_end_s=window_end,
                           meta=dict(progression=progression, numerals=[n for n, _ in chords], roots=[root for _, root, _, _ in forms],

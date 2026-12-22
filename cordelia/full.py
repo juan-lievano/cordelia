@@ -25,7 +25,7 @@ from datetime import date, datetime
 from .modes import DRILLS
 from .modes import degrees as degrees_mode
 from .scorer import PASS
-from .stats import BAR, FIFTHS, PAD, RAMP, confusion_matrix, load, tally
+from .stats import BAR, FIFTHS, PAD, RAMP, confusion_matrix, inversions, load, tally
 
 TOP = 8               # rows of a ranking
 RECENT = 100          # questions in a drill's "last" column
@@ -564,6 +564,15 @@ def progression_chords_box(rows):
             "a chord is right by itself here, whatever the rest of its progression · taken for = the wrong answer given most")
 
 
+def inversions_box(rows):
+    """Every chord asked with its inversion: each numeral, figure and all, and what it was taken for."""
+    each = inversions(rows)
+    if len(each) < MIN_ROW:
+        return None
+    return ("numerals, progressions · chords with their inversions", confusions(each, "numerals", "chord", timed=False),
+            "the written answers: a numeral is right here only figure and all, whether or not the session asked the figure · taken for = the wrong answer given most")
+
+
 def changes_box(rows):
     """Whole progressions asked by name: each one and what it was taken for."""
     if len(rows) < MIN_ROW:
@@ -646,7 +655,7 @@ def report(con, key=None, tag=None):
     changes = [r for r in rows if r["mode"] == "changes"]
     parts += [melody_box(melodies), pairs_box(melodies), chords_box(chords), matrix_box(chords, f"chords · every question, {len(chords)}"),
               numerals_box(numerals), matrix_box(numerals, f"numerals · every question, {len(numerals)}"),
-              progressions_box(progressions), progression_chords_box(progressions),
+              progressions_box(progressions), progression_chords_box(progressions), inversions_box(numerals + progressions),
               changes_box(changes), matrix_box(changes, f"changes · every question, {len(changes)}")]
     clouds = [c for c in (fragments_box(melodies, n) for n in RUNS) if c]
     print("\n" + soft(grid([p for p in parts if p], clouds)) + "\n")

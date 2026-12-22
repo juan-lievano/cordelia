@@ -58,6 +58,7 @@ INVERSIONS = ("root", "any")       # any: each chord in one of its positions, dr
 # setting had none. For its first minutes C2 to B2, in the chord's own struck voice.
 BASSES = ("no", "yes")
 BASS_LOW = 28                      # E1
+BASS_MIDDLE = 40                   # E2: a bass line (`voicing`'s `near`) is in the two octaves from BASS_LOW, and starts near their middle
 BASS_LEVEL = 0.6                   # the bass note, against a note of the chord's CHORD_LEVEL: by the numbers, not yet by ear
 # The arpeggio: the chord a note at a time from the bass up, each held. before: the chord,
 # then its arpeggio, then the answer; only: the arpeggio and no chord, the chord once the
@@ -103,16 +104,22 @@ def spread(notes, shape):
     return sorted(notes[i] + 12 * octave for i, octave in shape)
 
 
-def voicing(root, quality, shape="close", inversion=0, bass=False):
+def voicing(root, quality, shape="close", inversion=0, bass=False, under=0, near=None):
     """MIDI notes, lowest first. Inverted, the chord stays around its root: the third in the
     bass is over the root, the fifth or the seventh in the bass under it. Then laid out as
-    `shape` says. With `bass`, the root once more under it all, in the bass register."""
+    `shape` says. With `bass`, one note more under it all, in the bass register: the chord's
+    root, or the note of it `under` says (1 its third, as a numeral's figure does: I6), in
+    the octave from BASS_LOW up, or of that and the next the one nearer `near` (the bass note
+    before it, so a bass line moves as one)."""
     notes = [root + i for i in QUALITIES[quality][0]]
+    said = notes[under]
     notes = notes[inversion:] + [n + 12 for n in notes[:inversion]]
     if notes[0] - root >= 6:
         notes = [n - 12 for n in notes]
     notes = spread(notes, shape)
-    low = BASS_LOW + (root - BASS_LOW) % 12
+    low = BASS_LOW + (said - BASS_LOW) % 12
+    if near is not None and abs(low + 12 - near) < abs(low - near):
+        low += 12
     while low >= notes[0]:       # an open chord turned over and low in the range: the bass still under it
         low -= 12
     return [*([low] if bass else []), *notes]

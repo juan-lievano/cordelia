@@ -14,7 +14,7 @@ import time
 
 from . import full, history, journal, review, scorer, staff, stats, store
 from .collector import collect
-from .modes import DRILLS, MODES, changes, chords, degrees, harmony, melody, numerals, tonal
+from .modes import DRILLS, MODES, changes, chords, degrees, harmony, melody, numerals, progressions, tonal
 from .synth import render
 from .voice import SINGERS
 
@@ -25,7 +25,7 @@ KEY_HELP = ("the keys a session's tonic is drawn from, not the last session's wh
 
 # A drill's list as it is typed, for the message when a flag is not one.
 EXAMPLES = dict(degrees="1 b3 5 --bpm 70", focus="minor --minutes 3", melody="minor --length 3", chords="maj7 dom7 --voicing open inverted",
-                numerals="I IV V vi --bass yes", progressions="I IV V vi --length 4", changes="I-V-I I-IV-I I-V-vi-IV --voicing smooth")
+                numerals="big18 --bass yes", progressions="big18 --from bach --voicing smooth", changes="I-V-I I-IV-I I-V-vi-IV --voicing smooth")
 
 
 def main(argv=None):
@@ -94,8 +94,10 @@ def main(argv=None):
 
     n = sub.add_parser("numerals", help="chords in a key over a drone, one at a time: which chord of the key, as a Roman numeral")
     n.add_argument("numerals", nargs="*", metavar="NUMERAL",
-                   help="the chords to ask: I to VII (lower case: minor), b before it, and after it ° (or o), +, 7, maj7, ø7 (or m7b5), °7; "
+                   help="the chords to ask: I to VII (lower case: minor), b before it, and after it ° (or o), +, 7, maj7, ø7 (or m7b5), °7, "
+                        "then a figure for the note in the bass (I6, I64; V65, V43, V42); "
                         "V7/ii for the V7 of ii; " + ", ".join(f"{w} = {' '.join(l)}" for w, l in numerals.SHORTHANDS.items()))
+    ask_flag(n)
     chord_flags(n)
     n.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
     n.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
@@ -111,7 +113,12 @@ def main(argv=None):
     g.add_argument("--length", type=int, help="chords in a progression")
     g.add_argument("--hearings", type=int, help="times a progression is played before the answer")
     g.add_argument("--think", type=int, metavar="BEATS", help="beats of clicks between the last hearing and the answer")
-    chord_flags(g)
+    g.add_argument("--from", dest="source", metavar="CORPUS",
+                   help="deal progressions a composer wrote instead of drawing them: every run of --length chords of a Bach chorale's analysis (bach) "
+                        "that stays in one key, ends no later than its fermata and has only chords of the list, as often as the chorales have it; none: the draw again")
+    ask_flag(g)
+    chord_flags(g, "one of " + ", ".join(progressions.VOICINGS) + ". root: every chord close, in root position (close: the same, for a list whose figures say the inversions); any: every chord drawn by itself, in any position and any "
+                   "spread; smooth: the chords lead into one another, each one of the two close chords nearest the chord before, and a bass note moves the nearest way")
     g.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
     g.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
     g.add_argument("--minutes", type=float)
@@ -234,6 +241,13 @@ def degree_flags(p):
     p.add_argument("--answer", help="spoken: the degree said, then the note again; sung: its syllable sung on the note; visual: no voice, the note again as the degree shows")
 
 
+def ask_flag(p):
+    p.add_argument("--ask-inversion", nargs="?", const="",
+                   help="an answer is the numeral written out, capitals and all (V7, ii, viio; a space between a progression's chords). "
+                        "no: a chord is right as the chord it is, with any figure or none (I for I64, V7 for V65), and how often the figure was right too is counted beside it; "
+                        "yes: right only figure and all (V65)")
+
+
 def chord_flags(p, voicing=None):
     """How the chords of a drill sound (harmony.py), the same flags for every drill that asks chords.
     One with nothing after it is read as an empty word, so the drill's own message names what it may be.
@@ -245,7 +259,7 @@ def chord_flags(p, voicing=None):
                         "--voicing open inverted")
     p.add_argument("--inversions", nargs="?", const="", help=argparse.SUPPRESS)      # until 2026-12-14; now says where it went
     p.set_defaults(smooth=None)
-    p.add_argument("--bass", nargs="?", const="", help="yes: the chord's root once more under it, in the bass register (E1 to Eb2: for headphones), as a band's bass is; no")
+    p.add_argument("--bass", nargs="?", const="", help="yes: the chord's root once more under it, in the bass register (E1 to Eb2: for headphones), as a band's bass is, or for a numeral with a figure (I6) the note the figure says; no")
     p.add_argument("--arpeggio", nargs="?", const="", help="the chord a note at a time from the lowest up. before: after the chord, before the answer; "
                                       "only: and no chord, until the answer is given; after: once the answer is given; none")
     p.add_argument("--range", nargs="+", metavar="NOTE",
@@ -294,6 +308,7 @@ def cmd_session(mode, a, focused=False):
     A focus session remembers its --run too; `--run 0` is one session."""
     a.focused = focused
     if hasattr(a, "voicing"):
+        a.voicing_said = [w.lower() for w in a.voicing] if isinstance(a.voicing, list) else []      # the words as typed, for a drill that minds one
         harmony.read_voicing(a, getattr(mode, "VOICINGS", None) if isinstance(getattr(mode, "VOICINGS", None), dict) else None)
     con = store.connect()
     last = last_config(con, mode, focused)
@@ -360,8 +375,9 @@ def play(mode, a, run=None):
         rows = sorted(mode.settings(config), key=lambda row: row[0] not in LISTS)      # minutes, the list, then the rest
         rows = [("minutes", f"{score.seconds / 60:.0f}"), *rows, ("tags", ", ".join(tg) or "none")]
         counts = [scorer.count(config["keys"], it) for it in items]      # the keys each question takes
+        read = reader(mode, config)
         status = lambda cur, n, keys, revealed: mode.status(  # noqa: E731
-            cur, n, scorer.typed(keys, keymap, counts[max(cur, 1) - 1], config.get("erase")), dict(config, keys=counts[max(cur, 1) - 1]),
+            cur, n, scorer.words(keys, counts[max(cur, 1) - 1]) if read else scorer.typed(keys, keymap, counts[max(cur, 1) - 1], config.get("erase")), dict(config, keys=counts[max(cur, 1) - 1]),
             items[cur - 1] if revealed else None)
         widest = [mode.status(len(items), len(items), [label] * max(counts), dict(config, keys=max(counts)), item).split("\n")
                   for label in set(keymap.values()) for item in (None, dict(truth=label, meta={}))]
@@ -396,7 +412,7 @@ def play(mode, a, run=None):
         interrupted = outcome == "interrupted"
         outcome = "stopped" if interrupted else outcome
         store.add_keystrokes(con, sid, keystrokes)
-        store.replace_answers(con, sid, scorer.score(store.items(con, sid), keystrokes, keymap, config["keys"], config.get("erase")))
+        store.replace_answers(con, sid, scorer.score(store.items(con, sid), keystrokes, keymap, config["keys"], config.get("erase"), read))
         store.finish_session(con, sid, outcome, stopped_at)
         saved = f"saved session {sid} ({outcome}, {stopped_at / 60000:.0f} min)"
         if run:     # on the line under the box, where the next round's rendering and then the box itself go
@@ -417,6 +433,11 @@ def play(mode, a, run=None):
             print()         # off the line under the box, for the shell's prompt
         die_of_interrupt()
     return sid, outcome
+
+
+def reader(mode, config):
+    """What reads a written answer's words, for a session answered in writing (`written`); None for one answered by keys."""
+    return mode.reader(config) if config.get("written") else None
 
 
 LISTS = ("degrees", "chords", "progressions")      # the settings row that is the exercise's list, whatever the drill calls it
@@ -547,7 +568,7 @@ def cmd_rescore():
     for (sid,) in con.execute("SELECT id FROM sessions WHERE outcome IN ('completed','stopped')").fetchall():
         sess = store.session(con, sid)
         cfg = sess["config"]
-        rows = scorer.score(store.items(con, sid), store.keystrokes(con, sid), cfg["keymap"], cfg.get("keys", 1), cfg.get("erase"))
+        rows = scorer.score(store.items(con, sid), store.keystrokes(con, sid), cfg["keymap"], cfg.get("keys", 1), cfg.get("erase"), reader(DRILLS[sess["mode"]], cfg))
         store.replace_answers(con, sid, rows)
         n += 1
     print(f"rescored {n} sessions")

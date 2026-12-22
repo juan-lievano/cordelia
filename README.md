@@ -38,10 +38,13 @@ python3 -m cordelia melody minor --range E1 0 19   # the same, up to the fifth o
 python3 -m cordelia chords                         # the last chords session's settings (at first: 4 min, 50 BPM, the triads, the arpeggio before the answer)
 python3 -m cordelia chords sevenths --answer visual --arpeggio after   # no voice: the name on the screen, then the arpeggio
 python3 -m cordelia chords maj7 dom7 --voicing inverted --range wide     # just those two, in any position, the roots over two octaves
-python3 -m cordelia numerals major                 # chords in a key: which one, as a Roman numeral
+python3 -m cordelia numerals major                 # chords in a key: which one, its Roman numeral typed out (V, ii, viio)
 python3 -m cordelia numerals I IV V vi --bass yes  # just those four, a bass note under each chord
 python3 -m cordelia numerals minor V V7/V bII --key D A   # the list is any numerals: the minor key's own, its V, the V7 of V, the flat two
-python3 -m cordelia progressions major --length 4 --hearings 2   # four chords in a row, a numeral typed for each
+python3 -m cordelia numerals big18 --bass yes       # the eighteen chords of the classical style, each on the bass note its figure says (V65: V7 over its third); V7 is right for it, with a figure or without
+python3 -m cordelia numerals big18 minor --bass yes --ask-inversion yes   # the minor key's seventeen, each right only figure and all (V65, i64)
+python3 -m cordelia progressions major --length 4 --hearings 2   # four chords in a row, their numerals typed out with a space between
+python3 -m cordelia progressions big18 --from bach --voicing smooth --bass yes   # four chords in a row as a Bach chorale has them, the chords led into one another over a bass line
 python3 -m cordelia changes                        # ten progressions songs have, one a question: which is it, a digit each
 python3 -m cordelia changes I-V-I I-IV-I I-V-vi-IV --voicing smooth --bass yes   # just those three (any progression written with dashes), each chord near the one before
 python3 -m cordelia review                         # listen to b3 4 b7 in a fresh key: cadence, scales, the tonic, pairs, triples, named, on a staff as it plays; nothing recorded
@@ -339,7 +342,8 @@ what is not said is close, in root position.
                                 (`changes` takes one word of its own three: root, any, smooth)
 --bass no | yes                 yes: the root once more under the chord, in the bass register (E1 to Eb2, the
                                 synth's bass voice: for headphones), whatever the voicing and the inversion,
-                                as a band's bass is under its guitar
+                                as a band's bass is under its guitar; for a numeral with a figure (I6, V43),
+                                the note the figure says, not the root
 --arpeggio before | only | after | none
                                 before: the chord, then its arpeggio, then the answer
                                 only: the arpeggio and no chord; the chord once the answer is given
@@ -409,13 +413,73 @@ can be typed as it is thought of (`V7/V`, `V/vi`) and is stored, shown and
 counted as the chord it sounds as (`II7`, `III`), which alone and out of a
 progression is all it is.
 
-The answer is the root's degree, on the degrees' keys (`1`-`7` or
-`h , . n e i l`). Where the list has more than one chord on a degree, the
-key once more is the next of them: the key's own chord first (`3` iii, `33`
-III; in a minor list `3` bIII), then the natural root before the flat one and
-the plainest first (`4` IV, `44` iv, `444` IV7; the box lists them), and the
-home-row key shifted is the second. Every chord of the list is asked as often
-as another, the tonic's too.
+A figure after a numeral says which note of the chord is the lowest, as
+figured bass does (since 2026-12-22): for a triad none is the root, `6` the
+third and `64` the fifth (`I6`, `I64`, `vii°6`), and a seventh chord has it
+where its 7 is, `65`, `43` and `42` for the third, the fifth and the seventh
+(`V65`, `iiø42`, `Imaj43`; typed with a slash too, `V6/5`, as an analysis
+writes it). So the two ways a chord's lowest note is chosen are two kinds of
+list, not two drills. A numeral with no figure has its root in the bass and
+`--voicing` lays out what is over it as it likes: with `--bass yes` and
+`--voicing any`, a band's bass under a guitar or a piano that turns its chords
+over as the hand falls, which says nothing about the harmony. A list with a
+figure in it is the other, where the bass note is part of what the chord is
+(I64 is no tonic): each chord's lowest note is where its numeral says, the
+bass note with `--bass yes` and the chord over it as `--voicing` has it, the
+chord itself turned so with `--bass no`. `--voicing root` is refused for
+such a list, since its chords are not all in root position: `close` is the
+word for the notes over the bass within an octave (in `progressions` and
+`changes` too, where it is `root`'s other name).
+
+`big18` is Seth Monahan's list (lesson 16 of his classical harmony videos,
+"Building Your Vocabulary"): the eighteen diatonic chords the classical style
+is mostly made of, by his count, laid out by the degree in the bass:
+
+    bass 1   I      ii42
+    bass 2   ii     ii7    V43    vii°6
+    bass 3   I6
+    bass 4   ii6    ii65   IV     V42
+    bass 5   I64    V      V7
+    bass 6   IV6    vi
+    bass 7   V6     V65
+
+`big18 minor` (or `big18-minor`) is the minor key's, seventeen: `i i6 i64`,
+`ii°6 iiø7 iiø65 iiø42` (no ii° on its root), `iv iv6`, `bVI`, and the same
+`V V6 V7 V65 V43 V42 vii°6`, the 7 always raised. Of the chords of the Bach
+chorales' analyses (`--from bach` below) the eighteen are 90 % of those in a
+major key and the seventeen 78 % of those in a minor one (counted
+2026-12-22; `V43` and `ii42` are the rare ones there, 63 and 39 times in
+13 000).
+
+The answer is written: the numeral typed out as it is read, capitals and
+all, since upper case is major and lower minor (since 2026-12-22). `o` is °,
+`ø` (option+o) or `/o` is ø, a figure may have its slash (`V6/5`), and
+backspace takes a letter back. A sign or a flat may be left out where one
+chord of the list alone is spelt so but for it (`numerals.reader`): in
+`big18` `vii6` is vii°6, and in `big18 minor` `ii65` is iiø65 and `VI` bVI,
+as an analysis of a piece in a minor key writes it. What is typed when the
+answer comes is the answer.
+
+`--ask-inversion` says what a figure is worth (`no` at first):
+
+```
+--ask-inversion no | yes        no: a chord is right as the chord it is, with any figure or none: I is right for
+                                I64, and so are I6 and I64; V7 for V65. How often the numeral was right whole,
+                                figure and all, is counted beside it (the stats' title, for a list with figures)
+                                yes: a chord is right only figure and all: I64, V65. How often the chord alone
+                                was right is counted beside it
+```
+
+Each is another exercise in the stats, and `yes` is shown, not said
+(`--answer visual`). Whether or not the figure is asked, the answer shows
+the chord with it. Every chord of the list is asked as often as another, the
+tonic's too.
+
+Until 2026-12-22 the answer was the root's degree, on the degrees' keys
+(`1`-`7` or `h , . n e i l`), the key once more for the next chord the list
+had on that degree (`4` IV, `44` iv, `444` IV7) or the home-row key shifted
+for the second; those sessions' keymaps say so, and their answers are read
+with them still.
 
 ### The `progressions` mode
 
@@ -425,15 +489,43 @@ in a row (4 at first), each two beats, after the tonic again in two octaves
 the first and one the cadence comes before), heard `--hearings` times (2) with two
 clicks between, `--think` beats of clicks (4), then the progression once
 more as its numerals show under the ones typed (`--answer spoken`: each
-said over its chord), and a beat of rest. A numeral is typed for each chord;
-the space bar passes one, one past the last starts over, backspace takes the
-last back and ctrl+w, ctrl+u or option+backspace clear, all as in melody
-(since 2026-12-03), and what stands when the
-progression comes again is the answer, right only whole. A key twice is two
-chords here, so a degree can have two chords of the list at most, the
-second on the shifted home-row key. A progression is drawn a chord at a
+said over its chord), and a beat of rest. The numerals are written out as in
+`numerals`, a space between them and `-` for a chord passed; a chord past
+the last starts over, backspace takes a letter back, into the chord before
+when this one is empty, and ctrl+w, ctrl+u or option+backspace clear, and
+what stands when the
+progression comes again is the answer, right only whole (until 2026-12-22 a
+key a chord, on the degrees' keys, the space bar to pass one). A progression is drawn a chord at a
 time, any other chord of the list next and each as likely: nothing in it
-knows how harmony moves (To do).
+knows how harmony moves.
+
+`--from bach` deals progressions Bach wrote instead (since 2026-12-22;
+`--from none`: the draw again). The list still says which chords may come
+up; the chorales say in what order. A chorale's analysis (the When in Rome
+collection, as for `--tunes bach`) is read as its chords in the order
+written, a chord written twice running once and V then V7 two chords, as the
+analyst has them; a run of them ends where the key changes, at a fermata,
+and at a chord with no numeral here (an augmented sixth, a Neapolitan: 128
+of the 21 696 written, counted 2026-12-22). Every `--length` chords in a row
+of a run that are all on the list is a progression, dealt as often as the
+chorales have it, and in the session's key: of `big18`, 4 799 of four
+chords, 1 536 of them different, `ii65 V V7 I` the commonest (136 times);
+of `big18 minor`, 1 945. An analysis in a minor key spells against the minor
+scale and is read into the labels here (its `VI` is `bVI`), and a list of a
+minor key's chords is dealt what is in a minor key. A list with no figures
+is dealt only chords on their roots: of `major`, 94 of four chords.
+
+`--ask-inversion` is as in `numerals`: with `no` each chord is right as the
+chord it is, with `yes` only figure and all.
+
+`--voicing` is one word of three here, as in `changes` below (since
+2026-12-22; the chords' words before): `root`, `any` or `smooth`. With
+`smooth` the chords lead into one another and, with `--bass yes`, each bass
+note goes the nearest way from the one before, within two octaves from E1,
+the first near their middle: the bass notes are heard as a line, which
+chords each drawn in an octave of its own are not. A chord whose figure
+says its lowest note has one position, so with `--bass no` it is the nearer
+octave of it and no more.
 
 ### The `changes` mode
 
@@ -485,7 +577,7 @@ and `smooth` beside them). `root`: every chord close and in root position.
 `any`: every chord drawn by itself, in any position and any spread. `smooth`:
 the chords lead into one another, a progression's first a close chord in any
 position and each one after it one of the two close chords nearest the chord
-before, each as likely (`changes.NEAREST`; for its first hours the nearest
+before, each as likely (`progressions.NEAREST`; for its first hours the nearest
 alone, and a progression came out much the same each time), of every octave
 of its root and every position: a hand that moves little turns its chords
 over. With `--bass yes` it is a left hand on the roots under such a right
@@ -507,7 +599,7 @@ ever deleted.
 | `sessions`   | session     | mode, config as JSON (key, the degrees asked or the level, bpm, voice, focus, run and round, the keymap, seed, the commit the code was at, null if the tree was dirty), tags, outcome (`completed` / `stopped` / `aborted`), ms into the audio when it ended |
 | `items`      | question    | truth as a keymap label, onset ms, window-end ms (when the answer starts sounding), meta JSON (degree label, MIDI note; before 2026-11-14 the octave and register too) |
 | `keystrokes` | key press   | ms since playback was started, key name (`4`, `space`, `other`...) |
-| `answers`    | question    | derived: answer, correct (NULL when nothing was pressed), latency from onset to the press that counted, presses in the window, late presses after it |
+| `answers`    | question    | derived: answer, correct (NULL when nothing was pressed), latency from onset to the press that counted, presses in the window, late presses after it. A written answer (numerals and progressions, since 2026-12-22) is what it is right or wrong by, ` \| `, the numerals as written (`V7 I \| V65 I6`: the chords, or with `--ask-inversion yes` the numerals whole, twice) |
 
 A session can be deprecated: `cordelia deprecate 18-128 --mode melody --because "..."`
 writes the reason in `sessions.deprecated`, and `stats`, `stats --full` and the
@@ -536,7 +628,7 @@ last 100 questions (`stats.MOVING`), or of a tenth of the record once that
 is more, as it stood along its
 questions in the order they were asked, from where there are that many (a quarter of
 the way in at the latest, where a point is fewer), the trend with its
-standard error, and for degrees, chords, numerals and changes the confusion matrix and the
+standard error (for a list with figures, how often the numeral was right whole beside it, or the chord alone when the figure is asked, in the title), and for degrees, chords, numerals and changes the confusion matrix and the
 confusion matrix of the latest 500 questions and the recall and precision
 of each answer over time. The
 moving average is 180 columns wide where the terminal is, a bar a column
@@ -646,7 +738,7 @@ songs whose key is written in each file, and `--tunes bach`. Next for it: the
 rock corpus of de Clercq and Temperley, 200 songs already written as degrees. For the
 three minor scales together neither has much: a b3 with a 6 or a 7 in 472 of Europe's
 phrases, and of the chorales' 482 of four to eight notes, parts counted (the hymn tunes
-in the soprano are older than Bach; the lower voices are his own), counted 2026-12-08. Nothing yet for `progressions`; `changes` (2026-12-14) asks ten progressions songs have, by name.
+in the soprano are older than Bach; the lower voices are his own), counted 2026-12-08. For `progressions` there is `--from bach` since 2026-12-22, the chorales' chords as their analysts wrote them, played as chords built from the numerals, two beats each: not Bach's own four voices, their rhythm or their passing notes. `changes` (2026-12-14) asks ten progressions songs have, by name. Next for the classical side: the rest of When in Rome (the analyses of sonatas and songs are in the same collection, not fetched), where `V43` and `ii42` are at home; for the pop side, the rock corpus above.
 
 ### Samples, data, lineage
 

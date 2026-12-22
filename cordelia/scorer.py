@@ -9,7 +9,12 @@ takes the last label back, ctrl+h too, where ctrl+w, ctrl+u and
 alt+backspace clear; a session whose `keys` is EACH (melody's tunes, since 2026-12-08, whose
 melodies are not all as long) reads as many as the question's answer has. One key is a degree, four a melody, joined by spaces
 either way; a melody's note or a progression's chord may be passed (PASS,
-the space bar), which is never right. Presses between the window's end and the next question are recorded
+the space bar), which is never right. A session may be answered in writing instead (`read`, since 2026-12-22: a
+chord as its numeral is written, V65): the presses are letters, the space bar
+ends a word, a word a label (`words`), and `read` gives each word as what
+the question is right or wrong by and as all that was written (V7 and V65),
+which are stored one after the other, " | " between (`V7 I | V65 I6`;
+`split` takes them apart). Presses between the window's end and the next question are recorded
 as late and never count. A degree is right in any octave: `1` answers an
 `8`, `b3` a `b10` (since 2026-11-08; before, 8 had its own key).
 """
@@ -20,6 +25,32 @@ PASS = "-"             # a note passed over, as it is stored and shown
 EACH = "truth"         # a session's `keys` when every question takes as many as its own answer has
 ERASE_ONE = ("backspace", "ctrl+h")
 ERASE_ALL = ("ctrl+w", "ctrl+u", "alt+backspace")
+WHOLE = " | "                 # in a written answer as it is stored, between what it is right by and all that was written
+
+
+def split(answer):
+    """A stored answer as (what it is right or wrong by, all that was written), each a string or None; an answer
+    that was not written has no second."""
+    first, _, second = (answer or "").partition(WHOLE)
+    return first or None, second or None
+
+
+def words(presses, keys=1):
+    """The words a run of key names writes, `keys` at most: a key that is one character adds it to the word, the
+    space bar ends the word, a character past the last word starts the answer over; backspace (or ctrl+h) takes
+    the last character back, into the word before when this one is empty, and the ERASE_ALL keys clear."""
+    out = [""]
+    for k in presses:
+        if k == "space":
+            out += [""] * bool(out[-1])
+        elif k in ERASE_ONE:
+            out = out[:-1] if not out[-1] and len(out) > 1 else [*out[:-1], out[-1][:-1]]
+        elif k in ERASE_ALL:
+            out = [""]
+        elif len(k) == 1:
+            out = [""] if len(out) > keys else out
+            out[-1] += k
+    return [w for w in out[:keys] if w]
 
 
 def fold(answer):
@@ -67,18 +98,21 @@ def count(keys, item):
     return len(item["truth"].split()) if keys == EACH else keys
 
 
-def score(items, keystrokes, keymap, keys=1, erase=None):
+def score(items, keystrokes, keymap, keys=1, erase=None, read=None):
     rows = []
     presses = sorted(keystrokes)
     for i, it in enumerate(items):
         nxt = items[i + 1]["ask_ms"] if i + 1 < len(items) else float("inf")
         inside = [(t, k) for t, k in presses if it["ask_ms"] <= t < it["window_end_ms"]]
-        labels = typed([k for _, k in inside], keymap, count(keys, it), erase)
-        mapped = [(t, k) for t, k in inside if k in keymap]
-        late = sum(1 for t, k in presses if it["window_end_ms"] <= t < nxt and k in keymap)
+        counts = (lambda k: len(k) == 1 or k == "space") if read else (lambda k: k in keymap)      # noqa: E731
+        whole = [read(w) for w in words([k for _, k in inside], count(keys, it))] if read else []
+        labels = [by for by, _ in whole] if read else typed([k for _, k in inside], keymap, count(keys, it), erase)
+        mapped = [(t, k) for t, k in inside if counts(k)]
+        late = sum(1 for t, k in presses if it["window_end_ms"] <= t < nxt and counts(k))
         if labels:
             answer = " ".join(labels)
             correct = int(fold(answer) == fold(it["truth"]))
+            answer += WHOLE + " ".join(all_ for _, all_ in whole) if read else ""
             latency = mapped[-1][0] - it["ask_ms"]
         else:
             answer, correct, latency = None, None, None
