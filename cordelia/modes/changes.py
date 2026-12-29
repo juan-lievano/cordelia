@@ -93,6 +93,7 @@ MARKS = {"": ("major", ()), "m": ("minor", ("-", "min")), "7": ("seventh", ("dom
          "m7b5": ("half-diminished", ("ø", "ø7", "-7b5")), "+": ("augmented", ("aug",)), "6": ("sixth", ("add6",)), "m6": ("minor sixth", ("madd6", "-6")),
          "mM7": ("minor with a major seventh", ("mmaj7", "mMaj7", "-M7")), "p": ("power chord: root and fifth", ("5",)), "o": ("diminished", ("dim", "°"))}
 EXAMPLES = {"": "4", "m": "6m", "7": "57", "M7": "1M7", "m7": "2m7", "m7b5": "2m7b5", "+": "1+", "6": "16", "m6": "1m6", "mM7": "1mM7", "p": "1p", "o": "7o"}
+BRIEF = {"": "major", "m": "minor", "7": "7th", "M7": "maj7", "m7": "min7", "m7b5": "half-dim", "+": "aug", "6": "6th", "m6": "min6", "mM7": "min-maj7", "p": "power", "o": "dim"}
 TYPED = {typed: mark for mark, (_, others) in MARKS.items() for typed in (mark, *others)}
 DEGREES = ("1", "b2", "2", "b3", "3", "4", "#4", "5", "b6", "6", "b7", "7")      # a root by its semitones over the tonic, as it is written here
 MAJOR = (0, 2, 4, 5, 7, 9, 11)
@@ -171,13 +172,12 @@ def short(listed):
 
 
 def hint(config, width):
-    """How a chord is typed: every mark a chord of the session's loops has, and the rest of the rules."""
+    """How a chord is typed, in a few words: an example of every kind of chord the session's loops have."""
     has = {re.fullmatch(r"[b#]?\d(.*)", t.replace("(7)", ""))[1] for n in numbers(config) for t, _ in LOOPS[n][3]} | {"", "m"}
     has |= {"7"} if any("(7)" in t for n in numbers(config) for t, _ in LOOPS[n][3]) else set()
-    marks = " · ".join(f"{EXAMPLES[m]} {MARKS[m][0]}" for m in MARKS if m in has)
-    return (f"a chord is the number of its root, then what kind: {marks}\n"
-            f"b or # before the number for a root off the major scale (b7, #4m7) · a numeral is read too (vi, V7) · "
-            f"space: the next chord · {PASS} passes one · backspace takes a letter back · ctrl+w, ctrl+u, option+backspace clear")
+    marks = "   ".join(f"{EXAMPLES[m]} {BRIEF[m]}" for m in MARKS if m in has)
+    flat = "   b7 flat root" if any(t[0] in "b#" for n in numbers(config) for t, _ in LOOPS[n][3]) else ""
+    return f"{marks}{flat}\nspace: next chord   {PASS}: pass"
 
 
 def widest(config):
