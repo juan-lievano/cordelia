@@ -172,10 +172,11 @@ def short(listed):
 
 
 def hint(config, width):
-    """How every kind of chord is typed, n its root's number."""
-    return ("n = the root, 1 to 7 (bn, #n: flat, sharp)\n"
-            + "   ".join(f"n{m} {BRIEF[m]}" for m in MARKS if m != "o")
-            + f"\nspace: next chord   {PASS}: pass")
+    """How every kind of chord is typed, n its root's number: a table, triads, sevenths and the rest a column each."""
+    columns = (("", "m", None, "b", "#"), ("7", "M7", "m7", "m7b5", "mM7"), ("+", "6", "m6", "p", None))
+    cell = lambda m: "" if m is None else f"{m}n  {'flat' if m == 'b' else 'sharp'} root" if m in "b#" and m else f"n{m}".ljust(7) + BRIEF[m]      # noqa: E731
+    rows = ["    ".join(cell(col[i]).ljust(17) for col in columns).rstrip() for i in range(5)]
+    return "\n".join(["n = the root: 1 to 7", "", *rows, "", f"space  next chord      {PASS}  pass"])
 
 
 def widest(config):
