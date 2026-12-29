@@ -40,7 +40,7 @@ from ..scorer import PASS
 from . import harmony, numerals
 from .numerals import reader      # noqa: F401 (a session answered in writing is read as numerals' is)
 from .tonal import parse_key, tonic_midi
-from .numerals import ANSWERS, CHORDS, DRONES, bass, clip, inversion_asked, minor, parse_numerals, plain, roots, short
+from .numerals import ANSWERS, CHORDS, DRONES, bass, clip, minor, parse_numerals, roots, short
 from .tonal import draw_key, key_pool, key_text
 
 NAME = "progressions"
@@ -103,7 +103,7 @@ def exercise(config, brief=False):
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config) + (" minor" if minor(config["numerals"]) else " major")), ("chords", " ".join(config["numerals"])),
-            ("length", f"{config['length']} chords"), ("from", config.get("source") or "the draw: any chord after any other"), ("inversion asked", config.get("ask_inversion", "no")),
+            ("length", f"{config['length']} chords"), ("from", config.get("source") or "the draw: any chord after any other"), ("asked", numerals.ask_word(config)),
             *[("voicing", voicing_word(config)) if name == "voicing" else (name, value) for name, value in harmony.settings(config)], ("drone", config["drone"]), numerals.cadence_row(config),
             ("hearings", f"{config['hearings']}"), ("think", f"{config['think']} beats"), ("bpm", f"{config['bpm']:g}"),
             ("answer", config["answer"]), ("voice", "none" if config["answer"] == "visual" else config.get("voice", "default"))]
@@ -309,7 +309,7 @@ def build_session(config, bank, rng=None):
         forms = led(rng, config, progression)
         chords = voiced(b, config, forms)
         window_end, nxt = b.phrase(t, chords)
-        items.append(dict(idx=idx, truth=" ".join(n if inversion_asked(config) else plain(n) for n, _ in chords), ask_s=t, window_end_s=window_end,
+        items.append(dict(idx=idx, truth=" ".join(numerals.answer(config, n) for n, _ in chords), ask_s=t, window_end_s=window_end,
                           meta=dict(numerals=[n for n, _ in chords], bass=[bass(n) for n, _ in chords], roots=[root for _, root, _, _ in forms],
                                     inversions=[inversion for _, _, inversion, _ in forms], shapes=[harmony.shape_name(s) for *_, s in forms], midis=[m for _, m in chords],
                                     **(dict(piece=piece) if piece else {}))))

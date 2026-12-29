@@ -26,7 +26,9 @@ An answer is written: the numeral typed out as it is read, capitals and all (sin
 2026-12-22; before, the root's degree on the degrees' keys, the key again or shifted for a
 second chord on it, which a session's keymap still says). A chord is right as the chord it
 is, whatever figure is written or none (I for an I64), and how often the numeral was right
-whole is counted beside it; with `--ask-inversion yes` it is right only figure and all.
+whole is counted beside it; with `--ask inversion` it is right only figure and all. With
+`--ask root` (since 2026-12-28) the answer is the number of the chord's root and nothing more: 5
+for V, V7 and V65, one key a chord.
 """
 
 import math
@@ -98,7 +100,9 @@ SHORTHANDS = {
 JOINED = {("big18", "minor"): "big18-minor", ("big18", "major"): "big18"}      # two words typed for one list
 CADENCES = {False: ("I", "IV", "V", "I"), True: ("i", "iv", "V", "i")}      # by whether the list is a minor one
 
-INVERSIONS = ("no", "yes")         # --ask-inversion: whether a chord is right only figure and all (V65), or as the chord it is (V7, or V65, or V43)
+# --ask: what of a chord is the answer, each word as a config has it in `ask_inversion` (which was --ask-inversion no | yes until
+# 2026-12-28): the number of its root (5), the chord it is (V7, or V65, or V43), or the numeral figure and all (V65)
+ASKS = {"root": "root", "chord": "no", "inversion": "yes"}
 ANSWERS = ("spoken", "visual")     # the numeral said, then the chord again; or the chord again and no voice (the answer is on the screen)
 DRONES = ("yes", "no")
 # Every chord of the list is as likely as another, the tonic's too (for the drill's first hours, 2026-12-02, the
@@ -240,8 +244,28 @@ def minor(numerals):
 
 
 def inversion_asked(config):
-    """Whether a chord is right only figure and all (--ask-inversion yes), or as the chord it is whatever figure is written."""
+    """Whether a chord is right only figure and all (--ask inversion), or as the chord it is whatever figure is written."""
     return config.get("ask_inversion", "no") == "yes"
+
+
+def root_asked(config):
+    """Whether a chord is answered by the number of its root alone (--ask root)."""
+    return config.get("ask_inversion", "no") == "root"
+
+
+def ask_word(config):
+    """--ask's word for the session: root, chord or inversion."""
+    return next(word for word, kept in ASKS.items() if kept == config.get("ask_inversion", "no"))
+
+
+def answer(config, numeral):
+    """What a chord of the session is right by: its root's degree, the chord without its figure, or the numeral whole."""
+    return CHORDS[numeral][0] if root_asked(config) else numeral if inversion_asked(config) else plain(numeral)
+
+
+def answers(config):
+    """Every answer the session's list has, each once."""
+    return tuple(dict.fromkeys(answer(config, n) for n in LABELS if n in config["numerals"]))
 
 
 SKELETON = re.compile(r"[°øo/+b]")
@@ -253,7 +277,20 @@ def reader(config):
     numeral whole. A word is the numeral as typed (`parse_numeral`: o for °, V6/5), capitals and all: v is not V.
     Its signs and its flat may be left out where one chord of the list alone is spelt so but for them (`vii6`,
     `ii7`, `VI` in a list with vii°6, iiø7 and bVI and no vii, ii7 or VI). A word that is no numeral is itself,
-    which is never right, and a chord passed (PASS) is passed."""
+    which is never right, and a chord passed (PASS) is passed. With --ask root a word is the root's degree, its
+    flat left out where the list has one root on that number (6 for bVI), or any numeral on that root, and is
+    both of the two."""
+    if root_asked(config):
+        degrees = answers(config)
+
+        def number(word):
+            if word == PASS:
+                return PASS, PASS
+            same = [d for d in degrees if d.lstrip("b") == word]
+            label = None if word in SEMITONES else parse_numeral(word)
+            degree = same[0] if len(same) == 1 else CHORDS[label][0] if label else word
+            return degree, degree
+        return number
     by = {}
     for label in [*config["numerals"], *map(plain, config["numerals"])]:
         by.setdefault(SKELETON.sub("", label), set()).add(label)
@@ -274,6 +311,8 @@ def chord_of(written):
 
 def hint(config, width):
     """How an answer is written."""
+    if root_asked(config):
+        return "the number of the chord's root: 5 for V, V7, V65 (b before it, or without where the list has one such root: 6 for bVI) · backspace takes it back"
     return ("write the numeral, capitals and all: V7, ii, vii° (o for °, ø or /o; the sign or the flat may go where the list has one such chord: vii)"
             + (" · its figure too: V65, I64" if inversion_asked(config) else " · a figure is welcome and not needed: I is right for I64")
             + " · backspace takes a letter back")
@@ -313,7 +352,7 @@ def exercise(config, brief=False):
 
 def context(config):
     """What of the way the key is kept in the ear makes a session another exercise: no drone, the cadence again every so often."""
-    return [*(["the inversion asked"] if inversion_asked(config) else []),
+    return [*(["the inversion asked"] if inversion_asked(config) else ["the root asked"] if root_asked(config) else []),
             *(["no drone"] if config["drone"] == "no" else []), *([f"cadence every {config['cadence']}"] if config.get("cadence") else [])]
 
 
@@ -323,7 +362,7 @@ def context(config):
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config) + (" minor" if minor(config["numerals"]) else " major")), ("chords", " ".join(config["numerals"])),
-            ("inversion asked", config.get("ask_inversion", "no")), *harmony.settings(config), ("hearings", f"{config.get('hearings', 1)}"), ("drone", config["drone"]), cadence_row(config), ("bpm", f"{config['bpm']:g}"),
+            ("asked", ask_word(config)), *harmony.settings(config), ("hearings", f"{config.get('hearings', 1)}"), ("drone", config["drone"]), cadence_row(config), ("bpm", f"{config['bpm']:g}"),
             ("answer", config["answer"]), ("voice", "none" if config["answer"] == "visual" else config.get("voice", "default"))]
 
 
@@ -370,13 +409,14 @@ def check_voicing(a, numerals):
 
 
 def asking(a):
-    """Whether the session asks a chord's inversion, as its settings, or a SystemExit saying why not: `ask_inversion`,
+    """What of a chord the session asks (--ask), as its settings, or a SystemExit saying why not: `ask_inversion`,
     and `written`, which has the answers read as words (scorer), as every session's are since 2026-12-22."""
-    if a.ask_inversion not in INVERSIONS:
-        raise SystemExit("--ask-inversion is yes (a chord is right only figure and all: V65) or no (as the chord it is: V7, with any figure or none)")
-    if a.ask_inversion == "yes" and a.answer != "visual":
-        raise SystemExit("--ask-inversion yes: the figure is shown, not said: --answer visual")
-    return dict(ask_inversion=a.ask_inversion, written=True)
+    kept = ASKS.get(a.ask_inversion, a.ask_inversion)       # a word of --ask; or as the last session has it, and as --ask-inversion took it
+    if kept not in ASKS.values():
+        raise SystemExit("--ask is root (the number of the chord's root: 5 for V7), chord (the chord it is: V7, with any figure or none) or inversion (right only figure and all: V65)")
+    if kept == "yes" and a.answer != "visual":
+        raise SystemExit("--ask inversion: the figure is shown, not said: --answer visual")
+    return dict(ask_inversion=kept, written=True)
 
 
 def roots(config, numeral):
@@ -489,7 +529,7 @@ def build_session(config, bank, rng=None):
         midis = b.midis(numeral, root, inversion, shape)
         window_end, nxt = b.phrase(t, numeral, midis)
         degree, quality = CHORDS[numeral]
-        items.append(dict(idx=idx, truth=numeral if inversion_asked(config) else plain(numeral), ask_s=t, window_end_s=window_end,
+        items.append(dict(idx=idx, truth=answer(config, numeral), ask_s=t, window_end_s=window_end,
                           meta=dict(numeral=numeral, degree=degree, quality=quality, bass=bass(numeral), root_midi=root, inversion=inversion, shape=harmony.shape_name(shape), midis=midis)))
         t = nxt
     b.score.seconds = t + OUTRO_SECONDS
@@ -497,5 +537,5 @@ def build_session(config, bank, rng=None):
 
 
 def keymap(config):
-    """What a session answered in writing has for a keymap: no keys, each numeral that may be the answer as itself."""
-    return {n: n for n in (config["numerals"] if inversion_asked(config) else asked(config["numerals"]))}
+    """What a session answered in writing has for a keymap: no keys, each answer there may be as itself."""
+    return {n: n for n in answers(config)}

@@ -71,6 +71,7 @@ def load(con, mode=None, degrees=None, key=None, tag=None):
         whole = None
         if cfg.get("written"):
             answer, wrote = scorer.split(answer)
+        if cfg.get("written") and not numerals.root_asked(cfg):       # a root's number says nothing of the numeral
             whole = dict(truth=meta["numeral"] if "numeral" in meta else " ".join(meta["numerals"]), answer=wrote)
         rows.append(dict(sid=sid, started=started, mode=smode, config=cfg, truth=truth, meta=meta,
                          ask=ask, answer=answer, correct=correct, latency=latency, stopped=stopped, whole=whole,

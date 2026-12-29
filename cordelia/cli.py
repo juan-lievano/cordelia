@@ -30,8 +30,38 @@ EXAMPLES = dict(degrees="1 b3 5 --bpm 70", focus="minor --minutes 3", melody="mi
                 numerals="big18 --bass yes", progressions="big18 --from bach --voicing smooth", changes="I-V-I I-IV-I I-V-vi-IV --voicing smooth")
 
 
+# `cordelia --help`: the drills by what they ask, a line and a command each, where argparse lists every subcommand in a row.
+HELP = """cordelia: ear training that writes down every answer.
+
+notes in a key
+  degrees        one note: which degree of the scale            cordelia degrees minor
+  focus          degrees, half of them the ones giving trouble  cordelia focus minor
+  melody         a short melody, sung back                      cordelia melody minor --tunes bach
+
+a chord by itself, no key
+  chords         which kind: major, min7, dom7                  cordelia chords sevenths
+
+chords in a key
+  numerals       one chord: which chord of the key              cordelia numerals big18 --bass yes --ask root
+  progressions   a few in a row, an answer a chord              cordelia progressions big18 --from bach --voicing smooth --bass yes
+  changes        a whole progression: which of ten songs have   cordelia changes
+
+the record
+  stats          the last exercise: right %, trend, mix-ups (--full: everything)
+  history        the settings a drill has been played with      cordelia history numerals
+  journal        minutes practised, a cell a day
+  review         a listening track for degrees mixed up; not recorded
+
+housekeeping     rescore · deprecate · tags · data
+
+cordelia alone plays the last drill again; a drill alone, its last session's settings.
+cordelia <drill> --help lists its flags; CHEATSHEET.md has every command in a line.
+"""
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="cordelia", description=__doc__)
+    p.format_help = lambda: HELP
     sub = p.add_subparsers(dest="cmd", required=True)
 
     d = sub.add_parser("degrees", help="scale degrees over a drone, the answer spoken after each")
@@ -255,10 +285,11 @@ def degree_flags(p):
 
 
 def ask_flag(p):
-    p.add_argument("--ask-inversion", nargs="?", const="",
-                   help="an answer is the numeral written out, capitals and all (V7, ii, viio; a space between a progression's chords). "
-                        "no: a chord is right as the chord it is, with any figure or none (I for I64, V7 for V65), and how often the figure was right too is counted beside it; "
-                        "yes: right only figure and all (V65)")
+    p.add_argument("--ask", dest="ask_inversion", metavar="WORD",
+                   help="what of a chord is the answer (a space between a progression's chords). root: the number of its root, 5 for V, V7 and V65; "
+                        "chord: the numeral written out, capitals and all (V7, ii, viio), right as the chord it is, with any figure or none (I for I64, V7 for V65), "
+                        "and how often the figure was right too is counted beside it; inversion: right only figure and all (V65)")
+    p.add_argument("--ask-inversion", nargs="?", const="", help=argparse.SUPPRESS)      # until 2026-12-28: no | yes, now --ask chord | inversion
 
 
 def chord_flags(p, voicing=None):

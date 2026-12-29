@@ -42,7 +42,8 @@ python3 -m cordelia numerals major                 # chords in a key: which one,
 python3 -m cordelia numerals I IV V vi --bass yes  # just those four, a bass note under each chord
 python3 -m cordelia numerals minor V V7/V bII --key D A   # the list is any numerals: the minor key's own, its V, the V7 of V, the flat two
 python3 -m cordelia numerals big18 --bass yes       # the eighteen chords of the classical style, each on the bass note its figure says (V65: V7 over its third); V7 is right for it, with a figure or without
-python3 -m cordelia numerals big18 minor --bass yes --ask-inversion yes   # the minor key's seventeen, each right only figure and all (V65, i64)
+python3 -m cordelia numerals big18 minor --bass yes --ask inversion   # the minor key's seventeen, each right only figure and all (V65, i64)
+python3 -m cordelia numerals big18 --bass yes --ask root   # the easy one: the number of the chord's root, 5 for V, V7 and V65
 python3 -m cordelia progressions major --length 4 --hearings 2   # four chords in a row, their numerals typed out with a space between
 python3 -m cordelia progressions big18 --from bach --voicing smooth --bass yes   # four chords in a row as a Bach chorale has them, the chords led into one another over a bass line
 python3 -m cordelia changes                        # ten progressions songs have, one a question: which is it, a digit each
@@ -460,13 +461,16 @@ chord of the list alone is spelt so but for it (`numerals.reader`): in
 as an analysis of a piece in a minor key writes it. What is typed when the
 answer comes is the answer.
 
-`--ask-inversion` says what a figure is worth (`no` at first):
+`--ask` says what of a chord is the answer (`chord` at first; `--ask-inversion no | yes`
+until 2026-12-28, which still reads as `chord` and `inversion`). Each is another exercise in the stats:
 
 ```
---ask-inversion no | yes        no: a chord is right as the chord it is, with any figure or none: I is right for
+--ask root | chord | inversion  root: the number of the chord's root and nothing typed but it: 5 for V, V7 and
+                                V65, 2 for ii and ii65 (6 for bVI where the list has no vi)
+                                chord: a chord is right as the chord it is, with any figure or none: I is right for
                                 I64, and so are I6 and I64; V7 for V65. How often the numeral was right whole,
                                 figure and all, is counted beside it (the stats' title, for a list with figures)
-                                yes: a chord is right only figure and all: I64, V65. How often the chord alone
+                                inversion: a chord is right only figure and all: I64, V65. How often the chord alone
                                 was right is counted beside it
 ```
 
@@ -515,8 +519,8 @@ scale and is read into the labels here (its `VI` is `bVI`), and a list of a
 minor key's chords is dealt what is in a minor key. A list with no figures
 is dealt only chords on their roots: of `major`, 94 of four chords.
 
-`--ask-inversion` is as in `numerals`: with `no` each chord is right as the
-chord it is, with `yes` only figure and all.
+`--ask` is as in `numerals`: with `root` each chord is the number of its root
+(`2 5 1`), with `chord` right as the chord it is, with `inversion` only figure and all.
 
 `--voicing` is one word of three here, as in `changes` below (since
 2026-12-22; the chords' words before): `root`, `any` or `smooth`. With

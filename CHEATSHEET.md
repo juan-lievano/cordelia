@@ -4,6 +4,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | Command                                | Does                                            |
 |----------------|----------------------------------------|-------------------------------------------------|
 | **Again**      | `cordelia`                             | the drill played last, at its settings          |
+|                | `cordelia --help`                      | the drills by what they ask, a line and a command each |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Degrees**    | `cordelia degrees`                     | last session's settings, key drawn from the list |
 |                | `cordelia degrees 1 2 5 6`             | any list = an exercise                          |
@@ -92,8 +93,9 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `cordelia numerals major V7/V bVI`     | any numerals; `V7/V` is stored as `II7`         |
 |                | `cordelia numerals big18 --bass yes`   | the 18 classical chords, the bass note where the figure says; `big18 minor`: 17. `--voicing close`, not `root` |
 |                | &nbsp;a figure | the lowest note: `I6` third, `I64` fifth; `V65` `V43` `V42` third, fifth, seventh of V7 |
-|                | &nbsp;&nbsp;`--ask-inversion no`       | right as the chord, any figure or none: `I` for `I64` (last; no) |
-|                | &nbsp;&nbsp;`--ask-inversion yes`      | right only figure and all: `V65`, `I64`, `viio6` |
+|                | &nbsp;&nbsp;`--ask root`               | the easy one: the root's number, `5` for `V` `V7` `V65` |
+|                | &nbsp;&nbsp;`--ask chord`              | right as the chord, any figure or none: `I` for `I64` (last; chord) |
+|                | &nbsp;&nbsp;`--ask inversion`          | right only figure and all: `V65`, `I64`, `viio6` |
 |                | &nbsp;typing a numeral | `viio` = vii°, `iim7b5` = iiø7, `IM7` = Imaj7   |
 |                | &nbsp;&nbsp;`--drone no`               | no drone, cadence only (last; no)               |
 |                | &nbsp;&nbsp;`--cadence 4`              | cadence again every 4 questions (last; 4), 0: start only |
@@ -108,7 +110,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 | **Progressions** | `cordelia progressions`              | last session's settings                         |
 |                | `cordelia progressions major`          | chords in a row from that list                  |
 |                | &nbsp;&nbsp;`--from bach`              | runs of chords a chorale has, all on the list; `none`: any chord after any other (last; none) |
-|                | &nbsp;&nbsp;`--ask-inversion yes`      | as numerals: right only figure and all |
+|                | &nbsp;&nbsp;`--ask root`               | as numerals: `root` (`2 5 1`), `chord`, `inversion` |
 |                | &nbsp;&nbsp;`--voicing smooth`         | one word, as changes: `root`, `any`, `smooth` (chords and bass line led) |
 |                | &nbsp;&nbsp;`--length 4`               | chords each (last; 4)                           |
 |                | &nbsp;&nbsp;`--hearings 2`             | times heard before the answer (last; 2)         |
