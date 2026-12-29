@@ -407,8 +407,8 @@ figure in it is the other, where the bass note is part of what the chord is
 (I64 is no tonic): each chord's lowest note is where its numeral says, the
 bass note with `--bass yes` and the chord over it as `--voicing` has it, the
 chord itself turned so with `--bass no`. `close` is the
-word for the notes over the bass within an octave (in `progressions` and
-`changes` too, where it is `root`'s other name).
+word for the notes over the bass within an octave, in `progressions` and
+`changes` too.
 
 `big18` is Seth Monahan's list (lesson 16 of his classical harmony videos,
 "Building Your Vocabulary"): the eighteen diatonic chords the classical style
