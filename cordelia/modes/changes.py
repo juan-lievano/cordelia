@@ -13,8 +13,9 @@ lays them out and asked which, a digit a progression (a session without `loops`)
 what the stats and the history read those sessions by.
 
 It is played in time, in bars of four beats, a chord two of them, a soft click on every beat
-from the first cadence to the last answer. The cadence is two bars. A question is a bar that leads in
-(two beats of rest, the tonic in two octaves on the third; before a cadence, a bar of rest), the
+from the start to the last answer. No cadence says the key (there was one until late 2026-12-29: a loop in a
+minor key came after the major key's): the tonic does, which is neither. A question is a bar that leads in
+(two beats of rest, the tonic in two octaves on the third), the
 progression `--hearings` times with nothing between, round as a song has it, a bar of louder clicks to
 answer in, and the progression once more as its chords and its name show. Whatever does not end on a bar
 line is followed by rest to it.
@@ -120,9 +121,9 @@ THINK_BEATS = BAR                  # of louder clicks between the last hearing a
 ALL = 99                           # --gaps all, as a session has it: more than any loop has chords
 
 # loops: the first and the last of the numbers asked; gaps: the chords of a loop to type; hearings: times a loop is played before the answer.
-DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, loops=[1, 5], gaps=1, hearings=2, drone="no", cadence=4)
-# What no flag sets: the chords are the page's, with its bass, and nothing is said.
-FROZEN = dict(voice="default", answer="visual", voicing="close", inversions="root", smooth="no", bass="yes", arpeggio="none")
+DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, loops=[1, 5], gaps=1, hearings=2, drone="no")
+# What no flag sets: the chords are the page's, with its bass, nothing is said, and no cadence is played.
+FROZEN = dict(cadence=0, voice="default", answer="visual", voicing="close", inversions="root", smooth="no", bass="yes", arpeggio="none")
 
 
 def canon(word):
@@ -224,7 +225,7 @@ def settings(config):
     asked = numbers(config)
     return [("key", key_text(config)), ("progressions", f"{asked[0]}. {LOOPS[asked[0]][0]}" if len(asked) == 1 else f"{listed(config)}: {len(asked)} of them, {asked[0]}. {LOOPS[asked[0]][0]} to {asked[-1]}. {LOOPS[asked[-1]][0]}"),
             ("gaps", f"{gaps_text(config)}: the chords of each to type"), ("laid out", "as written, a bass note under each chord"),
-            ("drone", config["drone"]), numerals.cadence_row(config), ("hearings", f"{config['hearings']}"), ("bpm", f"{config['bpm']:g}")]
+            ("the key", "its tonic, before each progression"), ("drone", config["drone"]), ("hearings", f"{config['hearings']}"), ("bpm", f"{config['bpm']:g}")]
 
 
 def bank(config, data_dir):
@@ -249,16 +250,13 @@ def configure(a, last_config, rng):
         raise SystemExit("--minutes must be positive")
     if a.drone not in DRONES:
         raise SystemExit(f"--drone is {' or '.join(DRONES)}")
-    if a.cadence < 0:
-        raise SystemExit("--cadence is a number of questions, or 0 for the start alone")
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, loops=loops, gaps=gaps, hearings=a.hearings, think=THINK_BEATS, bars=BAR,
-                  written=True, keys=EACH, erase="one", drone=a.drone, cadence=a.cadence, tonic=len(progressions.TONIC),
+                  written=True, keys=EACH, erase="one", drone=a.drone, tonic=len(progressions.TONIC),
                   **FROZEN, range=list(numerals.RANGE))
     asked = numbers(config)
     if not asked:
         raise SystemExit(f"no progression is numbered {listed(config)}: there are {len(LOOPS)}, {min(LOOPS)} to {max(LOOPS)} (31 to 33, the blues, are left out)")
     config["progressions"] = [LOOPS[n][1] for n in asked]
-    config["numerals"] = list(numerals.CADENCES[all(LOOPS[n][2] for n in asked)][:3])      # the cadence: the minor key's when every loop asked is in one
     return config
 
 
@@ -310,12 +308,7 @@ class Builder(progressions.Builder):
         return bool(every and idx and idx % every == 0 and count - idx > every // 2)
 
     def lead(self, t, idx, count):
-        """What comes before question `idx`: nothing before the first, the cadence having just been; a bar of rest and
-        the cadence where it comes again; else the bar that leads in, the tonic on its third beat. Returns next_t."""
-        if not idx:
-            return t
-        if self.due(idx, count):
-            return self.cadence(t + BAR * self.beat)
+        """What comes before question `idx`: the bar that leads in, the tonic on its third beat. Returns next_t."""
         return self.to_bar(self.tonic(t + LEAD_REST_BEATS * self.beat))
 
     def phrase(self, t, chords):
@@ -350,7 +343,7 @@ def build_session(config, bank, rng=None):
     rng = rng or random.Random()
     b = Builder(config, bank)
     limit = config["minutes"] * 60
-    t = b.cadence(b.origin)
+    t = b.origin
     shortest = min(len(LOOPS[n][3]) for n in numbers(config))
     count = max(1, int((limit - t) // b.per_question(b.phrase_beats([(None, [0] * 4)] * shortest) * b.beat)))      # were all of them the shortest
     items = []

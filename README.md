@@ -555,8 +555,10 @@ count the chords one by one beside that, and each progression by itself.
 The first chord of the perfect cadence (1) has its seventh in half the
 questions, the page having it optional, and is `57` then and `5` without.
 Nothing is said (`--answer` is gone here) and nothing of how the chords are
-laid out is a flag. The cadence is the major key's unless every progression
-asked is in a minor key.
+laid out is a flag. No cadence says the key (one did for the drill's first
+hours, 2026-12-29, the major key's before a progression in a minor key): the
+tonic in two octaves before each progression does, which is neither major
+nor minor.
 
 Until 2026-12-29 the drill was this: a whole progression a question, and which of a short list it is. At first
 the ten of `changes.TEN` (`all`): `I-V-I`, `I-IV-I`, `i-V-i`, `i-iv-i`,

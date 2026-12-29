@@ -154,8 +154,7 @@ def main(argv=None):
     w.add_argument("--gaps", metavar="N", help="how many chords of a progression are left out and typed: 1 or more, or all. A chord is the number of its root and what kind it is: "
                                                "4 major, 6m minor, 57 seventh, 1M7 major seventh, 2m7 minor seventh (1 5 6m 4)")
     w.add_argument("--hearings", type=int, help="times a progression is played before the answer")
-    w.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
-    w.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
+    w.add_argument("--drone", help="yes: the tonic held under everything; no: the tonic before each progression is all that says the key")
     w.add_argument("--minutes", type=float)
     w.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
     w.add_argument("--bpm", type=float)
