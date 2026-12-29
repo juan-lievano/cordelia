@@ -40,13 +40,15 @@ QUALITIES = {
 # some hours after close and open.
 # On the command line all of how the notes are laid out is one flag, --voicing, and its words (since 2026-12-14; before,
 # --voicing close | open | any and --inversions root | any): close, open or spread (the `any` here), and with it inverted
-# (`inversions` any); `any` is spread and inverted at once, every way a chord can be laid out, and `root` close in root position.
-# A drill may take one word of a few of its own instead (`changes`: root, any, smooth; its VOICINGS). A session's
-# settings are kept as they were: `voicing`, `inversions`, and a drill's own.
+# (`inversions` any). No other words (since 2026-12-28; until then `any` was spread inverted and `root` close in root position,
+# which GONE says). A drill whose chords can lead into one another (`progressions`, `changes`: SMOOTH) has `smooth` too, said
+# alone. A session's settings are kept as they were: `voicing`, `inversions`, `smooth`.
 VOICINGS = ("close", "open", "any")
-WORDS = {"close": dict(voicing="close"), "open": dict(voicing="open"), "spread": dict(voicing="any"), "inverted": dict(inversions="any"),
-         "root": dict(inversions="root"), "any": dict(voicing="any", inversions="any")}
-VOICING_HELP = "--voicing is close, open or spread, and after it inverted where wanted (--voicing open inverted); any: spread inverted; root: close, in root position"
+WIDTHS = {"close": "close", "open": "open", "spread": "any"}      # the word -> `voicing` as a config has it
+GONE = {"root": "close", "any": "spread inverted"}                # the shortcuts there were until 2026-12-28, each as it is said now
+VOICING_HELP = ("--voicing is how wide (close, open or spread) and then inverted where any note may be the lowest: "
+                "--voicing close, --voicing spread inverted. What is not said is close, the root the lowest")
+SMOOTH_HELP = "; or smooth by itself: each chord close and the nearest to the one before"
 CEILING = 81                       # A5
 FLOOR = 40                         # E2: an open chord's lowest stays over the octave a bass note is in
 MOST = 5                           # the notes of the widest spread
@@ -196,27 +198,32 @@ def roots(config):
     return range(low, high + 1)
 
 
-def read_voicing(a, own=None):
+def read_voicing(a, smooth=False):
     """The words after --voicing, when there are any, as the settings they are: what is not said is close and in
-    root position. `own`: a drill's own words, one of which is all it takes, each the settings it is. With no word,
-    the settings are left for the last session's. A SystemExit for a word that is none of them, and for --inversions,
-    which the words took the place of."""
+    root position. `smooth`: the drill has the word smooth too, said alone. With no word, the settings are left
+    for the last session's. A SystemExit for a word that is none of them, and for --inversions, which the words
+    took the place of."""
+    how = VOICING_HELP + (SMOOTH_HELP if smooth else "")
     if getattr(a, "inversions", None) is not None and not isinstance(a.voicing, str):
-        raise SystemExit("--inversions is a word of --voicing now. " + (f"--voicing is {', '.join(own)}" if own else VOICING_HELP))
+        raise SystemExit("--inversions is a word of --voicing now. " + how)
     if not isinstance(a.voicing, list):
         return
-    if not a.voicing:
+    words = [w.lower() for w in a.voicing]
+    if not words:
         a.voicing = None
         return
-    if own and (len(a.voicing) != 1 or a.voicing[0].lower() not in own):
-        raise SystemExit(f"--voicing is one of {', '.join(own)}")
-    said = dict(voicing="close", inversions="root")
-    for word in a.voicing:
-        if word.lower() not in (own or WORDS):
-            raise SystemExit(f"--voicing {word}: {VOICING_HELP}")
-        said.update((own or WORDS)[word.lower()])
-    for name, value in said.items():
-        setattr(a, name, value)
+    for word in words:
+        if word in GONE:
+            raise SystemExit(f"--voicing {word} is --voicing {GONE[word]} now. " + how)
+        if word not in (*WIDTHS, "inverted", *(["smooth"] if smooth else [])):
+            raise SystemExit(f"--voicing {word}: " + how)
+    widths = [w for w in words if w in WIDTHS]
+    if len(widths) > 1 or "smooth" in words and len(words) > 1:
+        raise SystemExit(f"--voicing {' '.join(words)}: " + how)
+    a.voicing = WIDTHS[widths[0]] if widths else "close"
+    a.inversions = "any" if "inverted" in words else "root"
+    if smooth:
+        a.smooth = "yes" if "smooth" in words else "no"
 
 
 def voicing_words(config):

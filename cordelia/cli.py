@@ -120,8 +120,7 @@ def main(argv=None):
                    help="deal progressions a composer wrote instead of drawing them: every run of --length chords of a Bach chorale's analysis (bach) "
                         "that stays in one key, ends no later than its fermata and has only chords of the list, as often as the chorales have it; none: the draw again")
     ask_flag(g)
-    chord_flags(g, "one of " + ", ".join(progressions.VOICINGS) + ". root: every chord close, in root position (close: the same, for a list whose figures say the inversions); any: every chord drawn by itself, in any position and any "
-                   "spread; smooth: the chords lead into one another, each one of the two close chords nearest the chord before, and a bass note moves the nearest way")
+    chord_flags(g, "smooth by itself: the chords lead into one another, each one of the two close chords nearest the chord before, and a bass note moves the nearest way")
     g.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
     g.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
     g.add_argument("--minutes", type=float)
@@ -135,8 +134,7 @@ def main(argv=None):
                    help="the progressions to ask, each its numerals with a dash between (I-V-vi-IV; a numeral as for `numerals`), "
                         f"{changes.MOST} at most; all = {' '.join(changes.TEN)}. One shorter than the longest says one of its chords twice")
     w.add_argument("--hearings", type=int, help="times a progression is played before the answer")
-    chord_flags(w, "one of " + ", ".join(changes.VOICINGS) + ". root: every chord close, in root position; any: every chord drawn by itself, in any position and any "
-                   "spread a piano or guitar would give it; smooth: the first chord of a progression in any position, each one after it one of the two close chords nearest the chord before")
+    chord_flags(w, "smooth by itself: the first chord of a progression in any position, each one after it one of the two close chords nearest the chord before")
     w.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
     w.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
     w.add_argument("--minutes", type=float)
@@ -255,15 +253,14 @@ def ask_flag(p):
     p.add_argument("--ask-inversion", nargs="?", const="", help=argparse.SUPPRESS)      # until 2026-12-28: no | yes, now --ask chord | inversion
 
 
-def chord_flags(p, voicing=None):
+def chord_flags(p, smooth=None):
     """How the chords of a drill sound (harmony.py), the same flags for every drill that asks chords.
     One with nothing after it is read as an empty word, so the drill's own message names what it may be.
-    `voicing`: the help for a drill whose --voicing has words of its own."""
+    `smooth`: what the word smooth does, in a drill whose --voicing has it."""
     p.add_argument("--voicing", nargs="*", metavar="WORD",
-                   help=voicing or "all of how a chord's notes are laid out, as words; what is not said is close, in root position. "
-                        "close: the notes within an octave; open: the lowest an octave under the rest; spread: each chord one of the ways a piano or guitar would lay it (README). "
-                        "inverted: each chord in any of its positions, the root no longer the lowest. any: spread inverted. root: close, in root position. "
-                        "--voicing open inverted")
+                   help="how a chord's notes are laid out, in two parts. How wide, one of: close, the notes within an octave; open, the lowest an octave under the rest; "
+                        "spread, each chord one of the ways a piano or guitar would lay it. Then inverted where any note of the chord may be the lowest, the root otherwise. "
+                        "What is not said is close, the root the lowest: --voicing close, --voicing spread inverted" + (". Or " + smooth if smooth else ""))
     p.add_argument("--inversions", nargs="?", const="", help=argparse.SUPPRESS)      # until 2026-12-14; now says where it went
     p.set_defaults(smooth=None)
     p.add_argument("--bass", nargs="?", const="", help="yes: the chord's root once more under it, in the bass register (E1 to Eb2: for headphones), as a band's bass is, or for a numeral with a figure (I6) the note the figure says; no")
@@ -311,8 +308,7 @@ def cmd_session(mode, a):
     """One session, or with --run rounds of them, each ordinary and recorded on its own, the
     settings worked out afresh before each (a new key)."""
     if hasattr(a, "voicing"):
-        a.voicing_said = [w.lower() for w in a.voicing] if isinstance(a.voicing, list) else []      # the words as typed, for a drill that minds one
-        harmony.read_voicing(a, getattr(mode, "VOICINGS", None) if isinstance(getattr(mode, "VOICINGS", None), dict) else None)
+        harmony.read_voicing(a, getattr(mode, "SMOOTH", False))
     con = store.connect()
     last = last_config(con, mode)
     if not a.run or a.ambient:

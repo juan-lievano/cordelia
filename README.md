@@ -302,8 +302,10 @@ triad: the diminished seventh stands in for it. How a chord sounds is four
 flags, the same for every drill that asks chords (`cordelia/modes/harmony.py`).
 All of how its notes are laid out is the one flag `--voicing` and the words
 after it (since 2026-12-14; before, `--voicing close | open | any` and
-`--inversions root | any`, which a session's settings are still kept as):
-what is not said is close, in root position.
+`--inversions root | any`, which a session's settings are still kept as), in two parts:
+how wide, and which note may be the lowest. What is not said is close, the root the lowest. There are
+no other words (since 2026-12-28; `root` was `close` and `any` was `spread inverted`, and each is
+answered with the words it is now).
 
 ```
 --voicing WORD ...              close (the notes within an octave) | open | spread, then inverted where
@@ -399,13 +401,12 @@ where its 7 is, `65`, `43` and `42` for the third, the fifth and the seventh
 writes it). So the two ways a chord's lowest note is chosen are two kinds of
 list, not two drills. A numeral with no figure has its root in the bass and
 `--voicing` lays out what is over it as it likes: with `--bass yes` and
-`--voicing any`, a band's bass under a guitar or a piano that turns its chords
+`--voicing spread inverted`, a band's bass under a guitar or a piano that turns its chords
 over as the hand falls, which says nothing about the harmony. A list with a
 figure in it is the other, where the bass note is part of what the chord is
 (I64 is no tonic): each chord's lowest note is where its numeral says, the
 bass note with `--bass yes` and the chord over it as `--voicing` has it, the
-chord itself turned so with `--bass no`. `--voicing root` is refused for
-such a list, since its chords are not all in root position: `close` is the
+chord itself turned so with `--bass no`. `close` is the
 word for the notes over the bass within an octave (in `progressions` and
 `changes` too, where it is `root`'s other name).
 
@@ -499,8 +500,8 @@ is dealt only chords on their roots: of `major`, 94 of four chords.
 `--ask` is as in `numerals`: with `root` each chord is the number of its root
 (`2 5 1`), with `chord` right as the chord it is, with `inversion` only figure and all.
 
-`--voicing` is one word of three here, as in `changes` below (since
-2026-12-22; the chords' words before): `root`, `any` or `smooth`. With
+`--voicing` is the chords' words here (`close`, `spread inverted`), every chord then drawn by itself, or as in
+`changes` below `smooth` by itself (since 2026-12-28; from 2026-12-22 one word of `root`, `any` and `smooth`). With
 `smooth` the chords lead into one another and, with `--bass yes`, each bass
 note goes the nearest way from the one before, within two octaves from E1,
 the first near their middle: the bass notes are heard as a line, which
@@ -548,14 +549,13 @@ So that the number of chords says nothing, every progression is heard as
 long as the longest of the list: a shorter one says one of its chords twice
 running, whichever of them drawn afresh each question (`I-V-I` is `I I V I`,
 `I V V I` or `I V I I`), and the chord said twice is drawn as any chord is,
-so with `--voicing any` or a range of two octaves it is
+so with `--voicing spread inverted` or a range of two octaves it is
 seldom the same notes twice. That a chord stays can still be heard, as it
 would in a song: a progression of two chords is one however it is laid out.
 
-How the chords are laid out is one word here, `--voicing root`, `any` or
-`smooth` (since the end of the drill's first day; before, the chords' words
-and `smooth` beside them). `root`: every chord close and in root position.
-`any`: every chord drawn by itself, in any position and any spread. `smooth`:
+How the chords are laid out is `--voicing` with the chords' words (`close`: every chord close and in root
+position; `spread inverted`: every chord drawn by itself, in any position and any spread), or `smooth` by itself
+(since 2026-12-28; before, one word of `root`, `any` and `smooth`). `smooth`:
 the chords lead into one another, a progression's first a close chord in any
 position and each one after it one of the two close chords nearest the chord
 before, each as likely (`progressions.NEAREST`; for its first hours the nearest

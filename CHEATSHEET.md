@@ -52,8 +52,8 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `cordelia chords sevenths`             | min7 maj7 m7b5 dom7 dim7                        |
 |                | `cordelia chords all`                  | all ten                                         |
 |                | `cordelia chords maj7 dom7`            | any of them                                     |
-|                | &nbsp;&nbsp;`--voicing open`           | lowest note an octave down; `spread`: every spread, drawn; `close` |
-|                | &nbsp;&nbsp;`--voicing spread inverted` | and `inverted`: any position; `any` = both. Unsaid: close, root position (flag left out: last) |
+|                | &nbsp;&nbsp;`--voicing close`          | how wide: `close` within an octave; `open` lowest note an octave down; `spread` as a piano or guitar would, drawn |
+|                | &nbsp;&nbsp;`--voicing spread inverted` | then `inverted`: any note the lowest. Unsaid: close, root the lowest (flag left out: last). No other words |
 |                | &nbsp;&nbsp;`--bass yes`               | the root again in the bass, E1-Eb2 (last; no)   |
 |                | &nbsp;&nbsp;`--arpeggio after`         | `before` `only` `after` `none` (last; before)   |
 |                | &nbsp;&nbsp;`--range wide`             | roots C3-B4; `middle` F3-E4; or two notes       |
@@ -72,7 +72,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `cordelia numerals minor V`            | i ii° bIII iv v bVI bVII, and V                 |
 |                | `cordelia numerals major7`             | Imaj7 ii7 iii7 IVmaj7 V7 vi7 viiø7 (`minor7`)   |
 |                | `cordelia numerals major V7/V bVI`     | any numerals; `V7/V` is stored as `II7`         |
-|                | `cordelia numerals big18 --bass yes`   | the 18 classical chords, the bass note where the figure says; `big18 minor`: 17. `--voicing close`, not `root` |
+|                | `cordelia numerals big18 --bass yes`   | the 18 classical chords, the bass note where the figure says; `big18 minor`: 17 |
 |                | &nbsp;a figure | the lowest note: `I6` third, `I64` fifth; `V65` `V43` `V42` third, fifth, seventh of V7 |
 |                | &nbsp;&nbsp;`--ask root`               | the easy one: the root's number, `5` for `V` `V7` `V65` |
 |                | &nbsp;&nbsp;`--ask chord`              | right as the chord, any figure or none: `I` for `I64` (last; chord) |
@@ -92,7 +92,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `cordelia progressions major`          | chords in a row from that list                  |
 |                | &nbsp;&nbsp;`--from bach`              | runs of chords a chorale has, all on the list; `none`: any chord after any other (last; none) |
 |                | &nbsp;&nbsp;`--ask root`               | as numerals: `root` (`2 5 1`), `chord`, `inversion` |
-|                | &nbsp;&nbsp;`--voicing smooth`         | one word, as changes: `root`, `any`, `smooth` (chords and bass line led) |
+|                | &nbsp;&nbsp;`--voicing smooth`         | by itself: chords and bass line led, each chord near the one before; or the chords' words (`close`, `spread inverted`) |
 |                | &nbsp;&nbsp;`--length 4`               | chords each (last; 4)                           |
 |                | &nbsp;&nbsp;`--hearings 2`             | times heard before the answer (last; 2)         |
 |                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
@@ -105,8 +105,8 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 | **Changes**    | `cordelia changes`                     | last session's settings (at first the ten)      |
 |                | `cordelia changes I-V-I I-V-vi-IV`     | which of these; any numerals, dashes between    |
 |                | &nbsp;&nbsp;`--hearings 1`             | times heard, back to back, then a bar of louder clicks to answer in (last; 1) |
-|                | &nbsp;&nbsp;`--voicing root`           | one word: `root` close, root position; `any` any position and spread, each drawn |
-|                | &nbsp;&nbsp;`--voicing smooth`         | each chord one of the two nearest the one before, any position |
+|                | &nbsp;&nbsp;`--voicing close`          | the chords' words: `close`, `open`, `spread`, then `inverted`; each chord drawn by itself |
+|                | &nbsp;&nbsp;`--voicing smooth`         | by itself: each chord one of the two nearest the one before, any position |
 |                | &nbsp;in time | bars of 4, a click on every beat, louder to answer in |
 |                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
 |                | &nbsp;keys, as a number pad | `7` I-V-vi-IV · `8` I-V-ii-IV · `9` I-iii-vi-V  |

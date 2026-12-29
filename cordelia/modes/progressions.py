@@ -25,8 +25,8 @@ says. The answer is written, the numerals typed out with a space between (numera
 2026-12-22, a key a chord before), each right as the chord it is or, with `--ask-inversion
 yes`, only figure and all.
 
-How the chords are laid out is one word of three (`--voicing`, VOICINGS; since 2026-12-22,
-harmony's words before), as in `changes`, whose words they were first: root, any, or smooth,
+How the chords are laid out is `--voicing`, harmony's words (close, open or spread, then inverted) or, as in
+`changes`, smooth by itself (since 2026-12-28; from 2026-12-22 one word of root, any and smooth),
 where the chords lead into one another as a hand on the keys moves and the bass notes, when
 there are any, each go the nearest way from the one before, so they are heard as a line.
 """
@@ -54,11 +54,7 @@ TONIC = numerals.TONIC[:2]     # the tonic again before a progression: (octave f
 TONIC_BEATS = 1                # all of them take this long, each its share
 TONIC_REST_BEATS = 1           # then silence, so it is not heard as part of the first chord
 
-# --voicing is one word, each the settings it is (harmony's and `smooth`), here and in `changes`; a session before 2026-12-22
-# has harmony's words, and one of `changes`' first day, 2026-12-14, those and `smooth` beside them, so its voicing may be none of the three.
-VOICINGS = {"root": dict(voicing="close", inversions="root", smooth="no"), "close": dict(voicing="close", inversions="root", smooth="no"),      # close: root's word for a list with figures (numerals.check_voicing)
-            "any": dict(voicing="any", inversions="any", smooth="no"),
-            "smooth": dict(voicing="close", inversions="root", smooth="yes")}
+SMOOTH = True                      # --voicing has the word smooth here and in `changes` (harmony.read_voicing): close, root position and `smooth` yes
 NEAREST = 2                        # with `smooth` a chord is one of this many nearest the chord before, each as likely (for `changes`' first hours, 2026-12-14,
                                    # the nearest alone, or one within half a semitone a note of it: a progression came out much the same each time)
 SOURCES = ("bach",)                # --from: whose progressions are dealt (tunes.analysed)
@@ -82,11 +78,10 @@ def smooth(config):
 
 
 def voicing_word(config):
-    """The session's voicing as its word of VOICINGS; as harmony's words (and smooth) for a session whose voicing is none of them."""
-    mine = {name: config.get(name, "no") for name in VOICINGS["root"]}
-    if mine == VOICINGS["root"]:      # the two words for one layout: root where every chord is on its root, close where figures say otherwise
-        return "close" if numerals.figured(config.get("numerals", ())) else "root"
-    return next((word for word, settings in VOICINGS.items() if settings == mine), " ".join([harmony.voicing_words(config), *(["smooth"] if smooth(config) else [])]))
+    """The session's voicing as it is typed: harmony's words, or smooth (with harmony's before it for a session of
+    `changes`' first day, 2026-12-14, when smooth was said beside them)."""
+    words = harmony.voicing_words(config)
+    return words if not smooth(config) else "smooth" if words == "close" else words + " smooth"
 
 
 def recipe(config, brief=False):
@@ -118,7 +113,6 @@ def configure(a, last_config, rng):
     """A session config from the parsed flags, or a SystemExit saying why not."""
     pool = key_pool(a.key_pool)
     chords = parse_numerals(a.numerals)
-    numerals.check_voicing(a, chords)
     if len(chords) < 2:
         raise SystemExit("a progression needs two chords to move between")
     if a.length < 1:

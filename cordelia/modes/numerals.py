@@ -383,7 +383,6 @@ def configure(a, last_config, rng):
     """A session config from the parsed flags, or a SystemExit saying why not."""
     pool = key_pool(a.key_pool)
     numerals = parse_numerals(a.numerals)
-    check_voicing(a, numerals)
     if a.minutes <= 0:
         raise SystemExit("--minutes must be positive")
     if a.answer not in ANSWERS:
@@ -398,15 +397,6 @@ def configure(a, last_config, rng):
                   **asking(a), **harmony.configure(a, last_config, RANGE), hearings=a.hearings, drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=1)
     check_range(config)
     return config
-
-
-def check_voicing(a, numerals):
-    """A SystemExit for --voicing root with a list whose figures say where each chord's lowest note is: they are
-    not all in root position, and the word for the notes over the bass kept within an octave is close."""
-    if "root" in getattr(a, "voicing_said", ()) and figured(numerals):
-        turned = next(n for n in numerals if TURNED[n])
-        raise SystemExit(f"--voicing root: every chord in root position, but this list's figures say each chord's inversion ({turned}). "
-                         "--voicing close: the notes over the bass note within an octave, the bass note where the figure says")
 
 
 def asking(a):

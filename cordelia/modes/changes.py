@@ -14,9 +14,8 @@ between, round as a song has it, a bar of louder clicks to answer in, and the pr
 once more as its name shows. Whatever does not end on a bar line (a list whose longest is
 three chords, an arpeggio) is followed by rest to it.
 
-How the chords are laid out is one word of three (`--voicing`, VOICINGS). root: every chord close
-and in root position. any: every chord drawn by itself, in any position and any of the ways a
-piano or a guitar would spread it. smooth: the chords of a progression lead into one another,
+How the chords are laid out is `--voicing`: harmony's words (close, open or spread, then inverted; until
+2026-12-28 one word, root for close and any for spread inverted), every chord drawn by itself, or smooth: the chords of a progression lead into one another,
 the first a close chord in any position, each one after it one of the two close chords nearest
 the chord before, each as likely, of every octave of its root and every position, as a hand
 on the keys moves; so a progression is not laid out the same way twice, and never far apart.
@@ -61,7 +60,7 @@ OUTRO_SECONDS = progressions.OUTRO_SECONDS
 BAR = 4                            # beats; a chord is two of them
 LEAD_REST_BEATS = 2                # of the bar that leads in, before the tonic: the rest after the answer before
 SOFT_CLICK_LEVELS = (0.3, 0.15)    # the click on a bar's first beat and on its others; the beats to answer in have progressions' louder one. By the numbers, not yet by ear
-VOICINGS = progressions.VOICINGS   # --voicing here is one word of three, each the settings it is: this drill's first, `progressions`' too since 2026-12-22
+SMOOTH = True                      # --voicing has the word smooth, as in `progressions`
 smooth, voicing_word, led = progressions.smooth, progressions.voicing_word, progressions.led
 
 THINK_BEATS = BAR                  # of louder clicks between the last hearing and the answer: a session's `think`. No flag for it since the end
@@ -177,7 +176,6 @@ def configure(a, last_config, rng):
     if a.cadence < 0:
         raise SystemExit("--cadence is a number of questions, or 0 for the start alone")
     heard = {c for p in listed for c in chords_of(p)}
-    numerals.check_voicing(a, sorted(heard))
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, progressions=list(listed),
                   numerals=[n for n in NUMERALS if n in heard],        # every chord a progression of the list has: what the cadence, the voice and the range are worked out from
                   length=max(len(chords_of(p)) for p in listed),       # chords heard in each, the shorter ones with a chord twice
