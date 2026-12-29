@@ -172,12 +172,10 @@ def short(listed):
 
 
 def hint(config, width):
-    """How a chord is typed, in a few words: an example of every kind of chord the session's loops have."""
-    has = {re.fullmatch(r"[b#]?\d(.*)", t.replace("(7)", ""))[1] for n in numbers(config) for t, _ in LOOPS[n][3]} | {"", "m"}
-    has |= {"7"} if any("(7)" in t for n in numbers(config) for t, _ in LOOPS[n][3]) else set()
-    marks = "   ".join(f"{EXAMPLES[m]} {BRIEF[m]}" for m in MARKS if m in has)
-    flat = "   b7 flat root" if any(t[0] in "b#" for n in numbers(config) for t, _ in LOOPS[n][3]) else ""
-    return f"{marks}{flat}\nspace: next chord   {PASS}: pass"
+    """How every kind of chord is typed, n its root's number."""
+    return ("n = the root, 1 to 7 (bn, #n: flat, sharp)\n"
+            + "   ".join(f"n{m} {BRIEF[m]}" for m in MARKS if m != "o")
+            + f"\nspace: next chord   {PASS}: pass")
 
 
 def widest(config):
