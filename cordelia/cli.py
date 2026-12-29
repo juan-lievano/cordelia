@@ -44,6 +44,9 @@ chords in a key
   progressions   a few in a row, an answer a chord              cordelia progressions big18 --from bach --voicing smooth --bass yes
   changes        a whole progression: which of ten songs have   cordelia changes
 
+the day
+  routine        what to practise today, in order: a file of yours, printed
+
 the record
   stats          the last exercise: right %, trend, mix-ups (--full: everything)
   history        the settings a drill has been played with      cordelia history numerals
@@ -54,6 +57,18 @@ housekeeping     rescore · deprecate · tags · data
 
 cordelia alone plays the last drill again; a drill alone, its last session's settings.
 cordelia <drill> --help lists its flags; CHEATSHEET.md has every command in a line.
+"""
+
+
+# `cordelia routine` prints data/routine.txt, the day's drills in order, as its owner wrote it; this is what it starts as.
+ROUTINE = """\
+5 minutes each, in this order:
+
+  cordelia degrees major
+  cordelia degrees minor
+  cordelia numerals big18                  # --ask root, then chord, then inversion as each gets easy
+  cordelia changes                         # the ten progressions songs have
+  cordelia progressions big18 --from bach  # --ask root and --length 2 to ease in
 """
 
 
@@ -159,6 +174,7 @@ def main(argv=None):
     r.add_argument("--bpm", type=float, default=60)
     r.add_argument("--minutes", type=float, default=2.0, help="each part after the scales (default 2)")
     r.add_argument("--repeat", type=int, default=2, help="times each group is played, named and played again (default 2)")
+    sub.add_parser("routine", help="what to practise today: prints routine.txt in the data folder, yours to edit")
     sub.add_parser("journal", help="the practice wall: a column per week, a cell per day shaded by minutes")
     sub.add_parser("rescore", help="rebuild every session's answers from its key presses")
     x = sub.add_parser("deprecate", help="leave sessions out of every analysis, with the reason; nothing is deleted. Alone: the ones left out")
@@ -202,6 +218,11 @@ def main(argv=None):
         return history.show(store.connect(), a.mode)
     if a.cmd == "review":
         return cmd_review(a)
+    if a.cmd == "routine":
+        path = store.data_dir() / "routine.txt"
+        if not path.exists():
+            path.write_text(ROUTINE)
+        return print(f"\n{path.read_text().rstrip()}\n\nto change it, edit {path}\n")
     if a.cmd == "journal":
         return journal.show(store.connect())
     if a.cmd == "rescore":
@@ -365,7 +386,7 @@ def play(mode, a, run=None):
         counts = [scorer.count(config["keys"], it) for it in items]      # the keys each question takes
         read = reader(mode, config)
         status = lambda cur, n, keys, revealed: mode.status(  # noqa: E731
-            cur, n, scorer.words(keys, counts[max(cur, 1) - 1]) if read else scorer.typed(keys, keymap, counts[max(cur, 1) - 1], config.get("erase")), dict(config, keys=counts[max(cur, 1) - 1]),
+            cur, n, scorer.words(keys, counts[max(cur, 1) - 1], getattr(read, "ends", None)) if read else scorer.typed(keys, keymap, counts[max(cur, 1) - 1], config.get("erase")), dict(config, keys=counts[max(cur, 1) - 1]),
             items[cur - 1] if revealed else None)
         widest = [mode.status(len(items), len(items), [label] * max(counts), dict(config, keys=max(counts)), item).split("\n")
                   for label in set(keymap.values()) for item in (None, dict(truth=label, meta={}))]

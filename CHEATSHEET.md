@@ -5,6 +5,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |----------------|----------------------------------------|-------------------------------------------------|
 | **Again**      | `cordelia`                             | the drill played last, at its settings          |
 |                | `cordelia --help`                      | the drills by what they ask, a line and a command each |
+|                | `cordelia routine`                     | the day's drills in order: prints `data/routine.txt`, yours to edit |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Degrees**    | `cordelia degrees`                     | last session's settings, key drawn from the list |
 |                | `cordelia degrees 1 2 5 6`             | any list = an exercise                          |
@@ -91,7 +92,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 | **Progressions** | `cordelia progressions`              | last session's settings                         |
 |                | `cordelia progressions major`          | chords in a row from that list                  |
 |                | &nbsp;&nbsp;`--from bach`              | runs of chords a chorale has, all on the list; `none`: any chord after any other (last; none) |
-|                | &nbsp;&nbsp;`--ask root`               | as numerals: `root` (`2 5 1`), `chord`, `inversion` |
+|                | &nbsp;&nbsp;`--ask root`               | as numerals: `root` (`251`, a key a chord, no space), `chord`, `inversion` |
 |                | &nbsp;&nbsp;`--voicing smooth`         | by itself: chords and bass line led, each chord near the one before; or the chords' words (`close`, `spread inverted`) |
 |                | &nbsp;&nbsp;`--length 4`               | chords each (last; 4)                           |
 |                | &nbsp;&nbsp;`--hearings 2`             | times heard before the answer (last; 2)         |

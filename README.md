@@ -54,6 +54,7 @@ python3 -m cordelia stats --full                   # the whole record: every dri
                                                    # run of two and of three notes as a dot: times heard against right%), chords, numerals, progressions, records
 python3 -m cordelia history degrees                # every combination of settings played, its sessions, minutes, right%, last played
 python3 -m cordelia journal                        # minutes practised, a cell per day, a column per week
+python3 -m cordelia routine                        # the day's drills in order: prints data/routine.txt, a file to edit by hand
 python3 -m cordelia rescore                        # rebuild answers from the raw presses
 python3 -m cordelia tags | data
 ```
@@ -497,8 +498,8 @@ scale and is read into the labels here (its `VI` is `bVI`), and a list of a
 minor key's chords is dealt what is in a minor key. A list with no figures
 is dealt only chords on their roots: of `major`, 94 of four chords.
 
-`--ask` is as in `numerals`: with `root` each chord is the number of its root
-(`2 5 1`), with `chord` right as the chord it is, with `inversion` only figure and all.
+`--ask` is as in `numerals`: with `root` each chord is the number of its root,
+a key a chord with no space between (`251`), with `chord` right as the chord it is, with `inversion` only figure and all.
 
 `--voicing` is the chords' words here (`close`, `spread inverted`), every chord then drawn by itself, or as in
 `changes` below `smooth` by itself (since 2026-12-28; from 2026-12-22 one word of `root`, `any` and `smooth`). With

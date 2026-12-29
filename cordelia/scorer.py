@@ -35,14 +35,18 @@ def split(answer):
     return first or None, second or None
 
 
-def words(presses, keys=1):
+def words(presses, keys=1, ends=None):
     """The words a run of key names writes, `keys` at most: a key that is one character adds it to the word, the
     space bar ends the word, a character past the last word starts the answer over; backspace (or ctrl+h) takes
-    the last character back, into the word before when this one is empty, and the ERASE_ALL keys clear."""
+    the last character back, into the word before when this one is empty, and the ERASE_ALL keys clear. `ends`
+    (a reader's, for answers that are numbers: numerals' --ask root) says which characters end the word they are
+    typed into, so 2 5 1 is three words with no space typed, and backspace then takes a whole word back."""
     out = [""]
     for k in presses:
         if k == "space":
             out += [""] * bool(out[-1])
+        elif k in ERASE_ONE and ends and not out[-1] and len(out) > 1:
+            out = [*out[:-2], ""]
         elif k in ERASE_ONE:
             out = out[:-1] if not out[-1] and len(out) > 1 else [*out[:-1], out[-1][:-1]]
         elif k in ERASE_ALL:
@@ -50,6 +54,7 @@ def words(presses, keys=1):
         elif len(k) == 1:
             out = [""] if len(out) > keys else out
             out[-1] += k
+            out += [""] * bool(ends and ends(k))
     return [w for w in out[:keys] if w]
 
 
@@ -105,7 +110,7 @@ def score(items, keystrokes, keymap, keys=1, erase=None, read=None):
         nxt = items[i + 1]["ask_ms"] if i + 1 < len(items) else float("inf")
         inside = [(t, k) for t, k in presses if it["ask_ms"] <= t < it["window_end_ms"]]
         counts = (lambda k: len(k) == 1 or k == "space") if read else (lambda k: k in keymap)      # noqa: E731
-        whole = [read(w) for w in words([k for _, k in inside], count(keys, it))] if read else []
+        whole = [read(w) for w in words([k for _, k in inside], count(keys, it), getattr(read, "ends", None))] if read else []
         labels = [by for by, _ in whole] if read else typed([k for _, k in inside], keymap, count(keys, it), erase)
         mapped = [(t, k) for t, k in inside if counts(k)]
         late = sum(1 for t, k in presses if it["window_end_ms"] <= t < nxt and counts(k))

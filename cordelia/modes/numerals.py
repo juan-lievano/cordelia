@@ -291,6 +291,7 @@ def reader(config):
             label = None if word in SEMITONES else parse_numeral(word)
             degree = same[0] if len(same) == 1 else CHORDS[label][0] if label else word
             return degree, degree
+        number.ends = str.isdigit      # a digit is a whole answer: no space between a progression's
         return number
     by = {}
     for label in [*config["numerals"], *map(plain, config["numerals"])]:
@@ -313,7 +314,7 @@ def chord_of(written):
 def hint(config, width):
     """How an answer is written."""
     if root_asked(config):
-        return "the number of the chord's root: 5 for V, V7, V65 (b before it, or without where the list has one such root: 6 for bVI) · backspace takes it back"
+        return "the number of the chord's root, one key a chord: 5 for V, V7, V65 (b before it, or without where the list has one such root: 6 for bVI) · backspace takes one back"
     return ("write the numeral, capitals and all: V7, ii, vii° (o for °, ø or /o; the sign or the flat may go where the list has one such chord: vii)"
             + (" · its figure too: V65, I64" if inversion_asked(config) else " · a figure is welcome and not needed: I is right for I64")
             + " · backspace takes a letter back")
