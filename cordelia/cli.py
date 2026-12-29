@@ -64,11 +64,11 @@ cordelia <drill> --help lists its flags; CHEATSHEET.md has every command in a li
 ROUTINE = """\
 5 minutes each, in this order:
 
-  cordelia degrees major
-  cordelia degrees minor
-  cordelia numerals big18                  # --ask root, then chord, then inversion as each gets easy
-  cordelia changes                         # the ten progressions songs have
-  cordelia progressions big18 --from bach  # --ask root and --length 2 to ease in
+  cordelia degrees major --minutes 5 --bpm 90
+  cordelia degrees minor --minutes 5 --bpm 90
+  cordelia numerals big18 --ask root --minutes 5 --bpm 50                  # --ask root, then chord, then inversion as each gets easy
+  cordelia changes --minutes 5 --bpm 80                                    # the ten progressions songs have
+  cordelia progressions big18 --from bach --ask root --minutes 5 --bpm 80  # --length 2 to ease in
 """
 
 
