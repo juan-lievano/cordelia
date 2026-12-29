@@ -35,8 +35,8 @@ NAME = "changes"
 # number: (what it is called, its numerals as the page has them, whether its key is a minor one, its chords). A chord is
 # (what it is answered by, its notes in C: the bass note | the right hand's); a bass note the page has none for (20, 43,
 # 46 and 49 have one staff) is the root. `5(7)`: the page's seventh is optional, so it is there in half the questions
-# and the chord is 57 then. The page's own slips are put right: 13's letters, 29's numerals, 48's G/B (its bass is D).
-# The last chord of 34 was hard to read off the page and may be laid out otherwise there.
+# and the chord is 57 then. Where a page's chord letters are not what its numerals and its staff say, the staff is played:
+# 13's letters are 12's (Am F C G under IV-V-I-vi, the bass F G C A), 48's G/B has D in the bass (V6/4, as its numerals say).
 LOOPS = {
     1: ("Perfect Cadence", "V-I", False, (("5(7)", "G2 | B3 D4 (F4) G4"), ("1", "C3 | C4 E4 G4"))),
     2: ("Plagal Cadence", "IV-I", False, (("4", "F2 | C4 F4 A4"), ("1", "C3 | C4 E4 G4"))),
