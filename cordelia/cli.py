@@ -62,10 +62,11 @@ cordelia <drill> --help lists its flags; CHEATSHEET.md has every command in a li
 
 # `cordelia routine` prints data/routine.txt, the day's drills in order, as its owner wrote it; this is what it starts as.
 ROUTINE = """\
-5 minutes each, in this order (30 minutes):
+5 minutes each, in this order (35 minutes):
 
   cordelia degrees major --range wide --minutes 5 --bpm 90
   cordelia degrees minor --range wide --minutes 5 --bpm 90
+  cordelia melody major --tunes bach-soprano --range wide --length 6 8 --hearings 2 --minutes 5 --bpm 60
   cordelia chords all --voicing close --arpeggio before --minutes 5 --bpm 60
   cordelia numerals big18 --ask root --voicing close --bass no --arpeggio before --hearings 1 --minutes 5 --bpm 50
   cordelia changes --voicing smooth --bass yes --hearings 3 --minutes 5 --bpm 80
