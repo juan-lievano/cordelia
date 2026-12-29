@@ -41,8 +41,8 @@ python3 -m cordelia numerals big18 minor --bass yes --ask inversion   # the mino
 python3 -m cordelia numerals big18 --bass yes --ask root   # the easy one: the number of the chord's root, 5 for V, V7 and V65
 python3 -m cordelia progressions major --length 4 --hearings 2   # four chords in a row, their numerals typed out with a space between
 python3 -m cordelia progressions big18 --from bach --voicing smooth --bass yes   # four chords in a row as a Bach chorale has them, the chords led into one another over a bass line
-python3 -m cordelia changes                        # ten progressions songs have, one a question: which is it, a digit each
-python3 -m cordelia changes I-V-I I-IV-I I-V-vi-IV --voicing smooth --bass yes   # just those three (any progression written with dashes), each chord near the one before
+python3 -m cordelia changes 1 10 --gaps 1          # progressions songs have, the first ten: one chord of each left out, to type (6m, 57)
+python3 -m cordelia changes 1 50 --gaps all        # all 47, every chord typed: 1 5 6m 4
 python3 -m cordelia review                         # listen to b3 4 b7 in a fresh key: cadence, scales, the tonic, pairs, triples, named, on a staff as it plays; nothing recorded
 python3 -m cordelia review b3 4 --minutes 2 --bpm 50
 python3 -m cordelia stats                          # the last exercise played: right% as a moving average, trend, confusions
@@ -525,7 +525,40 @@ octave of it and no more.
 
 ### The `changes` mode
 
-A whole progression a question, and which of a short list it is. At first
+A whole progression songs have a question, some of its chords to type
+(since 2026-12-29; what it was before is under this). The progressions are
+the fifty of Joseph Luegers' "50 Chord Progressions" less its three blues,
+47, by his numbers (`changes.LOOPS`): `cordelia changes 1 10` asks his
+first ten, `cordelia changes 11` that one, each as likely. Each is played as
+his page writes it out, the right hand's chords and a bass note under each
+(the root where the page has one staff), read off the staves and moved to
+the session's key, two beats a chord in bars of four as below. The screen
+shows the progression with `--gaps` of its chords left out, whichever of
+them drawn afresh each question, and the answer is those chords in order, a
+space between; `--gaps all` (or as many as the longest has) has every chord
+typed. When the answer comes the whole of it shows, with its numerals, its
+number and its name.
+
+A chord is typed the Nashville way: the number of its root against the
+major scale, then what kind of chord it is, nothing for a major one:
+
+```
+4 major       57 seventh             1+ augmented    1p power chord (root and fifth)
+6m minor      1M7 major seventh      16 sixth        b7, #4m7: a root off the major scale
+              2m7 minor seventh      1m6, 1mM7
+              2m7b5 half-diminished
+```
+
+A numeral is read too (`vi` is `6m`, `V7` `57`), and so are `-` for `m` and
+`maj7` for `M7`. A question is right when every chord typed is; the stats
+count the chords one by one beside that, and each progression by itself.
+The first chord of the perfect cadence (1) has its seventh in half the
+questions, the page having it optional, and is `57` then and `5` without.
+Nothing is said (`--answer` is gone here) and nothing of how the chords are
+laid out is a flag. The cadence is the major key's unless every progression
+asked is in a minor key.
+
+Until 2026-12-29 the drill was this: a whole progression a question, and which of a short list it is. At first
 the ten of `changes.TEN` (`all`): `I-V-I`, `I-IV-I`, `i-V-i`, `i-iv-i`,
 `I-V-vi-IV`, `I-V-ii-IV`, `I-iii-vi-V`, `I-ii7-V7-Imaj7`,
 `IVmaj7-V7-iii7-vi7`, `i-bVII-bVI-V7`. The list is the exercise, ten at

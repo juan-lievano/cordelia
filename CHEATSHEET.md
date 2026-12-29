@@ -105,17 +105,20 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;backspace, ctrl+h | takes a letter back, into the chord before      |
 |                | &nbsp;ctrl+w, ctrl+u, option+backspace | clears                                          |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
-| **Changes**    | `cordelia changes`                     | last session's settings (at first the ten)      |
-|                | `cordelia changes I-V-I I-V-vi-IV`     | which of these; any numerals, dashes between    |
-|                | &nbsp;&nbsp;`--hearings 1`             | times heard, back to back, then a bar of louder clicks to answer in (last; 1) |
-|                | &nbsp;&nbsp;`--voicing close`          | the chords' words: `close`, `open`, `spread`, then `inverted`; each chord drawn by itself |
-|                | &nbsp;&nbsp;`--voicing smooth`         | by itself: each chord one of the two nearest the one before, any position |
-|                | &nbsp;in time | bars of 4, a click on every beat, louder to answer in |
-|                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
-|                | &nbsp;keys, as a number pad | `7` I-V-vi-IV · `8` I-V-ii-IV · `9` I-iii-vi-V  |
-|                | &nbsp;&nbsp;major, then sevenths | `4` I-V-I · `5` I-IV-I · `6` I-ii7-V7-Imaj7 · `0` IVmaj7-V7-iii7-vi7 |
-|                | &nbsp;&nbsp;minor, under its major twin | `1` i-V-i · `2` i-iv-i · `3` i-bVII-bVI-V7      |
-|                | &nbsp;short ones | padded to the longest: one chord twice running  |
+| **Changes**    | `cordelia changes`                     | last session's settings (at first 1 to 5, one gap) |
+|                | `cordelia changes 1 10`                | which progressions, by their numbers in "50 Chord Progressions": the first and the last (47 of them, 1 to 50; no blues) |
+|                | &nbsp;&nbsp;`--gaps 2`                 | chords of each left out, to type; `all`: every one (last; 1) |
+|                | &nbsp;&nbsp;`--hearings 2`             | times heard, back to back, then a bar of louder clicks to answer in (last; 2) |
+|                | &nbsp;&nbsp;`--drone` `--cadence` `--key` `--minutes` `--bpm` | as numerals (bpm at first 80, 5 min) |
+|                | &nbsp;laid out | as the page writes each: its right hand's chords, a bass note under |
+|                | &nbsp;the answer | the chords left out, a space between: `1 5 6m 4` |
+|                | &nbsp;a chord | its root's number, then what kind                |
+|                | &nbsp;&nbsp;major, minor | `4` · `6m`                                      |
+|                | &nbsp;&nbsp;sevenths | `57` seventh · `1M7` major seventh · `2m7` minor seventh · `2m7b5` half-diminished |
+|                | &nbsp;&nbsp;the rest | `1+` augmented · `16` sixth · `1m6` · `1mM7` · `1p` power chord |
+|                | &nbsp;&nbsp;a root off the major scale | `b` or `#` before: `b7`, `#4m7`                 |
+|                | &nbsp;&nbsp;a numeral | is read too: `vi`, `V7`, `bVII`                 |
+|                | &nbsp;space, backspace | next chord (`-` passes one); a letter back; ctrl+w clears |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Any drill**  | `--run 20`                             | rounds of `--minutes` for ~20 min, one box redrawn |
 |                | `--tag headphones`                     | sticky tag; `none` clears                       |

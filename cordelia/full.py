@@ -573,6 +573,24 @@ def inversions_box(rows):
             "the written answers: a numeral is right here only figure and all, whether or not the session asked the figure · taken for = the wrong answer given most")
 
 
+def loops_box(rows):
+    """Changes since 2026-12-29: each loop asked, how often, and how often every chord left out of it was typed right."""
+    if len(rows) < MIN_ROW:
+        return None
+    by = groups(rows, lambda r: r["meta"]["loop"])
+    body = [(f"{n}. {by[n][0]['meta']['name']}", by[n][0]["meta"]["numerals"], len(by[n]), hbar(right(by[n]) / 100), right(by[n])) for n in sorted(by)]
+    return ("changes · by progression", table([("progression", "<", ""), ("", "<", ""), ("asked", ">", "d"), ("", "<", ""), ("right %", ">", ".0f")], body), None)
+
+
+def loop_chords_box(rows):
+    """Changes since 2026-12-29, chord by chord: every chord typed, how often right, and what it was taken for."""
+    each = chord_by_chord(rows)
+    if len(each) < MIN_ROW:
+        return None
+    return ("changes · chord by chord", confusions(each, "changes", "chord", timed=False),
+            "a chord is right by itself here, whatever the rest of its answer · taken for = the wrong answer given most")
+
+
 def changes_box(rows):
     """Whole progressions asked by name: each one and what it was taken for."""
     if len(rows) < MIN_ROW:
@@ -652,10 +670,11 @@ def report(con, key=None, tag=None):
     melodies = [r for r in rows if r["mode"] == "melody"]
     numerals = [r for r in rows if r["mode"] == "numerals"]
     progressions = [r for r in rows if r["mode"] == "progressions"]
-    changes = [r for r in rows if r["mode"] == "changes"]
+    loops = [r for r in rows if r["mode"] == "changes" and "loops" in r["config"]]
+    changes = [r for r in rows if r["mode"] == "changes" and "loops" not in r["config"]]      # the ten asked by name, until 2026-12-29
     parts += [melody_box(melodies), pairs_box(melodies), chords_box(chords), matrix_box(chords, f"chords · every question, {len(chords)}"),
               numerals_box(numerals), matrix_box(numerals, f"numerals · every question, {len(numerals)}"),
               progressions_box(progressions), progression_chords_box(progressions), inversions_box(numerals + progressions),
-              changes_box(changes), matrix_box(changes, f"changes · every question, {len(changes)}")]
+              changes_box(changes), matrix_box(changes, f"changes · every question, {len(changes)}"), loops_box(loops), loop_chords_box(loops)]
     clouds = [c for c in (fragments_box(melodies, n) for n in RUNS) if c]
     print("\n" + soft(grid([p for p in parts if p], clouds)) + "\n")

@@ -14,7 +14,8 @@ chord as its numeral is written, V65): the presses are letters, the space bar
 ends a word, a word a label (`words`), and `read` gives each word as what
 the question is right or wrong by and as all that was written (V7 and V65),
 which are stored one after the other, " | " between (`V7 I | V65 I6`;
-`split` takes them apart). Presses between the window's end and the next question are recorded
+`split` takes them apart). A reader that is `exact` (changes', whose 57 is a chord and no degree) has its words
+right only as they are, not brought into the octave. Presses between the window's end and the next question are recorded
 as late and never count. A degree is right in any octave: `1` answers an
 `8`, `b3` a `b10` (since 2026-11-08; before, 8 had its own key).
 """
@@ -116,7 +117,7 @@ def score(items, keystrokes, keymap, keys=1, erase=None, read=None):
         late = sum(1 for t, k in presses if it["window_end_ms"] <= t < nxt and counts(k))
         if labels:
             answer = " ".join(labels)
-            correct = int(fold(answer) == fold(it["truth"]))
+            correct = int(answer == it["truth"] if getattr(read, "exact", False) else fold(answer) == fold(it["truth"]))
             answer += WHOLE + " ".join(all_ for _, all_ in whole) if read else ""
             latency = mapped[-1][0] - it["ask_ms"]
         else:

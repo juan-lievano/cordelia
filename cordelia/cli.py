@@ -26,7 +26,7 @@ KEY_HELP = ("the keys a session's tonic is drawn from, not the last session's wh
 
 # A drill's list as it is typed, for the message when a flag is not one.
 EXAMPLES = dict(degrees="1 b3 5 --bpm 70", melody="minor --length 3", chords="maj7 dom7 --voicing open inverted",
-                numerals="big18 --bass yes", progressions="big18 --from bach --voicing smooth", changes="I-V-I I-IV-I I-V-vi-IV --voicing smooth")
+                numerals="big18 --bass yes", progressions="big18 --from bach --voicing smooth", changes="1 10 --gaps 2")
 
 
 # `cordelia --help`: the drills by what they ask, a line and a command each, where argparse lists every subcommand in a row.
@@ -42,7 +42,7 @@ a chord by itself, no key
 chords in a key
   numerals       one chord: which chord of the key              cordelia numerals big18 --bass yes --ask root
   progressions   a few in a row, an answer a chord              cordelia progressions big18 --from bach --voicing smooth --bass yes
-  changes        a whole progression: which of ten songs have   cordelia changes
+  changes        a whole progression songs have, its chords     cordelia changes 1 10 --gaps 2
 
 the day
   routine        what to practise today, in order: a file of yours, printed
@@ -62,7 +62,7 @@ cordelia <drill> --help lists its flags; CHEATSHEET.md has every command in a li
 
 # `cordelia routine` prints data/routine.txt, the day's drills in order, as its owner wrote it; this is what it starts as.
 ROUTINE = """\
-5 minutes each, in this order (45 minutes):
+5 minutes each, in this order (40 minutes):
 
   cordelia degrees major --range wide --minutes 5 --bpm 90
   cordelia degrees minor --range wide --minutes 5 --bpm 90
@@ -70,8 +70,7 @@ ROUTINE = """\
   cordelia melody minors --tunes bach-soprano --range wide --length 6 8 --hearings 2 --minutes 5 --bpm 60
   cordelia chords all --voicing close --arpeggio before --minutes 5 --bpm 60
   cordelia numerals big18 --ask root --voicing close --bass no --arpeggio before --hearings 1 --minutes 5 --bpm 50
-  cordelia changes --voicing smooth --bass yes --hearings 3 --minutes 5 --bpm 80
-  cordelia progressions I ii IV V V7 vi --from bach --ask root --length 2 --voicing close --bass no --hearings 2 --minutes 5 --bpm 80
+  cordelia changes 1 5 --gaps 1 --hearings 2 --minutes 5 --bpm 80
   cordelia progressions big18 --from bach --ask bass --length 3 6 --voicing smooth --bass no --hearings 2 --minutes 5 --bpm 80
 """
 
@@ -148,18 +147,18 @@ def main(argv=None):
     g.add_argument("--answer", help="spoken: each numeral said over its chord as the progression comes again; visual: no voice, the numerals shown")
     session_flags(g)
 
-    w = sub.add_parser("changes", help="progressions songs have, a whole one a question: which of the list is it, a digit each")
-    w.add_argument("progressions", nargs="*", metavar="PROGRESSION",
-                   help="the progressions to ask, each its numerals with a dash between (I-V-vi-IV; a numeral as for `numerals`), "
-                        f"{changes.MOST} at most; all = {' '.join(changes.TEN)}. One shorter than the longest says one of its chords twice")
+    w = sub.add_parser("changes", help="progressions songs have, a whole one a question: its chords typed, as many of them as --gaps")
+    w.add_argument("loops", nargs="*", metavar="NUMBER",
+                   help=f"which progressions to ask, by their numbers in \"50 Chord Progressions\": the first and the last (1 10), or one alone; "
+                        f"{len(changes.LOOPS)} of them, {min(changes.LOOPS)} to {max(changes.LOOPS)}, the three blues left out")
+    w.add_argument("--gaps", metavar="N", help="how many chords of a progression are left out and typed: 1 or more, or all. A chord is the number of its root and what kind it is: "
+                                               "4 major, 6m minor, 57 seventh, 1M7 major seventh, 2m7 minor seventh (1 5 6m 4)")
     w.add_argument("--hearings", type=int, help="times a progression is played before the answer")
-    chord_flags(w, "smooth by itself: the first chord of a progression in any position, each one after it one of the two close chords nearest the chord before")
     w.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
     w.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
     w.add_argument("--minutes", type=float)
     w.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
     w.add_argument("--bpm", type=float)
-    w.add_argument("--answer", help="spoken: each numeral said over its chord as the progression comes again; visual: no voice, the progression's name shown")
     session_flags(w)
 
     s = sub.add_parser("stats", help="the last exercise played: right%% as a moving average, degree and chord confusions")
@@ -390,7 +389,7 @@ def play(mode, a, run=None):
         counts = [scorer.count(config["keys"], it) for it in items]      # the keys each question takes
         read = reader(mode, config)
         status = lambda cur, n, keys, revealed: mode.status(  # noqa: E731
-            cur, n, scorer.words(keys, counts[max(cur, 1) - 1], getattr(read, "ends", None)) if read else scorer.typed(keys, keymap, counts[max(cur, 1) - 1], config.get("erase")), dict(config, keys=counts[max(cur, 1) - 1]),
+            cur, n, scorer.words(keys, counts[max(cur, 1) - 1], getattr(read, "ends", None)) if read else scorer.typed(keys, keymap, counts[max(cur, 1) - 1], config.get("erase")), dict(config, keys=counts[max(cur, 1) - 1], question=items[max(cur, 1) - 1]),
             items[cur - 1] if revealed else None)
         widest = [mode.status(len(items), len(items), [label] * max(counts), dict(config, keys=max(counts)), item).split("\n")
                   for label in set(keymap.values()) for item in (None, dict(truth=label, meta={}))]

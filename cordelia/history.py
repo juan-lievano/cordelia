@@ -40,7 +40,7 @@ SETTINGS = {
                      ("range", harmony.range_name), ("voicing", changes.voicing_word),
                      *[(name, lambda c, name=name: str(c.get(name, "no"))) for name in ("bass", "arpeggio", "drone", "hearings", "think")],
                      ("cadence", lambda c: str(c.get("cadence", 0))), BPM, MINUTES, ("answer", lambda c: c["answer"]), ("voice", lambda c: c.get("voice", "")), KEYS],
-    "changes": [("progressions", lambda c: changes.short(c["progressions"])), ("range", harmony.range_name), ("voicing", changes.voicing_word),
+    "changes": [("progressions", changes.listed), ("gaps", lambda c: changes.gaps_text(c) if "loops" in c else ""), ("range", harmony.range_name), ("voicing", changes.voicing_word),
                 *[(name, lambda c, name=name: str(c.get(name, "no"))) for name in ("bass", "arpeggio", "drone", "hearings", "think")],
                 ("in bars", lambda c: "yes" if c.get("bars") else "no"),
                 ("cadence", lambda c: str(c.get("cadence", 0))), BPM, MINUTES, ("answer", lambda c: c["answer"]), ("voice", lambda c: c.get("voice", "")), KEYS],

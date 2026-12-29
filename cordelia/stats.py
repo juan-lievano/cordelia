@@ -141,7 +141,7 @@ def report(con, mode="all", degrees=None, key=None, tag=None, most=None):
     if trend is not None:
         b, se = trend
         title += f" · trend {sig2(b, '+')} ± {sig2(se)} pp / hour"
-    labelled = hasattr(DRILLS.get(ex_rows[0]["mode"]), "LABELS")     # one label an answer: a matrix makes sense
+    labelled = hasattr(DRILLS.get(ex_rows[0]["mode"]), "LABELS") and ex_rows[-1]["config"].get("keys", 1) == 1     # one label an answer: a matrix makes sense
     hist = box(title, histogram(ex_rows, first, bars, slot, window, short=labelled))   # and its boxes get the height the histogram gives up
     blocks = [hist]
     if labelled:
