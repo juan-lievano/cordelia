@@ -397,7 +397,7 @@ and iii over it is the tonic's major seventh in all but name. `--drone yes`
 holds the tonic as under the degrees. Each way of keeping the key is another
 exercise in the stats. Each question is one chord of the list,
 sounded as the chords drill sounds one (the four flags above; here
-`--arpeggio none` at first), two beats to answer in (the chord fading, a click on each), the numeral said or
+`--arpeggio none` at first; `--hearings 2` has it twice, one after the other, and is another exercise in the stats), two beats to answer in (the chord fading, a click on each), the numeral said or
 shown, the chord again, a beat of rest. No clicks: the drone fills the gaps.
 
 The list is the exercise, any Roman numerals. A numeral is spelt against

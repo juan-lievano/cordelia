@@ -258,12 +258,12 @@ class Player:
     """Writes chords into a score, at `beat` seconds a beat: the question's sound and, once the
     answer is given, the chord again, each as --arpeggio says."""
 
-    def __init__(self, score, beat, arpeggio, level=1.0, bass=1.0, bassed=False, clicks=0.0):
+    def __init__(self, score, beat, arpeggio, level=1.0, bass=1.0, bassed=False, clicks=0.0, hearings=1):
         """`level`: every note against the chords drill's; `bass`: the lowest note of a chord against the
         rest of it; `bassed`: the chords come with a bass note under them (voicing's `bass`), their first; `clicks`: the level
         of a click on each beat of a question's pause, for a drill that has no clicks of its own."""
         self.score, self.beat, self.arpeggio_when, self.level, self.bass, self.bassed = score, beat, arpeggio, level, bass, bassed
-        self.clicks = clicks
+        self.clicks, self.hearings = clicks, hearings      # hearings: times the question's sound is played before the answer
 
     def note(self, t, dur, midis, i, level, bassed=None, tail=0):
         """Note `i` of a chord: the bass note in the bass voice at its own level, the others
@@ -302,12 +302,16 @@ class Player:
         return end
 
     def ask(self, t, midis, tail=0):
-        """The question: the chord, the chord then its arpeggio, or the arpeggio alone, the last
-        of them fading through `tail` beats more. Returns next_t, the tail not counted."""
+        """The question: the chord, the chord then its arpeggio, or the arpeggio alone, `hearings` times one
+        after the other, the last of them fading through `tail` beats more. Returns next_t, the tail not counted."""
         broken = self.arpeggio_when in ("before", "only")
-        if self.arpeggio_when != "only":
-            t = self.block(t, midis, tail=0 if broken else tail)
-        return self.arpeggio(t, midis, tail) if broken else t
+        for left in reversed(range(self.hearings)):
+            last = 0 if left else tail
+            if self.arpeggio_when != "only":
+                t = self.block(t, midis, tail=0 if broken else last)
+            if broken:
+                t = self.arpeggio(t, midis, last)
+        return t
 
     def again(self, t, midis):
         """The chord once the answer is given: the arpeggio when that is where it goes, else the chord. Returns next_t."""
@@ -315,7 +319,7 @@ class Player:
 
     def ask_beats(self, n):
         """How long the question of an n-note chord is."""
-        return (CHORD_BEATS if self.arpeggio_when != "only" else 0) + (self.arpeggio_beats(n) if self.arpeggio_when in ("before", "only") else 0)
+        return self.hearings * ((CHORD_BEATS if self.arpeggio_when != "only" else 0) + (self.arpeggio_beats(n) if self.arpeggio_when in ("before", "only") else 0))
 
     def again_beats(self, n):
         return self.arpeggio_beats(n) if self.arpeggio_when == "after" else CHORD_BEATS

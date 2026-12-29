@@ -99,6 +99,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--cadence 4`              | cadence again every 4 questions (last; 4), 0: start only |
 |                | &nbsp;&nbsp;`--key D Eb`               | as degrees                                      |
 |                | &nbsp;&nbsp;`--voicing` `--bass` `--arpeggio` `--range` | as chords (arpeggio at first: none) |
+|                | &nbsp;&nbsp;`--hearings 2`             | times the chord is heard before the answer (last; 1) |
 |                | &nbsp;&nbsp;`--answer spoken`          | the numeral said (last; visual)                 |
 |                | &nbsp;&nbsp;`--minutes 5` `--bpm 70`   | (last; 4, 60)                                   |
 |                | &nbsp;the answer | typed out, capitals and all: `V7` `ii` `viio`; backspace |

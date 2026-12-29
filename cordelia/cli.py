@@ -1,9 +1,11 @@
 """cordelia: ear training that writes down every answer. The drills are `degrees`, `melody`, `chords`, `numerals`, `progressions` and `changes`. See README.md."""
 
 import argparse
+import difflib
 import json
 import os
 import random
+import re
 import shutil
 import signal
 import subprocess
@@ -99,6 +101,7 @@ def main(argv=None):
                         "V7/ii for the V7 of ii; " + ", ".join(f"{w} = {' '.join(l)}" for w, l in numerals.SHORTHANDS.items()))
     ask_flag(n)
     chord_flags(n)
+    n.add_argument("--hearings", type=int, help="times a chord is played before the answer, one after the other (each with its arpeggio, when --arpeggio has one before)")
     n.add_argument("--drone", help="yes: the tonic held under everything; no: the cadence is all that says the key")
     n.add_argument("--cadence", type=int, metavar="N", help="the key's cadence again before every N questions; 0: at the start alone")
     n.add_argument("--minutes", type=float)
@@ -179,10 +182,20 @@ def main(argv=None):
             return p.print_help()
         argv = [last[0]]
     a, extra = p.parse_known_args(argv)
-    if extra:       # argparse would blame the top-level usage; the subcommand's is the useful one
-        listed = [x.metavar for x in sub.choices[a.cmd]._actions if not x.option_strings and x.nargs == "*" and x.metavar]
+    if extra:       # argparse would blame the top-level usage, and print all of it
+        parser = sub.choices[a.cmd]
+        flags = {o: x for x in parser._actions for o in x.option_strings if x.help != argparse.SUPPRESS}
+        wrong = [x for x in extra if x.startswith("-") and not re.fullmatch(r"-[\d.]+", x)]
+        if wrong:       # a flag it does not have: the nearest one it has, and what that one takes
+            lines = []
+            for w in wrong:
+                near = difflib.get_close_matches(w.split("=")[0], flags, n=1, cutoff=0.75)
+                lines.append(f"no flag {w}" + (f": did you mean {near[0]}?\n  {near[0]}  {flags[near[0]].help}" if near else ""))
+            print(f"cordelia {a.cmd}: " + "\n".join(lines) + f"\ncordelia {a.cmd} --help lists the flags", file=sys.stderr)
+            sys.exit(2)
+        listed = [x.metavar for x in parser._actions if not x.option_strings and x.nargs == "*" and x.metavar]
         how = f"the {listed[0].lower()}s are typed by themselves, no flag before them: cordelia {a.cmd} {EXAMPLES.get(a.cmd, '...')}; " if listed else ""
-        sub.choices[a.cmd].error(f"unrecognized arguments: {' '.join(extra)}  ({how}--help lists the flags)")
+        parser.error(f"unrecognized arguments: {' '.join(extra)}  ({how}--help lists the flags)")
     if a.cmd in MODES:
         return cmd_session(MODES[a.cmd], a)
     if a.cmd == "focus":

@@ -127,7 +127,7 @@ RANGE = harmony.RANGES["wide"]     # where the drill starts: a chord of a key is
 # that day; the sessions before have none and are 0). With `--drone no` it is what keeps the key in the ear: the drone
 # is a note of its own under every chord, so iii over it is the tonic's major seventh in all but name. So a drill
 # starts with no drone and the cadence every 4 (at first, for a few hours, the drone and no cadence again).
-DEFAULTS = dict(minutes=4.0, key_pool=["all"], bpm=60.0, numerals=SHORTHANDS["major"], ask_inversion="no", drone="no", cadence=4, voice="default", answer="visual",
+DEFAULTS = dict(minutes=4.0, key_pool=["all"], bpm=60.0, numerals=SHORTHANDS["major"], ask_inversion="no", hearings=1, drone="no", cadence=4, voice="default", answer="visual",
                 **dict(harmony.DEFAULTS, arpeggio="none"))
 
 
@@ -307,7 +307,8 @@ def exercise(config, brief=False):
     """What the session drilled, after the mode name in the stats: its list (`brief`: by its
     shorthand), then what of the voicing and the arpeggio changes what is heard before the
     answer, and whether there was no drone."""
-    return ((short if brief else " ".join)(config["numerals"]), *harmony.exercise(config), *context(config))
+    return ((short if brief else " ".join)(config["numerals"]), *harmony.exercise(config),
+            *([f"heard {config['hearings']}x"] if config.get("hearings", 1) > 1 else []), *context(config))
 
 
 def context(config):
@@ -322,7 +323,7 @@ def context(config):
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config) + (" minor" if minor(config["numerals"]) else " major")), ("chords", " ".join(config["numerals"])),
-            ("inversion asked", config.get("ask_inversion", "no")), *harmony.settings(config), ("drone", config["drone"]), cadence_row(config), ("bpm", f"{config['bpm']:g}"),
+            ("inversion asked", config.get("ask_inversion", "no")), *harmony.settings(config), ("hearings", f"{config.get('hearings', 1)}"), ("drone", config["drone"]), cadence_row(config), ("bpm", f"{config['bpm']:g}"),
             ("answer", config["answer"]), ("voice", "none" if config["answer"] == "visual" else config.get("voice", "default"))]
 
 
@@ -351,8 +352,10 @@ def configure(a, last_config, rng):
         raise SystemExit(f"--drone is {' or '.join(DRONES)}")
     if a.cadence < 0:
         raise SystemExit("--cadence is a number of questions, or 0 for the start alone")
+    if a.hearings < 1:
+        raise SystemExit("--hearings must be at least 1")
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, numerals=list(numerals),
-                  **asking(a), **harmony.configure(a, last_config, RANGE), drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=1)
+                  **asking(a), **harmony.configure(a, last_config, RANGE), hearings=a.hearings, drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=1)
     check_range(config)
     return config
 
@@ -398,7 +401,11 @@ class Builder:
         tonic = tonic_midi(parse_key(config["key"]))
         # the drone as under the degrees: its root two octaves under the middle-register tonic
         self.score = Score(drone={"midi": tonic - 24} if config["drone"] == "yes" else None, voice=bank.name)
-        self.player = harmony.Player(self.score, self.beat, config["arpeggio"], LEVEL, BASS, harmony.bassed(config), CLICK_LEVEL)
+        self.player = harmony.Player(self.score, self.beat, config["arpeggio"], LEVEL, BASS, harmony.bassed(config), CLICK_LEVEL, self.hearings())
+
+    def hearings(self):
+        """Times the player plays a chord over before the answer."""
+        return self.config.get("hearings", 1)
 
     def voice_beats(self, numeral):
         return 0 if self.visual else max(1, math.ceil((self.bank.seconds(clip(numeral)) - SPOKEN_OVER) / self.beat))

@@ -34,7 +34,7 @@ SETTINGS = {
                ("voicing", lambda c: harmony.voicing_words(chords.read(c))), *[(name, lambda c, name=name: chords.read(c).get(name, "no")) for name in ("bass", "arpeggio", "root")],
                BPM, MINUTES, ("answer", lambda c: chords.read(c)["answer"]), ("voice", lambda c: c.get("voice", ""))],
     "numerals": [("chords", lambda c: numerals.short(c["numerals"])), ("inversion asked", lambda c: c.get("ask_inversion", "no")), ("range", harmony.range_name), ("voicing", harmony.voicing_words),
-                 *[(name, lambda c, name=name: c.get(name, "no")) for name in ("bass", "arpeggio", "drone")],
+                 *[(name, lambda c, name=name: c.get(name, "no")) for name in ("bass", "arpeggio", "drone")], ("hearings", lambda c: str(c.get("hearings", 1))),
                  ("cadence", lambda c: str(c.get("cadence", 0))), BPM, MINUTES, ("answer", lambda c: c["answer"]), ("voice", lambda c: c.get("voice", "")), KEYS],
     "progressions": [("chords", lambda c: numerals.short(c["numerals"])), ("length", lambda c: str(c["length"])), ("from", lambda c: c.get("source") or ""), ("inversion asked", lambda c: c.get("ask_inversion", "no")),
                      ("range", harmony.range_name), ("voicing", changes.voicing_word),

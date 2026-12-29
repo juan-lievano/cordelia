@@ -189,6 +189,10 @@ def status(current, n, typed, config, item=None):
 
 
 class Builder(numerals.Builder):
+    def hearings(self):
+        """1: a progression's hearings are whole progressions, played here, and the player plays each chord once."""
+        return 1
+
     def clicks(self, t, beats=CLICK_BEATS):
         for _ in range(beats):
             self.score.notes.append(Note(t, 0.03, 84, CLICK_LEVEL, voice="click"))
