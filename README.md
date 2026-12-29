@@ -22,15 +22,10 @@ python3 -m cordelia degrees                        # the same, from the repo
 python3 -m cordelia degrees 1 2 b3 4 5 b6 b7 --key D Eb E   # a key drawn from these each session (all = the twelve); any list of degrees is an exercise; minor = this list, all = the twelve
 python3 -m cordelia degrees 1 2 5 6                # a list never typed before is a new exercise from this session on
 python3 -m cordelia degrees minor --range 0 12     # semitones under and over the tonic: here the tonic up to its octave (at first 5 17, as it always was)
-python3 -m cordelia degrees --voice Samantha       # any `say -v ?` voice
-python3 -m cordelia focus minor --minutes 3 --run 21   # 7 rounds of 3 min, each focused on the latest trouble
-python3 -m cordelia focus minor --on b3 4          # half the questions on b3 and 4, the other half the usual mix
-python3 -m cordelia focus                          # the last focus session's settings, its --run too
 python3 -m cordelia degrees --tag headphones       # sticky, like teepee; --tag none clears
-python3 -m cordelia degrees --midi t.mid           # also write the score as MIDI
 python3 -m cordelia chords --ambient --minutes 60   # any mode: the same audio, no keys read, nothing recorded
-python3 -m cordelia melody                         # the last melody session's settings (at first: 5 min, four notes on 1 to 5, mostly stepwise, 55 BPM), sung back
-python3 -m cordelia melody 1 2 b3 4 5 --length 3 --spread 0.5 --key G --singer chengu
+python3 -m cordelia melody                         # the last melody session's settings (at first: 5 min, four notes on 1 to 5, mostly stepwise, 55 BPM), its degrees said after
+python3 -m cordelia melody 1 2 b3 4 5 --length 3 --key G
 python3 -m cordelia melody minor --length 4 8 --tunes essen/europa   # whole phrases of folk songs, four to eight notes, not drawn notes (--tunes none: drawn again)
 python3 -m cordelia melody minors --with b3 7 --tunes bach   # only melodies that have a b3 and a 7 (--with none: any)
 python3 -m cordelia melody minor --range low       # = E1 0 12, a bass line: the tonic (E1 to Eb2) up to its octave (high = G4 0 12)
@@ -112,38 +107,28 @@ and the numbers are stored: `narrow` (G3 0 11) is the list once, the tonic up to
 `middle` (G3 5 17) the fifth under the tonic to the fourth over its octave; `wide` (G3 12 24)
 three octaves, the one under the tonic and the two over it; `low` (E1 0 12) and `high`
 (G4 0 12) the tonic to its octave, in the bass and an octave over the middle. A range other than G3 5 17 is an exercise of its own in the
-stats. One that sits under C3 is played in the bass voice, the drone an octave up; a sung
-answer needs a range the singer has (C3 to B5). Since 2026-11-14: before, every session was
+stats. One that sits under C3 is played in the bass voice, the drone an octave up. Since 2026-11-14: before, every session was
 `middle`, which is still where a session with no range since starts. Every degree is equally
 likely except degree 1, asked half as often, whichever of its notes in the range (before 2026-11-15 ♭5, with one note in the middle range, came half as often too); nothing is avoided but the exact
 same question twice in a row. Esc stops;
 everything before it is kept.
 
-`cordelia focus` asks degrees questions with the mix shifted toward what goes
-wrong, and is a drill of its own: its sessions are never pooled with `degrees` ones in an analysis. By default (auto) it looks at each degree's own latest 40 questions on
-the same list, so a degree that has come up rarely rests on as much evidence
-as one that comes up often, and asks each in proportion to its miss rate,
-(missed + 1) / (asked + 2): the mean of a Beta(right + 1, missed + 1) belief
-about its recall, which more answers make surer but never more extreme
-(`--by f1`, 1 − F1, was tried and dropped on 2026-11-12). `--by thompson`
-asks each degree as often as the chance that it is the weakest (Thompson
-sampling, computed once a round from 20,000 seeded draws): Betas from the
-list's latest 80 questions, so a degree with few answers among them stays
-uncertain and gets explored; it leans much harder and moves more from round
-to round. Equal skill on every degree is an even mix under both, 1
-included; no degree gets under 4%. The questions are the list's in plain degrees and focus sessions alike. `--on b3 4` instead asks half the
-questions evenly over the list and half evenly over degrees of your choosing
-(they must be in the list); `--on` with nothing after it goes back to auto. Its
-sessions are stored under mode `focus`. Focus keeps its own settings: everything left off is the last focus session's
-(before the first, the last degrees session's), `--run` included, and plain
-`cordelia degrees` remembers only its own sessions. The config stores how the focus was
-chosen, the part of the questions each degree got and, for auto, the counts
-behind it.
+There are fewer flags since 2026-12-28. A setting that lost its flag is what it was last played at
+(a drill's `FROZEN`): the system voice says the answers, a melody drawn by notes moves mostly by step
+(spread 0.2) and has its height marked under the answer, a melody and a progression have two beats of
+clicks before the answer, and `chords` sounds the root alone before each chord. `--seed`, `--midi` and
+`--keep-wav` are gone, and so is the answer sung by a recorded singer (`--answer sung`, `--singer`).
+Sessions played before keep their settings, and the stats and history read them as they were.
+
+`cordelia focus` was a drill until 2026-12-28: degrees questions with the mix shifted toward the
+degrees missed most (each in proportion to its miss rate over its latest 40 questions, or with
+`--by thompson` to the chance it was the weakest, or half the questions on degrees chosen with `--on`).
+Its sessions are stored under mode `focus`, the config saying how the mix was chosen, and are a drill of
+their own in the stats (`stats --mode focus`, `history focus`), never pooled with `degrees` ones.
 
 `--run 20` (any drill) plays rounds of `--minutes` back to back until about
 that long; `--run 0` is one session. Each round is an ordinary session, set
-up afresh (a new key; with an auto focus, a new focus from the answers so
-far, this round's included). Each round's session box is written over the
+up afresh (a new key). Each round's session box is written over the
 last one in place (cursor moves, like the question panel), the round in its
 title; the next round renders on the line under it, and after the last one
 line gives the run's right count. Esc ends the run after its round.
@@ -167,8 +152,9 @@ beats 7-10    the melody again
 beats 11-12   clicks
 beats 13-16   the melody once more
 beats 17-20   clicks, to think
-beats 21-24   the answer, sung a note a beat   — "do re mi do", on the melody's own pitches
-beat  25      rest (two beats until 2026-11-14)
+beats 21-24   the answer, said a degree a beat   — "one two three one"
+beats 25-28   the melody once more
+beat  29      rest (two beats until 2026-11-14)
 ```
 
 Sessions before 2026-11-08 had four clicks between hearings; the commit
@@ -186,39 +172,30 @@ so `space space 5 1` answers the last two alone. A note past the last starts
 the answer over, backspace (or ctrl+h) takes the last note back, ctrl+w,
 ctrl+u or option+backspace clear the answer (since 2026-12-03; before,
 backspace cleared it, and old sessions are still scored so), and what stands
-when the singing starts is the answer, stored as `1 2 b3 1`, so a note can
-be right on its own in the stats. The singing comes from the
-solfege samples in `solfege_samples/` (fixed-do, one syllable per
-semitone): each note is the singer's nearest sample of that syllable,
-pitched to the note by TD-PSOLA (`cordelia/psola.py`), which moves the
-pitch and leaves the singer's speed and vowel alone, so any key sounds
-like her, a sample pitched six semitones at most.
-`--singer`
-picks `jennifer` (default) or `chengu`, who sings every melody that stays within
-the notes they recorded; one that does not is sung by the other, or note by note by
-whoever recorded each (jennifer's samples are C3 to B5, chengu's C2 to B4, of which he is
-given G2 up: lower they are not pleasant), and a melody
-with a note under G2 or over B5, and every melody of a bass line (a range whose middle is under C3), is spoken instead, a degree a beat ("one, flat three"):
-since 2026-11-14, before which a note up to six semitones past a singer's range was still
-sung. `--answer spoken` has every melody spoken (since 2026-11-15; `sung` is the usual). A spoken answer is followed by the melody played once more, a note a beat (since 2026-11-16), so the degrees just said can be heard on their pitches. `--answer visual` (since 2026-11-20, in degrees too) has no voice: the answer is written on the screen while the melody, or the note, is played once more. The sung clips are made once per
-note under `data/voices/sung-<singer>/`.
+when the answer starts is the answer, stored as `1 2 b3 1`, so a note can
+be right on its own in the stats. The answer is the degrees said, a beat each ("one, flat three"), then the
+melody played once more, a note a beat, so the degrees just said can be heard on their pitches;
+`--answer visual` (since 2026-11-20, in degrees too) has no voice: the answer is written on the screen
+while the melody, or the note, is played once more. Until 2026-12-28 a melody was sung back in solfege
+on its own pitches by default (`--answer sung`: a recorded singer's samples, pitched to each note), and
+the questions of those sessions say `sung` in their meta.
 
 The recipe is given on the command line, as in the degrees mode: the
 degrees a melody may use (any of the twelve, and the same shorthands),
 `--range` for how far under and over the tonic, as in the degrees mode, `--length` for how
-many notes, `--spread` for how far a move tends to go (to any other note,
-one d positions away weighing spread^(d-1): 0 is steps only, 1 any other
-note equally; the first note is uniform), and `--hearings` for
-how many times a melody is played before the answer, `--tunes` for melodies taken from songs (below), and `--think` for the beats of clicks before the answer (4, the only choice until 2026-11-18; not part of the exercise the stats group by). A melody is drawn from every note of
+many notes, `--hearings` for
+how many times a melody is played before the answer, and `--tunes` for melodies taken from songs (below). A drawn melody
+moves to any other note, one d positions away weighing spread^(d-1) with the spread 0.2 (mostly steps, the odd third;
+`--spread` until 2026-12-28), its first note uniform; two beats of clicks come before the answer (`--think` until then). A melody is drawn from every note of
 the list within the range (at first `narrow`: the tonic, G3 to F#4, up to the seventh), its first note any degree equally. A
 range that sits under C3 (`low`: the tonic, E1 to Eb2, up to its octave) is a bass line:
 played with a fuller tone, the drone an octave up, and its answers spoken. Since 2026-11-14:
 before, `--octaves` (1, 2 or 3) and `--register` (low, middle, high) put the list that many
 times over up from a tonic, and `8` in the list put the tonic on top. An
 answer is the degrees in any octave, and the melody is shown that way once
-sung (`1 7 5 6 1 6`), with `--shape slabs` or `--shape braille` a mark under
-each note as high as the note is above the melody's lowest (a level per scale step, 8 or 4 to
-a row; `none` turns it off). The five together, the range only when it is not `narrow`, are the exercise the stats group
+given (`1 7 5 6 1 6`), a mark under
+each note as high as the note is above the melody's lowest (a level per scale step, 4 to
+a row). The five together, the range only when it is not `narrow`, are the exercise the stats group
 by, so `cordelia melody 1 2 b3 4 5` is a new exercise the first time it is
 typed, and so is `--length 5` or `--hearings 2` on a list already played. The two numbered
 levels of 2026-11-03 to 11-05 were rewritten into recipes (level 2 is the
@@ -353,10 +330,10 @@ what is not said is close, in root position.
 --range middle | wide | C3 B4   the lowest and highest root: middle is F3 to E4, wide C3 to B4
 ```
 
-`chords` alone has one more, since a chord in a key has the key to be heard from:
+`chords` alone has the root first, since a chord in a key has the key to be heard from (always, since 2026-12-28; `--root no | yes` before):
 
 ```
---root no | yes                 yes: the chord's root alone for a beat before the chord, a place to hear the
+the root                        the chord's root alone for a beat before the chord, a place to hear the
                                 chord from, and on under the chord and its arpeggio, in the sustained
                                 voice, until the answer. The lowest root the chord has, so an inverted chord
                                 stays inverted; the time to answer is counted from the chord. It comes
@@ -491,7 +468,7 @@ To `numerals` what `melody` is to `degrees`: `--length` chords of the list
 in a row (4 at first), each two beats, after the tonic again in two octaves
 (the lower then the upper, half a beat each, and a beat of rest; since 2026-12-05, before every progression but
 the first and one the cadence comes before), heard `--hearings` times (2) with two
-clicks between, `--think` beats of clicks (4), then the progression once
+clicks between, two beats of clicks (`--think` until 2026-12-28), then the progression once
 more as its numerals show under the ones typed (`--answer spoken`: each
 said over its chord), and a beat of rest. The numerals are written out as in
 `numerals`, a space between them and `-` for a chord passed; a chord past
@@ -594,7 +571,7 @@ are in the question's record (`meta.numerals`).
 
 `data/cordelia.db` in the checkout (gitignored; `CORDELIA_DATA_DIR`
 overrides it), plus `data/sessions/<id>.score.json` and `<id>.key.jsonl`
-per session; `--keep-wav` keeps the audio too. Once a week, as a session starts, a copy of
+per session. Once a week, as a session starts, a copy of
 the database is left beside it (`data/cordelia.db.bak-<date>`, since 2026-12-07); none is
 ever deleted.
 
@@ -704,7 +681,7 @@ session's config as one of today's. Everything else — rendering,
 collecting, scoring, storage — is shared. The synth is a package with one
 file per voice (`tone`, `chord`, `click`, `drone`) and the mixer in
 `synth/mix.py`; a `Note` names its voice, and a new timbre is a new file
-plus a line in `VOICES`. A score is instrument-agnostic: `--midi` writes it as a
+plus a line in `VOICES`. A score is instrument-agnostic: `Score.to_midi` (`--midi` until 2026-12-28) writes it as a
 Standard MIDI File (notes per instrument, the drone as one long note, the
 spoken labels as lyric events) for any soundfont; a voice bank is just a
 directory of `<label>.wav` under `data/voices/<name>/`, so a sung or
@@ -716,7 +693,7 @@ sampled voice can replace the spoken one.
 **A melody generator that moves as tunes do** (noted 2026-11-20; `--tunes`, 2026-12-08,
 deals the tunes themselves, so this may never be needed). A new
 generator of its own, to choose beside today's, not a setting of it. Today's
-draws each next note by `--spread` alone: any other note, each scale note
+draws each next note by its spread alone: any other note, each scale note
 further away `spread` times as likely. What tunes do that no spread gives:
 
 - the same note again, about a fifth of a tune's moves (never dealt today);
@@ -746,9 +723,9 @@ in the soprano are older than Bach; the lower voices are his own), counted 2026-
 
 ### Samples, data, lineage
 
-`solfege_samples/` (not in the repo) holds the note folders of
-https://github.com/wcgbg/solfege-samples, `samples/*/notes*`, one sung
-syllable per semitone, fixed-do. `data/` (not in the repo either) is the
+`solfege_samples/` (not in the repo) held the note folders of
+https://github.com/wcgbg/solfege-samples, one sung
+syllable per semitone, for the sung answers there were until 2026-12-28; nothing reads it now. `data/` (not in the repo either) is the
 record: whatever syncs the checkout syncs it.
 
 Grew out of https://github.com/juan-lievano/ambient-ear-training, where

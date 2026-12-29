@@ -69,6 +69,7 @@ THINK_BEATS = BAR                  # of louder clicks between the last hearing a
 # hearings: how many times a progression is played before the answer.
 DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, progressions=TEN, hearings=1, smooth="no",
                 drone="no", cadence=4, voice="default", answer="visual", **dict(harmony.DEFAULTS, arpeggio="none"))
+FROZEN = dict(voice="default")     # settings no flag sets any more (2026-12-28)
 
 
 def parse_progressions(words):

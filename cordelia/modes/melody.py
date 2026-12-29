@@ -1,13 +1,13 @@
-"""Short melodies over a drone, sung back by a voice.
+"""Short melodies over a drone, their degrees said or shown after each.
 
 The session opens with the key's cadence in four voices over the drone (I IV I V7 I, or
 the same in minor, or the natural minor's own i VI VII i), so the key is set before anything is asked. Each question
 is one melody of a few quarter notes, played a few times with a bar of
-clicks between, then a bar of clicks to think, then sung back in solfege on
-its own pitches. You type the degrees, one key per note, the space bar for
+clicks between, then a bar of clicks to think, then its degrees are said, a beat each
+(`--answer visual`: shown), and it is played once more. You type the degrees, one key per note, the space bar for
 a note you pass on; a note past the last starts the answer over, backspace
 takes the last one back, ctrl+w (or ctrl+u, or option+backspace) clears it,
-and what stands when the singing starts is the answer.
+and what stands when the answer starts is the answer.
 
 The exercise is described on the command line, as in the degrees mode:
 which degrees a melody may use (any of the twelve), how far under and over the tonic,
@@ -23,10 +23,10 @@ from .. import tunes
 from ..score import Clip, Note, Score
 from ..scorer import EACH, PASS
 from ..staff import spell
-from ..voice import MAX_SHIFT, SINGERS, SYLLABLE, Choir, sampled, shift, sung_label
+from ..voice import VoiceBank
 from .degrees import keymap as degrees_keymap
 from .degrees import (ANSWERS, GAP, KEYS, RANGES, SEMITONES, SPOKEN, bass, both_ways, check_range, flat_hint, in_range,
-                      sung_hint, parse_degrees, parse_range, range_name, range_words, short, span, span_text)
+                      parse_degrees, parse_range, range_name, range_words, short, span, span_text)
 from .tonal import FLAT_ROW, NOTE_NAMES, draw_key, key_pool, key_text, parse_key, tonic_midi
 
 NAME = "melody"
@@ -59,19 +59,20 @@ RANGE = RANGES["narrow"]       # what a melody session had before there were ran
 # hearings: how many times a melody is played before the answer;
 # think: the beats of clicks between the last hearing and the answer.
 DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=55.0, degrees=("1", "2", "3", "4", "5"), length=4, spread=0.2, tunes="none", need=[],
-                hearings=3, think=4, singer="jennifer", shape="none", answer="sung")
+                hearings=3, think=4, shape="none", answer="spoken")
+FROZEN = dict(spread=0.2, think=2, shape="braille")      # settings no flag sets any more (2026-12-28), as they were last played
 
-# --shape: under the sung melody, a mark under each note as high as the note is above the
+# shape: under the melody's answer, a mark under each note as high as the note is above the
 # melody's lowest, a level per scale step; the levels a character has, low to high. A row of
 # them is added for every that many steps the session's notes span. The slabs' middle six
 # are Unicode 13 (U+1FB76 on), which not every terminal draws.
 SHAPES = dict(none="", slabs="▁🭻🭺🭹🭸🭷🭶▔", braille="⣀⠤⠒⠉")
 
 # A question, in beats: the melody, then two clicks and the melody again
-# for each further hearing, a bar of clicks to think, the answer sung a
-# note a beat (or spoken a degree a beat, then the melody once more; or only the melody once more), and a beat of rest.
+# for each further hearing, a bar of clicks to think, the answer spoken a degree a beat, then the melody once more
+# (or only the melody once more), and a beat of rest.
 CLICK_BEATS = 2                # between hearings; since 2026-11-08, 4 before
-ANSWER_CLICK_BEATS = DEFAULTS["think"]   # between the last hearing and the answer, unless --think says (since 2026-11-18)
+ANSWER_CLICK_BEATS = DEFAULTS["think"]   # between the last hearing and the answer, unless the config's `think` says (since 2026-11-18)
 REST_BEATS = 1                 # after the answer; 2 until 2026-11-14
 INTRO_BEATS = 1                # the drone's fade-in, then the cadence, then the questions
 CADENCE_REST_BEATS = 2         # after the cadence, before the first question
@@ -85,9 +86,6 @@ RING = 0.08
 NOTE_FADE = 0.20
 CHORD_RING = 0.25              # a chord of the cadence rings this long past its beats
 CLICK_LEVEL = 0.5
-SUNG_LEVEL = 1.3
-SUNG_OVERLAP = 0.06            # a sung note holds this far past the next one's vowel
-SUNG_RING = 1.5                # the last sung note rings this long at most
 
 # The cadence: chords a beat each, the last held, in the chords drill's struck tone, written
 # in four voices as a hymn's are: a bass, two inner voices, and on top a tune that comes down
@@ -140,34 +138,6 @@ def notes(config):
     return [m for _, m in in_range(config)]
 
 
-def near(config, midi):
-    """The singers with a sample of the note's syllable near enough to pitch to it."""
-    return [s for s in SINGERS if shift(s, SYLLABLE[label(config, midi)], midi) <= MAX_SHIFT]
-
-
-def able(config, midi):
-    """The singers who can sing the note as themselves: it is within what they recorded and
-    sing well (voice.SINGS), and a sample of its syllable is near. Since 2026-11-14; before, near was enough,
-    and a note up to six semitones past a singer's range was still sung. Nobody on a bass
-    line (since 2026-11-14, later that day): its answers are all spoken, where before those
-    of its melodies that stayed at G2 or over were sung, and it was silly to have only some."""
-    if bass(config) or config.get("answer") in ("spoken", "visual"):      # --answer spoken, since 2026-11-15; visual, since 2026-11-20
-        return []
-    return [s for s in near(config, midi) if sampled(s, midi)]
-
-
-def singers(config, midis):
-    """Who sings each note of a melody: the session's singer if she can all of it, else the
-    other if they can, else each note by whoever can (the session's singer first). None when
-    some note is nobody's: the melody is then spoken."""
-    order = sorted(SINGERS, key=lambda s: s != config.get("singer"))
-    whole = [s for s in order if all(s in able(config, m) for m in midis)]
-    if whole:
-        return [whole[0]] * len(midis)
-    each = [[s for s in order if s in able(config, m)] for m in midis]
-    return [who[0] for who in each] if all(each) else None
-
-
 def label(config, midi):
     """The degree a note is in the session's key, in any octave."""
     return LABEL[(midi - parse_key(config["key"])) % 12]
@@ -216,7 +186,7 @@ def settings(config):
              ("step", "any move" if config["step"] is None else f"{config['step']:g}"))
     return [("key", key_text(config)), ("degrees", " ".join(config["degrees"])), ("range", span_text(config)),
             ("length", f"{length_text(config)} notes"), moves, *([("with", " ".join(config["need"]))] if config.get("need") else []), ("hearings", f"{config['hearings']}"), ("think", f"{think(config)} beats"),
-            ("bpm", f"{config['bpm']:g}"), ("answer", config.get("answer", "sung")), ("singer", config.get("singer", "jennifer"))]
+            ("bpm", f"{config['bpm']:g}"), ("answer", config.get("answer", "sung"))]
 
 
 def think(config):
@@ -237,9 +207,6 @@ class Builder:
     def midi(self, degree, octave=0):
         return tonic_midi(self.pc) + DEGREES[degree] + 12 * octave
 
-    def sung(self, midi, singer):
-        return f"{singer}/{sung_label(label(self.config, midi), midi)}"
-
     def melody(self, t, midis):
         """The notes a beat each from t. Returns next_t."""
         for m in midis:
@@ -253,26 +220,15 @@ class Builder:
             t += self.beat
         return t
 
-    def sing(self, t, midis):
-        """The answer, a note a beat on its own pitch; each sung note's vowel
-        lands on the beat and holds a little under the next. A melody with a note nobody
-        can sing is spoken instead, a degree a beat, and then played once more (since
-        2026-11-16: the words have no pitch to check the answer against). With --answer visual
-        no voice at all: the melody is played once more as its degrees show. Returns next_t."""
-        who = singers(self.config, midis)
-        if who is None:
-            for m in [] if self.config.get("answer") == "visual" else midis:
-                self.score.clips.append(Clip(t, f"spoken/{label(self.config, m)}"))
-                t += self.beat
-            return self.melody(t, midis)
-        for i, (m, singer) in enumerate(zip(midis, who)):
-            clip = self.sung(m, singer)
-            lead = self.bank.lead(clip)
-            last = i == len(midis) - 1
-            dur = lead + (SUNG_RING if last else self.beat + SUNG_OVERLAP)
-            self.score.clips.append(Clip(t - lead, clip, SUNG_LEVEL, dur))
+    def say(self, t, midis):
+        """The answer: the degrees said, a beat each, and then the melody played once more (the words have
+        no pitch to check the answer against). With --answer visual no voice at all: the melody is played once more
+        as its degrees show. Until 2026-12-28 a melody could be sung back on its own pitches by a recorded singer
+        (--answer sung, the meta's `answer` of its questions). Returns next_t."""
+        for m in [] if self.config.get("answer") == "visual" else midis:
+            self.score.clips.append(Clip(t, label(self.config, m)))
             t += self.beat
-        return t
+        return self.melody(t, midis)
 
     def phrase(self, t, midis):
         """Question at t. Returns (window_end, next_t)."""
@@ -282,7 +238,7 @@ class Builder:
             t = self.melody(t, midis)
         t = self.clicks(t, think(self.config))
         window_end = t
-        t = self.sing(t, midis)
+        t = self.say(t, midis)
         return window_end, t + REST_BEATS * self.beat
 
     def cadence(self, t):
@@ -299,7 +255,7 @@ class Builder:
     def phrase_beats(self, midis):
         """How long the melody's question is: a spoken answer is the degrees, then the melody again."""
         hearings, notes = self.config["hearings"], len(midis)
-        answer = notes if singers(self.config, midis) or self.config.get("answer") == "visual" else 2 * notes
+        answer = notes if self.config.get("answer") == "visual" else 2 * notes
         return hearings * notes + (hearings - 1) * CLICK_BEATS + think(self.config) + answer + REST_BEATS
 
 
@@ -379,23 +335,11 @@ def draw(rng, config, count):
     return out
 
 
-def sung_labels(config):
-    """Every sung clip a session at this config could need."""
-    b = Builder(config, _NoBank())
-    return [b.sung(m, s) for m in notes(config) for s in able(config, m)]
-
-
-class _NoBank:
-    name = "none"
-
-
 def bank(config, data_dir):
-    """The singers' banks, with every clip the session can ask for."""
-    b = Choir(data_dir)
-    b.ensure(sung_labels(config))
-    among = notes(config)
-    if config.get("answer") != "visual" and not all(able(config, m) for m in among):
-        b.spoken.ensure({d: SPOKEN[d] for d in {label(config, m) for m in among}})
+    """The spoken bank, with every degree the session can say."""
+    b = VoiceBank("default", data_dir)
+    if config.get("answer") != "visual":
+        b.ensure({d: SPOKEN[d] for d in {label(config, m) for m in notes(config)}})
     return b
 
 
@@ -407,7 +351,7 @@ def configure(a, last_config, rng):
     if len(length) > 2 or length[0] < 1 or length[-1] < length[0]:
         raise SystemExit("--length is the notes of a melody (6), or with --tunes the fewest and the most (4 8)")
     if a.tunes == "none" and length[0] != length[-1]:
-        raise SystemExit(f"--length {length[0]} {length[-1]} is for --tunes; with --spread every melody is as long (--length {length[-1]})")
+        raise SystemExit(f"--length {length[0]} {length[-1]} is for --tunes; a drawn melody is always as long (--length {length[-1]})")
     length = length[0] if a.tunes == "none" else [length[0], length[-1]]
     need = [] if [str(w).lower() for w in a.need] == ["none"] else list(parse_degrees(["1" if w == "8" else w for w in a.need]))
     if not set(need) <= set(degrees):
@@ -429,10 +373,8 @@ def configure(a, last_config, rng):
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=bpm, degrees=list(degrees),
                   range=parse_range(range_words(a, last_config, RANGE)),
                   length=length, **(dict(spread=spread) if a.tunes == "none" else dict(tunes=a.tunes)),
-                  **(dict(need=need) if need else {}), hearings=hearings, think=a.think, singer=a.singer, shape=a.shape, answer=a.answer,
+                  **(dict(need=need) if need else {}), hearings=hearings, think=a.think, shape=a.shape, answer=a.answer,
                   keys=length if a.tunes == "none" else EACH, erase="one")      # backspace takes back one note, since 2026-12-03; the whole answer before
-    if a.singer not in SINGERS:
-        raise SystemExit(f"singer {a.singer!r}: choose from {', '.join(SINGERS)}")
     check_range(config, 2)      # two notes to move between
     if "tunes" in config and len(set(dealt(config))) < 2:
         raise SystemExit(f"--tunes {a.tunes}: its songs have fewer than two phrases of {length_text(config)} notes on these degrees in this range"
@@ -441,11 +383,9 @@ def configure(a, last_config, rng):
 
 
 def hint(config, width):
-    """The keys, the pass and the flats' syllables."""
-    flats = sung_hint(config["degrees"])
+    """The keys and the pass."""
     both = both_ways(config["degrees"])
-    return GAP.join([KEYS, *filter(None, [flat_hint(config["degrees"]), both and f"flat {FLAT_ROW[int(both) - 1]}"]), "space passes a note"]) + (
-        "\n" + flats if flats else "")
+    return GAP.join([KEYS, *filter(None, [flat_hint(config["degrees"]), both and f"flat {FLAT_ROW[int(both) - 1]}"]), "space passes a note"])
 
 
 def step(config, midi):
@@ -498,7 +438,7 @@ def build_session(config, bank, rng=None):
     b = Builder(config, bank)
     limit = config["minutes"] * 60
     t = b.cadence(INTRO_BEATS * b.beat)
-    count = max(1, int((limit - t) // ((b.phrase_beats([]) + (config["hearings"] + 1) * lengths(config)[0]) * b.beat)))   # were all of them sung, and the shortest
+    count = max(1, int((limit - t) // ((b.phrase_beats([]) + (config["hearings"] + 1) * lengths(config)[0]) * b.beat)))   # were all of them shown, and the shortest
     items = []
     for idx, midis in enumerate(draw(rng, config, count)):
         if items and t + b.phrase_beats(midis) * b.beat > limit + 1e-6:      # the spoken ones are longer
@@ -506,7 +446,7 @@ def build_session(config, bank, rng=None):
         window_end, nxt = b.phrase(t, midis)
         degrees = [label(config, m) for m in midis]
         items.append(dict(idx=idx, truth=" ".join(degrees), ask_s=t, window_end_s=window_end,
-                          meta=dict(degrees=degrees, midis=midis, answer="sung" if singers(config, midis) else "visual" if config.get("answer") == "visual" else "spoken")))
+                          meta=dict(degrees=degrees, midis=midis, answer="visual" if config.get("answer") == "visual" else "spoken")))
         t = nxt
     b.score.seconds = t + OUTRO_SECONDS
     return b.score, items, keymap(config["degrees"])

@@ -5,7 +5,7 @@ session opens with the key's cadence, as the numerals drill does, and before eve
 progression after the first the tonic sounds again in two octaves, the lower then the upper, half a beat each and a beat of rest
 (since 2026-12-05; not where the cadence has just come again). Each question is a
 progression of `--length` chords of the list, each played as the chords drill plays one
-(harmony.py), heard `--hearings` times with two clicks between, then `--think` beats of clicks,
+(harmony.py), heard `--hearings` times with two clicks between, then two beats of clicks (`think`),
 and then the progression once more as its numerals show (`--answer spoken`: each said over
 its chord). The numerals are written out, a space between them, `-` for a
 chord you pass on; a chord past the last starts the answer over, backspace takes a letter
@@ -68,6 +68,7 @@ SOURCES = ("bach",)                # --from: whose progressions are dealt (tunes
 # source: where the progressions are from, None for the draw.
 DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, numerals=numerals.SHORTHANDS["major"], length=4, hearings=2, think=4, ask_inversion="no", source=None, smooth="no",
                 drone="no", cadence=4, voice="default", answer="visual", **dict(harmony.DEFAULTS, arpeggio="none"))
+FROZEN = dict(voice="default", think=2)     # settings no flag sets any more (2026-12-28), as they were last played
 
 
 def hint(config, width):

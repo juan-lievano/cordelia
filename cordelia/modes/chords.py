@@ -13,7 +13,7 @@ drills, so that the clicks say the answer is coming (from 2026-12-02 to
 2026-12-07 a soft click on every other beat too, and the two were only louder).
 An answer counts anywhere before the voice.
 
-With `--root yes` the chord's root sounds alone for a beat before the chord, a place to hear
+The chord's root sounds (`root`, a flag until 2026-12-28) alone for a beat before the chord, a place to hear
 the chord from (its flat fifth, say), and holds on under the chord and
 its arpeggio, in the sustained voice, until the answer. The root is the chord's own: the
 lowest of its notes that is one, so an inverted chord stays inverted. The question, and the
@@ -77,6 +77,7 @@ ANSWERS = ("spoken", "visual")   # the quality said, then the chord again; or th
 
 # no `range` here: a session without one in the last config gets harmony.RANGE
 DEFAULTS = dict(minutes=4.0, bpm=50.0, qualities=TRIADS, voice="default", answer="spoken", root="no", **harmony.DEFAULTS)
+FROZEN = dict(voice="default", root="yes")      # settings no flag sets any more (2026-12-28), as they were last played
 
 
 def read(config):

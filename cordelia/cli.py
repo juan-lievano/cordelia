@@ -18,7 +18,6 @@ from . import full, history, journal, review, scorer, staff, stats, store
 from .collector import collect
 from .modes import DRILLS, MODES, changes, chords, degrees, harmony, melody, numerals, progressions, tonal
 from .synth import render
-from .voice import SINGERS
 
 
 KEY_HELP = ("the keys a session's tonic is drawn from, not the last session's when there is another: "
@@ -26,7 +25,7 @@ KEY_HELP = ("the keys a session's tonic is drawn from, not the last session's wh
 
 
 # A drill's list as it is typed, for the message when a flag is not one.
-EXAMPLES = dict(degrees="1 b3 5 --bpm 70", focus="minor --minutes 3", melody="minor --length 3", chords="maj7 dom7 --voicing open inverted",
+EXAMPLES = dict(degrees="1 b3 5 --bpm 70", melody="minor --length 3", chords="maj7 dom7 --voicing open inverted",
                 numerals="big18 --bass yes", progressions="big18 --from bach --voicing smooth", changes="I-V-I I-IV-I I-V-vi-IV --voicing smooth")
 
 
@@ -35,8 +34,7 @@ HELP = """cordelia: ear training that writes down every answer.
 
 notes in a key
   degrees        one note: which degree of the scale            cordelia degrees minor
-  focus          degrees, half of them the ones giving trouble  cordelia focus minor
-  melody         a short melody, sung back                      cordelia melody minor --tunes bach
+  melody         a short melody, a degree a note                cordelia melody minor --tunes bach
 
 a chord by itself, no key
   chords         which kind: major, min7, dom7                  cordelia chords sevenths
@@ -68,48 +66,24 @@ def main(argv=None):
     degree_flags(d)
     session_flags(d)
 
-    f = sub.add_parser("focus", help="degrees with half the questions on the ones giving trouble; its own settings")
-    degree_flags(f)
-    f.add_argument("--on", nargs="*", metavar="DEGREE",
-                   help="half the questions evenly over the list, half over these; nothing after it: auto, each "
-                        "degree by its trouble (see --by), "
-                        "worked out afresh each round (default: the last focus session's way)")
-    f.add_argument("--by", help="auto's rule: recall, each degree by its miss rate over its own latest "
-                                f"{degrees.PER_DEGREE}; thompson, "
-                                f"by the chance it is the weakest, from the list's latest {degrees.SHARED} "
-                                "(default: the last focus session's; recall)")
-    session_flags(f)
-    f.epilog = ("Every setting left out is the last focus session's (before the first, the last degrees "
-                "session's), --run too; the sessions are degrees sessions, and stats keep them with their list.")
-
-    m = sub.add_parser("melody", help="short melodies over a drone, sung back after each")
+    m = sub.add_parser("melody", help="short melodies over a drone, their degrees said or shown after each")
     m.add_argument("degrees", nargs="*", metavar="DEGREE",
                    help=f"the degrees a melody may use, from {' '.join(degrees.SEMITONES)}; "
                         + ", ".join(f"{w} = {' '.join(l)}" for w, l in degrees.SHORTHANDS.items()))
-    range_flag(m, "a melody is drawn from every note of the list within it. A melody with a note no singer "
-                  "recorded is spoken, not sung, as is every melody of a range whose middle is under C3 (a bass line)")
+    range_flag(m, "a melody is drawn from every note of the list within it")
     m.add_argument("--length", type=int, nargs="+", metavar="NOTES", help="notes in a melody; with --tunes, the fewest and the most (4 8)")
-    m.add_argument("--spread", type=float,
-                   help="how far a move tends to go: a move of d positions along the notes weighs spread^(d-1), "
-                        "so 0 is steps only, 1 any other note equally, 0.2 mostly steps with the odd third")
     m.add_argument("--tunes", metavar="CORPUS",
-                   help="deal phrases of songs instead, and no --spread: every phrase of a song under data/corpora/CORPUS "
+                   help="deal phrases of songs instead of drawing notes: every phrase of a song under data/corpora/CORPUS "
                         "(essen, essen/europa, bach, ...) that is --length notes (4 8: four to eight), whole, and stays on the list "
                         "and in the range, as often as the songs have it; of bach every voice's line, a line from fermata to fermata in the key its analysis says it starts in, and any run of it from strong beat to strong beat, and of bach-soprano (-alto, -tenor, -bass) that voice's only; "
-                        "none: the draw by --spread again")
+                        "none: notes drawn again, mostly by step")
     m.add_argument("--with", dest="need", nargs="+", metavar="DEGREE",
-                   help="degrees every melody has, each of them, in any octave (--with b3 7), by --spread or from --tunes; none: no such")
+                   help="degrees every melody has, each of them, in any octave (--with b3 7), drawn or from --tunes; none: no such")
     m.add_argument("--hearings", type=int, help="times a melody is played before the answer")
-    m.add_argument("--think", type=int, metavar="BEATS", help="beats of clicks between the last hearing and the answer")
     m.add_argument("--minutes", type=float)
     m.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
     m.add_argument("--bpm", type=float)
-    m.add_argument("--answer", help="sung: the melody sung back on its own pitches; spoken: its degrees said, a beat each, then the melody played once more "
-                                    "(as a melody nobody can sing always is); visual: no voice, the melody played once more as its degrees show")
-    m.add_argument("--singer", help=" | ".join(SINGERS) + ": who sings whatever they have samples near; the other sings the rest")
-    m.add_argument("--shape", help=" | ".join(melody.SHAPES) + ": under the sung melody, a mark under each note as high as "
-                                   "the note is above the melody's lowest (slabs: 8 heights a row, in terminals that "
-                                   "draw them; braille: 4)")
+    m.add_argument("--answer", help="spoken: the melody's degrees said, a beat each, then the melody played once more; visual: no voice, the melody played once more as its degrees show")
     session_flags(m)
 
     c = sub.add_parser("chords", help="chord qualities with no key under them, the answer spoken or shown after each")
@@ -117,10 +91,8 @@ def main(argv=None):
                    help=f"the chords to ask, from {' '.join(chords.LABELS)}; "
                         + ", ".join(f"{w} = {' '.join(l)}" for w, l in chords.SHORTHANDS.items()))
     chord_flags(c)
-    c.add_argument("--root", nargs="?", const="", help="yes: the chord's root alone for a beat before the chord, and on under the chord and its arpeggio until the answer; no")
     c.add_argument("--minutes", type=float)
     c.add_argument("--bpm", type=float)
-    c.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
     c.add_argument("--answer", help="spoken: the chord named, then heard again; visual: no voice, the chord again as its name shows")
     session_flags(c)
 
@@ -137,7 +109,6 @@ def main(argv=None):
     n.add_argument("--minutes", type=float)
     n.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
     n.add_argument("--bpm", type=float)
-    n.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
     n.add_argument("--answer", help="spoken: the numeral said, then the chord again; visual: no voice, the chord again as its numeral shows")
     session_flags(n)
 
@@ -145,7 +116,6 @@ def main(argv=None):
     g.add_argument("numerals", nargs="*", metavar="NUMERAL", help="the chords a progression may use, as for `numerals`")
     g.add_argument("--length", type=int, help="chords in a progression")
     g.add_argument("--hearings", type=int, help="times a progression is played before the answer")
-    g.add_argument("--think", type=int, metavar="BEATS", help="beats of clicks between the last hearing and the answer")
     g.add_argument("--from", dest="source", metavar="CORPUS",
                    help="deal progressions a composer wrote instead of drawing them: every run of --length chords of a Bach chorale's analysis (bach) "
                         "that stays in one key, ends no later than its fermata and has only chords of the list, as often as the chorales have it; none: the draw again")
@@ -157,7 +127,6 @@ def main(argv=None):
     g.add_argument("--minutes", type=float)
     g.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
     g.add_argument("--bpm", type=float)
-    g.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
     g.add_argument("--answer", help="spoken: each numeral said over its chord as the progression comes again; visual: no voice, the numerals shown")
     session_flags(g)
 
@@ -173,12 +142,11 @@ def main(argv=None):
     w.add_argument("--minutes", type=float)
     w.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
     w.add_argument("--bpm", type=float)
-    w.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
     w.add_argument("--answer", help="spoken: each numeral said over its chord as the progression comes again; visual: no voice, the progression's name shown")
     session_flags(w)
 
     s = sub.add_parser("stats", help="the last exercise played: right%% as a moving average, degree and chord confusions")
-    s.add_argument("--mode", default="all", help=" | ".join(DRILLS) + " | all (default: every mode in turn)")
+    s.add_argument("--mode", default="all", help=" | ".join(DRILLS) + " | all (default: every mode in turn; focus: the sessions of a drill there was until 2026-12-28)")
     s.add_argument("--degrees", nargs="*", metavar="DEGREE", help="the degrees drill, the sessions that asked exactly this list (none: the last list played); with --mode focus, focus sessions")
     s.add_argument("--key")
     s.add_argument("--tag")
@@ -193,11 +161,9 @@ def main(argv=None):
     r.add_argument("--bpm", type=float, default=60)
     r.add_argument("--minutes", type=float, default=2.0, help="each part after the scales (default 2)")
     r.add_argument("--repeat", type=int, default=2, help="times each group is played, named and played again (default 2)")
-    r.add_argument("--voice", default="default", help="a `say -v ?` voice for the names")
-    r.add_argument("--seed", type=int)
     sub.add_parser("journal", help="the practice wall: a column per week, a cell per day shaded by minutes")
     sub.add_parser("rescore", help="rebuild every session's answers from its key presses")
-    x = sub.add_parser("deprecate", help="leave sessions out of every analysis (stats, focus), with the reason; nothing is deleted. Alone: the ones left out")
+    x = sub.add_parser("deprecate", help="leave sessions out of every analysis, with the reason; nothing is deleted. Alone: the ones left out")
     x.add_argument("ids", nargs="*", metavar="ID", help="session ids, or ranges of them: 18 40-46")
     x.add_argument("--mode", help="of those ids, only this drill's sessions: " + " | ".join(DRILLS))
     x.add_argument("--because", metavar="REASON", help="why (needed, unless --undo)")
@@ -228,8 +194,6 @@ def main(argv=None):
         parser.error(f"unrecognized arguments: {' '.join(extra)}  ({how}--help lists the flags)")
     if a.cmd in MODES:
         return cmd_session(MODES[a.cmd], a)
-    if a.cmd == "focus":
-        return cmd_session(degrees, a, focused=True)
     if a.cmd == "stats":
         if a.full:
             return full.report(store.connect(), a.key, a.tag)
@@ -280,8 +244,7 @@ def degree_flags(p):
     p.add_argument("--minutes", type=float)
     p.add_argument("--key", dest="key_pool", nargs="+", metavar="KEY", help=KEY_HELP)
     p.add_argument("--bpm", type=float)
-    p.add_argument("--voice", help="a `say -v ?` voice; 'default' = system voice")
-    p.add_argument("--answer", help="spoken: the degree said, then the note again; sung: its syllable sung on the note; visual: no voice, the note again as the degree shows")
+    p.add_argument("--answer", help="spoken: the degree said, then the note again; visual: no voice, the note again as the degree shows")
 
 
 def ask_flag(p):
@@ -311,10 +274,9 @@ def chord_flags(p, voicing=None):
                         + ", ".join(f"{w} = {' '.join(r)}" for w, r in harmony.RANGES.items()))
 
 
-def last_config(con, mode, focused):
-    """The settings a session starts from: the last session's of the drill; for degrees the
-    last one without a focus, and for `focus` the last one with (before the first, degrees')."""
-    sid = (focused and store.last_session_id(con, "focus")) or store.last_session_id(con, mode.NAME)
+def last_config(con, mode):
+    """The settings a session starts from: the last session's of the drill."""
+    sid = store.last_session_id(con, mode.NAME)
     s = store.session(con, sid or 0)
     return s and getattr(mode, "read", lambda config: config)(s["config"])      # a mode whose settings changed shape reads its old ones
 
@@ -322,12 +284,8 @@ def last_config(con, mode, focused):
 def session_flags(p):
     p.epilog = "Every setting left out is the last session's of this drill, the --key list too."
     p.add_argument("--tag", help="tag this and every later session (sticky); 'none' clears")
-    p.add_argument("--keep-wav", action="store_true", help="keep the session's WAV in data/sessions/")
-    p.add_argument("--midi", metavar="FILE", help="also write the score as a MIDI file")
-    p.add_argument("--seed", type=int, help="draw the same questions again")
     p.add_argument("--run", type=float, metavar="MINUTES",
-                   help="rounds of --minutes each, back to back, until about this long; "
-                        "between rounds the mix-ups so far (and with --focus auto a new focus)")
+                   help="rounds of --minutes each, back to back, until about this long, a new key each")
     p.add_argument("--ambient", action="store_true",
                    help="just play: the same audio, no keys read, nothing recorded (Esc stops)")
 
@@ -338,34 +296,32 @@ def tags(con, flag=None):
     return json.loads(store.setting(con, "tags", "[]"))
 
 
-def remember(a, defaults, last_config):
+def remember(a, mode, last_config):
     """Every setting left off the command line is the last session's of the mode (the mode's
-    default before there is one). The key is drawn from the remembered `--key` list."""
-    for name, default in defaults.items():
-        if getattr(a, name) in (None, []):
+    default before there is one). The key is drawn from the remembered `--key` list. A setting
+    no flag sets any more (the mode's FROZEN, since 2026-12-28) is what it was frozen at."""
+    for name, value in getattr(mode, "FROZEN", {}).items():
+        setattr(a, name, value)
+    for name, default in mode.DEFAULTS.items():
+        if getattr(a, name, None) in (None, []):
             setattr(a, name, (last_config or {}).get(name, default))
 
 
-def cmd_session(mode, a, focused=False):
+def cmd_session(mode, a):
     """One session, or with --run rounds of them, each ordinary and recorded on its own, the
-    settings worked out afresh before each (a new key, with an auto focus a new focus).
-    A focus session remembers its --run too; `--run 0` is one session."""
-    a.focused = focused
+    settings worked out afresh before each (a new key)."""
     if hasattr(a, "voicing"):
         a.voicing_said = [w.lower() for w in a.voicing] if isinstance(a.voicing, list) else []      # the words as typed, for a drill that minds one
         harmony.read_voicing(a, getattr(mode, "VOICINGS", None) if isinstance(getattr(mode, "VOICINGS", None), dict) else None)
     con = store.connect()
-    last = last_config(con, mode, focused)
-    if focused and a.run is None:
-        a.run = ((last or {}).get("focus") and (last.get("run") or {}).get("minutes"))
+    last = last_config(con, mode)
     if not a.run or a.ambient:
         return play(mode, a)
-    remember(a, mode.DEFAULTS, last)          # --minutes, so the rounds can be counted
+    remember(a, mode, last)          # --minutes, so the rounds can be counted
     run = dict(id=round(time.time() * 1000), minutes=a.run, round=0, rounds=max(1, round(a.run / a.minutes)))
-    seed, played = a.seed, []
+    played = []
     while True:
         run["round"] += 1
-        a.seed = None if seed is None else seed + run["round"] - 1
         sid, outcome = play(mode, a, run)
         played.append(sid)
         if run["round"] >= run["rounds"] or outcome != "completed":
@@ -380,36 +336,28 @@ def cmd_session(mode, a, focused=False):
 def play(mode, a, run=None):
     """One session: set up, rendered, played, scored, saved. Returns (session id, outcome)."""
     con = store.connect()
-    last = last_config(con, mode, a.focused)
-    remember(a, mode.DEFAULTS, last)
-    a.recent = lambda degs: stats.load(con, ("degrees", "focus"), degs)   # pooled on purpose: the list's questions, focused or not
-    config = mode.configure(a, last, random.Random(a.seed))
+    last = last_config(con, mode)
+    remember(a, mode, last)
+    config = mode.configure(a, last, random.Random())
     if run:
         config["run"] = dict(run)
     if not tonal.MIN_BPM <= config["bpm"] <= tonal.MAX_BPM:
         raise SystemExit(f"--bpm must be between {tonal.MIN_BPM} and {tonal.MAX_BPM}")
     bank = mode.bank(config, store.data_dir())
-    score, items, keymap = mode.build_session(config, bank, random.Random(a.seed))
+    score, items, keymap = mode.build_session(config, bank, random.Random())
     config["keymap"] = keymap
-    config["seed"] = a.seed
     config["commit"] = commit()
     if a.ambient:
         return ambient(a, mode, config, score, items, bank)
 
     tg = tags(con, a.tag)
-    name = "focus" if config.get("focus") else mode.NAME      # the session's mode as stored
+    name = mode.NAME
     sid = store.new_session(con, name, config, tg)
     sdir = store.sessions_dir()
     score.to_json(sdir / f"{sid}.score.json")
     write_key(sdir / f"{sid}.key.jsonl", mode, config, items)
-    if a.midi:
-        score.to_midi(a.midi)
-    tmpdir = None
-    if a.keep_wav:
-        wav = str(sdir / f"{sid}.wav")
-    else:
-        tmpdir = tempfile.mkdtemp(prefix="cordelia_")
-        wav = os.path.join(tmpdir, "session.wav")
+    tmpdir = tempfile.mkdtemp(prefix="cordelia_")
+    wav = os.path.join(tmpdir, "session.wav")
     try:
         render(score, wav, bank, progress)       # under the last round's box, which stays up meanwhile
         store.add_items(con, sid, items)
@@ -468,10 +416,9 @@ def play(mode, a, run=None):
         store.finish_session(con, sid, "aborted", None)
         raise
     finally:
-        if tmpdir:
-            if os.path.exists(wav):
-                os.remove(wav)
-            os.rmdir(tmpdir)
+        if os.path.exists(wav):
+            os.remove(wav)
+        os.rmdir(tmpdir)
     if interrupted:
         if run:
             print()         # off the line under the box, for the shell's prompt
@@ -537,14 +484,8 @@ def ambient(a, mode, config, score, items, bank):
     """The session's audio and nothing else: no session row, no keys, no answers."""
     if a.tag:
         print("--tag ignored: an ambient session is not recorded")
-    if a.midi:
-        score.to_midi(a.midi)
-    tmpdir = None
-    if a.keep_wav:
-        wav = str(store.sessions_dir() / "ambient.wav")
-    else:
-        tmpdir = tempfile.mkdtemp(prefix="cordelia_")
-        wav = os.path.join(tmpdir, "session.wav")
+    tmpdir = tempfile.mkdtemp(prefix="cordelia_")
+    wav = os.path.join(tmpdir, "session.wav")
     try:
         render(score, wav, bank, progress)
         title = f"ambient · {mode.NAME} · not recorded"
@@ -553,10 +494,9 @@ def ambient(a, mode, config, score, items, bank):
         print("\r\x1b[K\n" + stats.centred(stats.box(title, settings_table(rows, width) + "\n\nEsc stops.")) + "\n")
         _, outcome, _ = collect(wav, [round(it["ask_s"] * 1000) for it in items])
     finally:
-        if tmpdir:
-            if os.path.exists(wav):
-                os.remove(wav)
-            os.rmdir(tmpdir)
+        if os.path.exists(wav):
+            os.remove(wav)
+        os.rmdir(tmpdir)
     if outcome == "interrupted":
         die_of_interrupt()
 
@@ -564,10 +504,10 @@ def ambient(a, mode, config, score, items, bank):
 def cmd_review(a):
     """The review track, rendered to a temporary file, played, deleted; the box redrawn in place
     with the part on now and, where the terminal is tall enough, the notes on a staff."""
-    rng = random.Random(a.seed)
+    rng = random.Random()
     degs = list(degrees.parse_degrees(a.degrees)) if a.degrees else list(review.DEFAULT)
     key = rng.choice(tonal.key_pool(a.key_pool) if a.key_pool else tonal.NOTE_NAMES)
-    track, bank, parts = review.build(degs, key, a.bpm, a.minutes, rng, store.data_dir(), max(1, a.repeat), a.voice)
+    track, bank, parts = review.build(degs, key, a.bpm, a.minutes, rng, store.data_dir(), max(1, a.repeat))
     title = f"review · {' '.join(degs)} · {key} {'minor' if review.minor(degs) else 'major'} · {a.bpm:g} bpm · {track.score.seconds / 60:.0f} min"
     top, bottom = staff.rows(key, [c for x in track.excerpts for c in x])
     cells = max(1, min(review.CELLS, max(len(x) for x in track.excerpts),
@@ -642,7 +582,7 @@ def cmd_deprecate(a):
 
 def write_key(path, mode, config, items):
     with open(path, "w") as f:
-        f.write(json.dumps(dict(mode="focus" if config.get("focus") else mode.NAME, config=config)) + "\n")
+        f.write(json.dumps(dict(mode=mode.NAME, config=config)) + "\n")
         for it in items:
             f.write(json.dumps(it) + "\n")
 

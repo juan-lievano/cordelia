@@ -17,44 +17,27 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `--minutes 5`                          | length (last; 4)                                |
 |                | `--key D Eb E F F#`                    | keys to draw from, not the last (last; all)     |
 |                | `--bpm 40`                             | tempo (last; 50)                                |
-|                | `--voice Samantha`                     | any `say -v ?` voice (last; system)             |
-|                | `--answer sung`                        | syllable sung on the note; `spoken`; `visual` = no voice, the note again (last; spoken) |
-|                | &nbsp;solfege | 1 do · 2 re · 3 mi · 4 fa · 5 so · 6 la · 7 ti |
-|                | &nbsp;flats | b2 ga · b3 nu · b5 jur · b6 ki · b7 pe         |
+|                | `--answer spoken`                      | the degree said, then the note again; `visual` = no voice, the note again (last; spoken) |
 |                | &nbsp;keys | `1`-`9` or `h , . n e i l u y`; 8 = 1, 9 = 2    |
 |                | &nbsp;flat | twice (`33`) or shifted (`>`) = b3; `333` = 3   |
 |                | &nbsp;only b3, or only 3 | every 3 key is that one (the box says)      |
 |                | &nbsp;counts | the last key before the voice                   |
-|   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
-| **Focus**      | `cordelia focus`                       | last focus session's settings, `--run` too      |
-|                | `cordelia focus minor`                 | each degree ∝ its miss rate (missed+1)/(asked+2) over its own last 40, each round; 4% at least |
-|                | &nbsp;&nbsp;`--on b3 4`                | half evenly on these, half on all; `--on` = auto again |
-|                | &nbsp;&nbsp;`--run 21 --minutes 3`     | 7 rounds, one box redrawn; `--run 0` one session |
-|                | &nbsp;&nbsp;degrees flags              | `--bpm` `--key` `--answer` … kept apart from degrees' |
-|                | &nbsp;&nbsp;`--by thompson`            | ∝ chance it's the weakest, Betas from the last 80 q (last; recall) |
-|                | &nbsp;miss rate | (missed+1)/(asked+2)                            |
-|                | &nbsp;stats | a drill of its own: `focus minor`; `--mode focus` |
-|                | &nbsp;auto reads | the list's q, degrees and focus alike           |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Melody**     | `cordelia melody`                      | last session's settings, key drawn from the list |
 |                | `cordelia melody 1 2 b3 4 5`           | degrees allowed (shorthands too)                |
 |                | &nbsp;&nbsp;`--range low`              | bass line, tonic to its octave, spoken; `narrow` (last; narrow), `middle`, `wide`, `high` |
 |                | &nbsp;&nbsp;`--range E1 0 19`          | by hand, as in degrees                          |
 |                | &nbsp;&nbsp;`--length 3`               | notes (last; 4)                                 |
-|                | &nbsp;&nbsp;`--spread 0.5`             | 0 steps only, 1 anywhere (last; 0.2)            |
-|                | &nbsp;&nbsp;`--tunes essen/europa`     | whole phrases of folk songs, no spread; `essen`, any folder of it, `none` (last; none) |
+|                | &nbsp;&nbsp;`--tunes essen/europa`     | whole phrases of folk songs, not drawn notes; `essen`, any folder of it, `none` (last; none) |
 |                | &nbsp;&nbsp;`--tunes bach`             | the chorales, all four voices at their own height, a phrase a line from fermata to fermata over the tonic of the key its analysis says it starts in, and any run of it from strong beat to strong beat a melody; in a bass range (`low`, `B1 7 19`) the bass's lines only; `--tunes bach-soprano` (`-alto`, `-tenor`, `-bass`): that voice's lines only |
 |                | &nbsp;&nbsp;`--length 4 8`             | with tunes: the fewest notes and the most       |
 |                | &nbsp;&nbsp;`--with b3 7`              | every melody has each of these; `none` (last; none) |
 |                | &nbsp;&nbsp;`--hearings 2`             | plays before the answer (last; 3)               |
-|                | &nbsp;&nbsp;`--think 2`                | beats of clicks before the answer (last; 4)     |
 |                | &nbsp;&nbsp;`--bpm 60`                 | tempo (last; 55)                                |
 |                | &nbsp;&nbsp;`--minutes 5`              | length (last; 5)                                |
 |                | &nbsp;&nbsp;`--key G`                  | keys to draw from, not the last (last; all)     |
-|                | &nbsp;&nbsp;`--answer spoken`          | degrees said, a beat each; `sung`; `visual` = no voice, the melody again (last; sung) |
-|                | &nbsp;&nbsp;`--singer chengu`          | or `jennifer`; the other sings what's out of reach |
-|                | &nbsp;&nbsp;`--shape slabs`            | each note's height under the sung melody; or `braille`, `none` (last; none) |
-|                | &nbsp;exercise | list + range + length + spread or tunes + with + hearings |
+|                | &nbsp;&nbsp;`--answer spoken`          | degrees said, a beat each, then the melody again; `visual` = no voice (last; spoken) |
+|                | &nbsp;exercise | list + range + length + tunes + with + hearings |
 |                | &nbsp;keys | `1`-`9` or `h , . n e i l u y`; 8 = 1, 9 = 2    |
 |                | &nbsp;flat | shifted: `H < > N E I L Y` (`>` = b3)           |
 |                | &nbsp;only b3, or only 3 | every 3 key is that one (the box says)  |
@@ -65,7 +48,6 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;ctrl+w, ctrl+u, option+backspace | clears                                          |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Chords**     | `cordelia chords`                      | last session's settings                         |
-|                | &nbsp;&nbsp;`--root yes`               | the chord's root alone before it, and held under it; `no`    |
 |                | `cordelia chords triads`               | maj min sus4 aug 5                              |
 |                | `cordelia chords sevenths`             | min7 maj7 m7b5 dom7 dim7                        |
 |                | `cordelia chords all`                  | all ten                                         |
@@ -78,7 +60,6 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--answer visual`          | no voice, the name on screen (last; spoken)     |
 |                | &nbsp;&nbsp;`--minutes 5`              | length (last; 4)                                |
 |                | &nbsp;&nbsp;`--bpm 40`                 | tempo (last; 50)                                |
-|                | &nbsp;&nbsp;`--voice Samantha`         | any `say -v ?` voice (last; system)             |
 |                | &nbsp;tension, most to least | dim7, dom7, m7b5, maj7, min7                    |
 |                | `4` `n` maj · 1 3 5                    | `7` `l` maj7 · 1 3 5 7                          |
 |                | `5` `e` min · 1 b3 5                   | `8` `u` min7 · 1 b3 5 b7                        |
@@ -114,7 +95,6 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--voicing smooth`         | one word, as changes: `root`, `any`, `smooth` (chords and bass line led) |
 |                | &nbsp;&nbsp;`--length 4`               | chords each (last; 4)                           |
 |                | &nbsp;&nbsp;`--hearings 2`             | times heard before the answer (last; 2)         |
-|                | &nbsp;&nbsp;`--think 4`                | beats of clicks before the answer (last; 4)     |
 |                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
 |                | &nbsp;the answer | the numerals typed out, a space between         |
 |                | &nbsp;`-` | passes a chord (never right)                    |
@@ -136,9 +116,6 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Any drill**  | `--run 20`                             | rounds of `--minutes` for ~20 min, one box redrawn |
 |                | `--tag headphones`                     | sticky tag; `none` clears                       |
-|                | `--seed 7`                             | same questions again                            |
-|                | `--keep-wav`                           | keep the audio in `data/sessions/`              |
-|                | `--midi t.mid`                         | also write MIDI                                 |
 |                | `--ambient`                            | just play, nothing recorded                     |
 |                | `caffeinate -i cordelia …`             | long `--ambient`: outlast idle sleep            |
 |                | `Esc`                                  | stop; everything before is kept                 |
@@ -155,8 +132,8 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Afterwards** | `cordelia stats`                       | last exercise: right% over time, trend, confusions |
 |                | &nbsp;trend | pp per hour practised                           |
-|                | &nbsp;&nbsp;`--mode chords`            | last session of that mode (or `focus`)          |
-|                | &nbsp;&nbsp;`--degrees minor`          | degrees drill only, exactly that list; bare `--degrees`: its last list; focus: add `--mode focus` |
+|                | &nbsp;&nbsp;`--mode chords`            | last session of that mode (`focus`: the old focus drill's) |
+|                | &nbsp;&nbsp;`--degrees minor`          | degrees drill only, exactly that list; bare `--degrees`: its last list |
 |                | &nbsp;&nbsp;`--key G`                  | only that key                                   |
 |                | &nbsp;&nbsp;`--tag x`                  | only that tag                                   |
 |                | &nbsp;&nbsp;`--bars 20`                | at most 20 bars, same width: fewer are fatter   |
@@ -174,4 +151,4 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `keystrokes`                           | key press: ms since playback start, key         |
 |                | `answers`                              | derived: answer, correct, latency               |
 |                | `sqlite3 $(cordelia data)/cordelia.db` | open the database                               |
-|                | &nbsp;separate drills                   | `degrees` and `focus` never pooled in an analysis; only the auto focus reads both |
+|                | &nbsp;separate drills                   | `degrees` and the old `focus` sessions (a drill until 2026-12-28) never pooled in an analysis |

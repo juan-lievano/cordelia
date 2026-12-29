@@ -3,9 +3,7 @@
 The session opens with the tonic, the fifth and the tonic an octave up, so
 the key is set in the ear before anything is asked. Each question: the note sounds for two beats, two beats of silence to
 answer in, then the voice says the degree, the note sounds again, and a
-beat of rest. With `--answer sung` the voice and the note again are one
-thing instead: the degree's solfege syllable sung on the question's pitch,
-and no rest after it. With `--answer visual` (since 2026-11-20) no voice: the
+beat of rest. With `--answer visual` (since 2026-11-20) no voice: the
 answer is written on the screen as the note sounds again. The right answer is always given, nothing is ever judged out
 loud, and the register varies so that the degree, not the pitch, is what
 is being asked: every note of the list within the session's range around the
@@ -22,7 +20,7 @@ import math
 import random
 
 from ..score import Clip, Note, Score
-from ..voice import SYLLABLE, SungBank, VoiceBank, sampled, sung_label
+from ..voice import VoiceBank
 from .tonal import (FLAT_ROW, HOME_ROW, MAX_BPM, MIN_BPM, NOTE_NAMES, PITCH_CLASS, draw_key, key_pool, key_text, note_name,  # noqa: F401
                     parse_key, parse_note, tonic_midi)
 
@@ -53,18 +51,6 @@ SHORTHANDS = {
 # single note in the range there was (the middle), and so asked half as often as the others.
 WEIGHT = {"1": 1}
 DEFAULT_WEIGHT = 2
-# `cordelia focus` asks each degree of the list in proportion to its trouble over the latest
-# PER_DEGREE times it was asked: its miss rate, (missed + 1) / (asked + 2), the mean of its
-# Beta(right + 1, missed + 1); so equal skill is an even mix, 1 included. `--by thompson` instead asks each as often as the chance that it is the weakest,
-# its Beta from the list's latest SHARED questions drawn against the others' (THOMPSON draws,
-# a fixed seed): a degree with few answers there stays uncertain and gets explored.
-# `--on b3 4` instead asks half the questions evenly over the list and half over those.
-# Either way no degree gets under FLOOR of the questions.
-PER_DEGREE = 40
-SHARED = 80
-THOMPSON = 20000
-FLOOR = 0.04
-BY = ("recall", "thompson")
 # --range: how far the session's notes go under and over the tonic, in semitones, and before
 # them the lowest the tonic may be: the tonic is that note or the first one over it, so the
 # range moves with the key and is the same degrees in every one. `--range E1 0 12` is the
@@ -117,9 +103,9 @@ CLICK_LEVEL = 0.5
 
 # no `range` here: a session without one in the last config gets RANGE (see range_words)
 DEFAULTS = dict(minutes=4.0, key_pool=["all"], bpm=50.0, degrees=SHORTHANDS["major"], voice="default", answer="spoken")
-ANSWERS = ("spoken", "sung", "visual")   # the word then the note again, the syllable sung on the note, or the note again and no voice (the answer is on the screen)
-SINGER = "jennifer"            # the sung answer's voice, the melody mode's default singer
-SUNG_LEVEL = 1.3               # as loud as the melody mode's sung answers
+ANSWERS = ("spoken", "visual")   # the word then the note again, or the note again and no voice (the answer is on the screen). Until 2026-12-28 also
+                                 # sung, the degree's syllable sung on the note by a recorded singer, which old sessions' configs still say
+FROZEN = dict(voice="default")   # settings no flag sets any more (2026-12-28)
 
 # Sessions before 2026-11-05 had a scale instead of a list and stored a degree
 # as its position in that scale; the scale's labels turn those into labels.
@@ -234,11 +220,6 @@ def flat_hint(degrees):
     return f"{' '.join(flat)} = {' '.join('b' + d for d in flat)}" if flat else ""
 
 
-def sung_hint(degrees):
-    """The asked flats' syllables (do re mi go without saying)."""
-    return "  ".join(f"{d} {SYLLABLE[d]}" for d in degrees if d.startswith("b"))
-
-
 LABELS = tuple(dict.fromkeys(keymap().values()))   # the order the stats list the degrees in
 
 
@@ -288,17 +269,12 @@ def spoken(degrees):
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config)), ("degrees", " ".join(degrees_of(config))), ("range", span_text(config)),
-            *([("focus", focus_text(config["focus"]))] if config.get("focus") else []),
             ("bpm", f"{config['bpm']:g}"), ("answer", config.get("answer", "spoken")),
-            ("voice", SINGER if config.get("answer") == "sung" else "none" if config.get("answer") == "visual" else config.get("voice", "default"))]
+            ("voice", "none" if config.get("answer") == "visual" else config.get("voice", "default"))]
 
 
 def bank(config, data_dir):
-    """The spoken bank, or the sung one, with every answer the session can give."""
-    if config.get("answer") == "sung":
-        b = SungBank(SINGER, data_dir)
-        b.ensure([sung_label(d, m) for d, m in in_range(config)])
-        return b
+    """The spoken bank, with every answer the session can give."""
     b = VoiceBank(config.get("voice", "default"), data_dir)
     if config.get("answer") != "visual":
         b.ensure(spoken(degrees_of(config)))
@@ -313,13 +289,9 @@ def configure(a, last_config, rng):
         raise SystemExit("--minutes must be positive")
     if a.answer not in ANSWERS:
         raise SystemExit(f"--answer is {' or '.join(ANSWERS)}")
-    focus = focus_config(a.on, degrees, last_config, a.recent, a.by) if getattr(a, "focused", False) else None
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, degrees=list(degrees),
-                  range=parse_range(range_words(a, last_config, RANGE)), voice=a.voice, answer=a.answer, keys=1, focus=focus)
+                  range=parse_range(range_words(a, last_config, RANGE)), voice=a.voice, answer=a.answer, keys=1)
     check_range(config, 1)
-    unsung = [note_name(m) for _, m in in_range(config) if not sampled(SINGER, m)]
-    if a.answer == "sung" and unsung:
-        raise SystemExit(f"--answer sung: {SINGER} does not sing {' '.join(unsung)}; another --range, or --answer spoken")
     return config
 
 
@@ -331,11 +303,9 @@ def check_range(config, least):
 
 
 def hint(config, width):
-    """The keys, and with a sung answer the asked flats' syllables (do re mi go without saying)."""
+    """The keys."""
     plain, both = flat_hint(degrees_of(config)), both_ways(degrees_of(config))
-    keys = GAP.join([KEYS, *filter(None, [plain, both and f"flat {both * 2} {FLAT_ROW[int(both) - 1]}"])])
-    flats = sung_hint(degrees_of(config))
-    return keys + ("\n" + flats if config.get("answer") == "sung" and flats else "")
+    return GAP.join([KEYS, *filter(None, [plain, both and f"flat {both * 2} {FLAT_ROW[int(both) - 1]}"])])
 
 
 def status(current, n, typed, config, item=None):
@@ -349,7 +319,6 @@ class Builder:
     def __init__(self, config, bank):
         self.config = config
         self.bank = bank
-        self.sung = config.get("answer") == "sung"
         self.beat = 60.0 / config["bpm"]
         self.tonic = tonic_midi(parse_key(config["key"]))
         self.low = bass(config)
@@ -377,10 +346,6 @@ class Builder:
         voice_t = t + (NOTE_BEATS + PAUSE_BEATS) * beat
         for i in range(PAUSE_BEATS):
             self.score.notes.append(Note(t + (NOTE_BEATS + i) * beat, 0.03, 84, CLICK_LEVEL, voice="click"))
-        if self.sung:
-            clip = sung_label(label, midi)
-            self.score.clips.append(Clip(voice_t, clip, SUNG_LEVEL))
-            return voice_t, voice_t + self.answer_beats(clip) * beat   # no rest: the sung note's fade is the gap
         voice_beats = 0
         if self.config.get("answer") != "visual":
             self.score.clips.append(Clip(voice_t, label))
@@ -411,106 +376,24 @@ class Builder:
         return t + CADENCE_REST_BEATS * beat
 
     def max_phrase(self):
-        if self.sung:
-            longest = max(self.answer_beats(sung_label(d, m)) for d, m in in_range(self.config))
-            return (NOTE_BEATS + PAUSE_BEATS + longest) * self.beat
         visual = self.config.get("answer") == "visual"
         longest = 0 if visual else max(self.answer_beats(l, SPOKEN_OVER) for l in degrees_of(self.config))
         return (NOTE_BEATS + PAUSE_BEATS + longest + AGAIN_BEATS + REST_BEATS) * self.beat
 
 
-def pool(config, shares=None):
+def pool(config):
     """((label, midi), weight) for every question the session can ask: the notes of its range;
-    a degree's WEIGHT, or with `shares` (degree -> its part of the questions) its share, split
-    evenly over its notes. (Before 2026-11-14 a question was (label, octave); see RANGES.)"""
+    a degree's WEIGHT, split evenly over its notes. (Before 2026-11-14 a question was (label, octave); see RANGES.
+    Until 2026-12-28 `cordelia focus` gave each degree a share by its trouble, which its sessions' configs say.)"""
     qs = in_range(config)
     notes = {d: sum(1 for q in qs if q[0] == d) for d in config["degrees"]}
-    if shares is None:
-        shares = {d: WEIGHT.get(d, DEFAULT_WEIGHT) for d in config["degrees"]}
-    return [(q, shares.get(q[0], 0) / notes[q[0]]) for q in qs]
+    return [(q, WEIGHT.get(q[0], DEFAULT_WEIGHT) / notes[q[0]]) for q in qs]
 
 
-def shares(weights):
-    """degree -> weight (any scale) as parts of the questions summing to 1, none under FLOOR:
-    those that would be are held at FLOOR and the rest share what is left. Even when every
-    weight is 0."""
-    if not any(weights.values()):
-        weights = dict.fromkeys(weights, 1)
-    low = set()
-    while True:
-        total = sum(w for d, w in weights.items() if d not in low)
-        out = {d: FLOOR if d in low else (1 - FLOOR * len(low)) * w / total for d, w in weights.items()}
-        under = {d for d, p in out.items() if p < FLOOR and d not in low}
-        if not under:
-            return {d: round(p, 4) for d, p in out.items()}
-        low |= under
-
-
-def trouble(degrees, rows):
-    """Per degree, over its own latest PER_DEGREE questions among `rows` (the list's questions,
-    oldest first), so each rests on as much evidence however rarely it has come up: asked,
-    right, missed (no answer included) and recall = (right + 1) / (asked + 2), the mean of its
-    Beta, 1/2 for a degree not yet asked."""
-    out = {}
-    for d in degrees:
-        mine = [r for r in rows if r["truth"] == d][-PER_DEGREE:]
-        right = sum(1 for r in mine if r["correct"] == 1)
-        out[d] = dict(asked=len(mine), right=right, missed=len(mine) - right,
-                      recall=round((right + 1) / (len(mine) + 2), 4))
-    return out
-
-
-def weakest(counts):
-    """degree -> the chance that it is the weakest: each degree's recall a Beta(right + 1,
-    missed + 1), THOMPSON draws of every one, the share of draws in which it came lowest.
-    Seeded, so the same answers give the same shares."""
-    rng, lowest = random.Random(0), dict.fromkeys(counts, 0)
-    for _ in range(THOMPSON):
-        draw = {d: rng.betavariate(c["right"] + 1, c["missed"] + 1) for d, c in counts.items()}
-        lowest[min(draw, key=draw.get)] += 1
-    return {d: n / THOMPSON for d, n in lowest.items()}
-
-
-def focus_config(words, degrees, last_config, recent, by=None):
-    """A `cordelia focus` session's focus from `--on`: degrees from the list (manual), [] auto,
-    None the last focus session's way when it asked the same list, else auto; auto by `by`
-    (None: the last focus session's, else recall).
-    `recent(degrees)` gives the latest questions asked of the list. What is stored says how
-    it was chosen and the part of the questions it gave each degree."""
-    explicit = words is not None
-    if by is not None and by not in BY:
-        raise SystemExit(f"--by is {' or '.join(BY)}")
-    last_by = ((last_config or {}).get("focus") or {}).get("by")
-    by = by or (last_by if last_by in BY else BY[0])     # a rule since dropped (f1) falls back
-    if not explicit:
-        last = last_config and degrees_of(last_config) == tuple(degrees) and last_config.get("focus")
-        words = last["degrees"] if last and last["how"] == "manual" else []
-    if not words and by == "thompson":
-        rows = recent(degrees)[-SHARED:]
-        counts = {d: dict(right=sum(1 for r in rows if r["truth"] == d and r["correct"] == 1),
-                          missed=sum(1 for r in rows if r["truth"] == d and r["correct"] != 1)) for d in degrees}
-        return dict(how="auto", by=by, shared=len(rows), counts=counts, shares=shares(weakest(counts)))
-    if not words:
-        t = trouble(degrees, recent(degrees))
-        return dict(how="auto", by=by, per_degree=PER_DEGREE, trouble=t, shares=shares({d: 1 - t[d][by] for d in degrees}))
-    chosen = parse_degrees(words)
-    outside = [d for d in chosen if d not in degrees]
-    if outside and explicit:
-        raise SystemExit(f"--on {' '.join(outside)}: not in the list ({' '.join(degrees)})")
-    return dict(how="manual", by=by, degrees=chosen,
-                shares=shares({d: 1 / len(degrees) + (1 / len(chosen) if d in chosen else 0) for d in degrees}))
-
-
-def focus_text(focus, top=None):
-    """`auto · b3 24% 4 19% 5 12% …`, the degrees by their part of the questions."""
-    ranked = sorted(focus["shares"].items(), key=lambda kv: -kv[1])[:top]
-    return " · ".join([focus["how"] + (" by " + focus["by"] if focus["how"] == "auto" and "by" in focus else ""), "  ".join(f"{d} {100 * s:.0f}%" for d, s in ranked)])
-
-
-def draw(rng, config, count, shares=None):
+def draw(rng, config, count):
     """(label, midi) pairs, never the exact same question twice in a row."""
-    questions = [q for q, _ in pool(config, shares)]
-    weights = [w for _, w in pool(config, shares)]
+    questions = [q for q, _ in pool(config)]
+    weights = [w for _, w in pool(config)]
     out = []
     for _ in range(count):
         q = rng.choices(questions, weights)[0]
@@ -528,7 +411,7 @@ def build_session(config, bank, rng=None):
     t = b.cadence(INTRO_BEATS * b.beat)
     count = max(1, int((limit - t) // b.max_phrase()))
     items = []
-    for idx, (label, midi) in enumerate(draw(rng, config, count, (config.get("focus") or {}).get("shares"))):
+    for idx, (label, midi) in enumerate(draw(rng, config, count)):
         window_end, nxt = b.phrase(t, label, midi)
         items.append(dict(idx=idx, truth=label, ask_s=t, window_end_s=window_end, meta=dict(degree=label, midi=midi)))
         t = nxt

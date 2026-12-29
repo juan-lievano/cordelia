@@ -133,6 +133,7 @@ RANGE = harmony.RANGES["wide"]     # where the drill starts: a chord of a key is
 # starts with no drone and the cadence every 4 (at first, for a few hours, the drone and no cadence again).
 DEFAULTS = dict(minutes=4.0, key_pool=["all"], bpm=60.0, numerals=SHORTHANDS["major"], ask_inversion="no", hearings=1, drone="no", cadence=4, voice="default", answer="visual",
                 **dict(harmony.DEFAULTS, arpeggio="none"))
+FROZEN = dict(voice="default")     # settings no flag sets any more (2026-12-28)
 
 
 def parse_numeral(word):
