@@ -17,13 +17,16 @@ chord at a time from the list, any other chord next, each as likely: nothing in 
 harmony moves, so most are progressions no song has. `--from bach` deals ones Bach wrote
 instead (since 2026-12-22): every run of `--length` chords of a chorale's analysis
 (tunes.spans: in one key, within one line of the hymn) whose chords are all on the list,
-as often as the chorales have it. The list still says which chords may come up; the
+as often as the chorales have it; or with two numbers (`--length 3 6`, since 2026-12-29) every
+stretch of that many chords, whole: from the line's start or a chord off the list to the
+line's end or the next such chord, so the progressions are not all as long. The list still says which chords may come up; the
 chorales say in what order.
 
 A list with figures (numerals.py: `big18`) has each chord's lowest note where its numeral
 says. The answer is written, the numerals typed out with a space between (numerals.py; since
-2026-12-22, a key a chord before), each right as the chord it is or, with `--ask-inversion
-yes`, only figure and all.
+2026-12-22, a key a chord before), each right as the chord it is or, with `--ask inversion`,
+only figure and all; or a number a chord and no space, its root's (`--ask root`) or its lowest
+note's (`--ask bass`).
 
 How the chords are laid out is `--voicing`, harmony's words (close, open or spread, then inverted) or, as in
 `changes`, smooth by itself (since 2026-12-28; from 2026-12-22 one word of root, any and smooth),
@@ -36,7 +39,7 @@ import random
 
 from .. import tunes
 from ..score import Clip, Note
-from ..scorer import PASS
+from ..scorer import EACH, PASS
 from . import harmony, numerals
 from .numerals import reader      # noqa: F401 (a session answered in writing is read as numerals' is)
 from .tonal import parse_key, tonic_midi
@@ -59,7 +62,7 @@ NEAREST = 2                        # with `smooth` a chord is one of this many n
                                    # the nearest alone, or one within half a semitone a note of it: a progression came out much the same each time)
 SOURCES = ("bach",)                # --from: whose progressions are dealt (tunes.analysed)
 
-# numerals: the chords a progression may use; length: how many; hearings: how many times it
+# numerals: the chords a progression may use; length: how many, or of a source the fewest and the most, whole; hearings: how many times it
 # is played before the answer; think: the beats of clicks between the last hearing and the answer;
 # source: where the progressions are from, None for the draw.
 DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, numerals=numerals.SHORTHANDS["major"], length=4, hearings=2, think=4, ask_inversion="no", source=None, smooth="no",
@@ -77,6 +80,17 @@ def smooth(config):
     return config.get("smooth", "no") == "yes"
 
 
+def lengths(config):
+    """The fewest chords a progression of the session has and the most."""
+    length = config["length"]
+    return tuple(length) if isinstance(length, list) else (length, length)
+
+
+def length_text(config):
+    """The length as words: `4`, or of whole stretches `3 to 6`."""
+    return " to ".join(map(str, lengths(config) if isinstance(config["length"], list) else [config["length"]]))
+
+
 def voicing_word(config):
     """The session's voicing as it is typed: harmony's words, or smooth (with harmony's before it for a session of
     `changes`' first day, 2026-12-14, when smooth was said beside them)."""
@@ -87,7 +101,7 @@ def voicing_word(config):
 def recipe(config, brief=False):
     """The exercise as words: the list (`brief`: by its shorthand), then the rest."""
     return ((short if brief else " ".join)(config["numerals"]),
-            ", ".join([*(["smooth"] if smooth(config) else []), *harmony.exercise(config), f"{config['length']} chords", f"heard {config['hearings']}x",
+            ", ".join([*(["smooth"] if smooth(config) else []), *harmony.exercise(config), f"{length_text(config)} chords" + ", whole" * isinstance(config["length"], list), f"heard {config['hearings']}x",
                        *([f"from {config['source']}"] if config.get("source") else []), *numerals.context(config)]))
 
 
@@ -99,7 +113,7 @@ def exercise(config, brief=False):
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config) + (" minor" if minor(config["numerals"]) else " major")), ("chords", " ".join(config["numerals"])),
-            ("length", f"{config['length']} chords"), ("from", config.get("source") or "the draw: any chord after any other"), ("asked", numerals.ask_word(config)),
+            ("length", f"{length_text(config)} chords" + ", whole" * isinstance(config["length"], list)), ("from", config.get("source") or "the draw: any chord after any other"), ("asked", numerals.ask_word(config)),
             *[("voicing", voicing_word(config)) if name == "voicing" else (name, value) for name, value in harmony.settings(config)], ("drone", config["drone"]), numerals.cadence_row(config),
             ("hearings", f"{config['hearings']}"), ("think", f"{config['think']} beats"), ("bpm", f"{config['bpm']:g}"),
             ("answer", config["answer"]), ("voice", "none" if config["answer"] == "visual" else config.get("voice", "default"))]
@@ -115,8 +129,10 @@ def configure(a, last_config, rng):
     chords = parse_numerals(a.numerals)
     if len(chords) < 2:
         raise SystemExit("a progression needs two chords to move between")
-    if a.length < 1:
-        raise SystemExit("--length must be at least 1")
+    length = a.length if isinstance(a.length, list) else [a.length]      # the last session's is a number, or of whole stretches two
+    if len(length) > 2 or length[0] < 1 or length[-1] < length[0]:
+        raise SystemExit("--length is the chords of a progression (4), or with --from the fewest and the most of a whole stretch (3 6)")
+    length = length[0] if len(length) == 1 else length
     if a.hearings < 1:
         raise SystemExit("--hearings must be at least 1")
     if a.think < 0:
@@ -133,14 +149,16 @@ def configure(a, last_config, rng):
     if source not in (None, *SOURCES):
         raise SystemExit(f"--from is {', '.join(SOURCES)}, or none for the draw")
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, numerals=list(chords),
-                  length=a.length, hearings=a.hearings, think=a.think, source=source, **numerals.asking(a),
+                  length=length, hearings=a.hearings, think=a.think, source=source, **numerals.asking(a),
                   smooth=a.smooth, **harmony.configure(a, last_config, numerals.RANGE),
-                  drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=a.length,
+                  drone=a.drone, cadence=a.cadence, voice=a.voice, answer=a.answer, keys=EACH if isinstance(length, list) else length,
                   erase="one",      # backspace takes back one chord, since 2026-12-03; the whole answer before
                   tonic=len(TONIC))     # octaves the tonic sounds in before each progression, since 2026-12-05; none before
     numerals.check_range(config)
-    if source and not dealt(source, tuple(chords), a.length):
-        raise SystemExit(f"--from {source}: no run of {a.length} chords of it has only chords of the list ({short(chords)}); a longer list or a shorter --length")
+    if isinstance(length, list) and not source:
+        raise SystemExit(f"--length {length[0]} {length[1]} is for --from; a drawn progression is always as long (--length {length[1]})")
+    if source and not dealt(source, tuple(chords), tuple(length) if isinstance(length, list) else length):
+        raise SystemExit(f"--from {source}: no run of {length_text(config)} chords of it has only chords of the list ({short(chords)}); a longer list or another --length")
     return config
 
 
@@ -164,7 +182,19 @@ def runs(source, low):
 @functools.lru_cache
 def dealt(source, chords, length):
     """Every progression of `length` chords the source has that stays on the list, as (its chords, the piece), each
-    as often as it was written: a list of the minor key's chords is dealt what is in a minor key."""
+    as often as it was written: a list of the minor key's chords is dealt what is in a minor key. `length` as (the
+    fewest, the most): every stretch of chords on the list that is that long, whole, a chord off the list or a
+    run's end on either side of it."""
+    if isinstance(length, tuple):
+        out = []
+        for piece, run in runs(source, minor(chords)):
+            stretch = []
+            for label in [*run, None]:
+                if label in chords:
+                    stretch.append(label)
+                else:
+                    out, stretch = out + [(tuple(stretch), piece)] * (length[0] <= len(stretch) <= length[1]), []
+        return out
     return [(run[i:i + length], piece) for piece, run in runs(source, minor(chords))
             for i in range(len(run) - length + 1) if set(run[i:i + length]) <= set(chords)]
 
@@ -180,7 +210,8 @@ def status(current, n, typed, config, item=None):
     row = lambda labels: "  ".join(l.ljust(width) for l in labels)      # noqa: E731
     slots = lambda labels: row([*labels, *["_" * width] * (config["keys"] - len(labels))])      # noqa: E731
     heard = item and (item["meta"].get("numerals") or [max([*item["truth"].split(), *config["numerals"]], key=len)] * config["keys"])     # the chords with their figures, as played
-    return f"{head}[{slots(typed)}]\n\n" + (pad + row(heard) if item else "")
+    low = pad + row(item["truth"].split()) + "\n" if item and numerals.bass_asked(config) else ""      # the bass notes asked, over the chords they are under
+    return f"{head}[{slots(typed)}]\n\n" + (low + pad + row(heard) if item else "")
 
 
 class Builder(numerals.Builder):
@@ -227,7 +258,10 @@ class Builder(numerals.Builder):
         return tonic + hearings * ask + (hearings - 1) * CLICK_BEATS + self.config["think"] + again + REST_BEATS
 
     def max_phrase(self):
-        return self.phrase_beats([(None, [0] * self.most_notes())] * self.config["length"]) * self.beat
+        return self.phrase_beats([(None, [0] * self.most_notes())] * lengths(self.config)[1]) * self.beat
+
+    def min_phrase(self):
+        return self.phrase_beats([(None, [0] * self.most_notes())] * lengths(self.config)[0]) * self.beat
 
 
 def draw(rng, config, count):
@@ -236,7 +270,8 @@ def draw(rng, config, count):
     (`dealt`), each as likely; whichever of a chord's roots in the range, in one of the positions it may be in.
     Never the same progression twice in a row, where there is another."""
     chords, out, previous = config["numerals"], [], None
-    written = dealt(config["source"], tuple(chords), config["length"]) if config.get("source") else None
+    whole = isinstance(config["length"], list)
+    written = dealt(config["source"], tuple(chords), tuple(config["length"]) if whole else config["length"]) if config.get("source") else None
     alone = len(set(n for n, _ in written)) == 1 if written else len(chords) ** config["length"] == 1
     while len(out) < count:
         if written:
@@ -296,15 +331,17 @@ def build_session(config, bank, rng=None):
     b = Builder(config, bank)
     limit = config["minutes"] * 60
     t = b.cadence(INTRO_BEATS * b.beat)
-    count = max(1, int((limit - t) // b.per_question(b.max_phrase())))
+    count = max(1, int((limit - t) // b.per_question(b.min_phrase())))      # were all of them the shortest
     items = []
     for idx, (progression, piece) in enumerate(draw(rng, config, count)):
+        if items and t + b.per_question(b.phrase_beats([(None, [0] * b.most_notes())] * len(progression)) * b.beat) > limit + 1e-6:
+            break
         after = b.again(t, idx, count)
         t = b.tonic(t) if idx and after == t else after      # the cadence ends on the tonic: not twice
         forms = led(rng, config, progression)
         chords = voiced(b, config, forms)
         window_end, nxt = b.phrase(t, chords)
-        items.append(dict(idx=idx, truth=" ".join(numerals.answer(config, n) for n, _ in chords), ask_s=t, window_end_s=window_end,
+        items.append(dict(idx=idx, truth=" ".join(numerals.answer(config, n, m) for n, m in chords), ask_s=t, window_end_s=window_end,
                           meta=dict(numerals=[n for n, _ in chords], bass=[bass(n) for n, _ in chords], roots=[root for _, root, _, _ in forms],
                                     inversions=[inversion for _, _, inversion, _ in forms], shapes=[harmony.shape_name(s) for *_, s in forms], midis=[m for _, m in chords],
                                     **(dict(piece=piece) if piece else {}))))

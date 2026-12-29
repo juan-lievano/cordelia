@@ -8,7 +8,7 @@ keymap, the commit) are left out, and a setting that never changed goes in the t
 import json
 from datetime import datetime
 
-from .modes import DRILLS, changes, chords, harmony, melody, numerals
+from .modes import DRILLS, changes, chords, harmony, melody, numerals, progressions
 from .modes.degrees import degrees_of, range_name, short
 from .stats import box, centred, table
 
@@ -36,7 +36,7 @@ SETTINGS = {
     "numerals": [("chords", lambda c: numerals.short(c["numerals"])), ("asked", numerals.ask_word), ("range", harmony.range_name), ("voicing", harmony.voicing_words),
                  *[(name, lambda c, name=name: c.get(name, "no")) for name in ("bass", "arpeggio", "drone")], ("hearings", lambda c: str(c.get("hearings", 1))),
                  ("cadence", lambda c: str(c.get("cadence", 0))), BPM, MINUTES, ("answer", lambda c: c["answer"]), ("voice", lambda c: c.get("voice", "")), KEYS],
-    "progressions": [("chords", lambda c: numerals.short(c["numerals"])), ("length", lambda c: str(c["length"])), ("from", lambda c: c.get("source") or ""), ("asked", numerals.ask_word),
+    "progressions": [("chords", lambda c: numerals.short(c["numerals"])), ("length", progressions.length_text), ("from", lambda c: c.get("source") or ""), ("asked", numerals.ask_word),
                      ("range", harmony.range_name), ("voicing", changes.voicing_word),
                      *[(name, lambda c, name=name: str(c.get(name, "no"))) for name in ("bass", "arpeggio", "drone", "hearings", "think")],
                      ("cadence", lambda c: str(c.get("cadence", 0))), BPM, MINUTES, ("answer", lambda c: c["answer"]), ("voice", lambda c: c.get("voice", "")), KEYS],

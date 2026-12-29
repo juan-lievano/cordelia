@@ -444,8 +444,11 @@ answer comes is the answer.
 until 2026-12-28, which still reads as `chord` and `inversion`). Each is another exercise in the stats:
 
 ```
---ask root | chord | inversion  root: the number of the chord's root and nothing typed but it: 5 for V, V7 and
+--ask root | bass | chord | inversion
+                                root: the number of the chord's root and nothing typed but it: 5 for V, V7 and
                                 V65, 2 for ii and ii65 (6 for bVI where the list has no vi)
+                                bass: the number of the chord's lowest note as it sounds (since 2026-12-29): 7 for
+                                V65, 5 for I64, 1 for I; whatever puts it there, a figure, the voicing or --bass yes
                                 chord: a chord is right as the chord it is, with any figure or none: I is right for
                                 I64, and so are I6 and I64; V7 for V65. How often the numeral was right whole,
                                 figure and all, is counted beside it (the stats' title, for a list with figures)
@@ -498,8 +501,18 @@ scale and is read into the labels here (its `VI` is `bVI`), and a list of a
 minor key's chords is dealt what is in a minor key. A list with no figures
 is dealt only chords on their roots: of `major`, 94 of four chords.
 
+With two numbers (`--length 3 6`, since 2026-12-29) a progression is a whole
+stretch of a run and not a cut of one: the chords from the run's start, or
+from a chord off the list, to the run's end or the next chord off the list,
+where there are as many as the first number and no more than the second. So
+the progressions of a session are not all as long, each starts where the
+chorale's line or the list lets it and ends at a cadence or where the list
+does: of `big18`, 1 291 of three to six chords, 759 of them different (counted
+2026-12-29).
+
 `--ask` is as in `numerals`: with `root` each chord is the number of its root,
-a key a chord with no space between (`251`), with `chord` right as the chord it is, with `inversion` only figure and all.
+a key a chord with no space between (`251`), with `bass` the number of its lowest note (`451` for `ii65 V I`;
+the bass notes show over the numerals when the answer comes), with `chord` right as the chord it is, with `inversion` only figure and all.
 
 `--voicing` is the chords' words here (`close`, `spread inverted`), every chord then drawn by itself, or as in
 `changes` below `smooth` by itself (since 2026-12-28; from 2026-12-22 one word of `root`, `any` and `smooth`). With

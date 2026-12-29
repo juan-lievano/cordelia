@@ -72,7 +72,7 @@ ROUTINE = """\
   cordelia numerals big18 --ask root --voicing close --bass no --arpeggio before --hearings 1 --minutes 5 --bpm 50
   cordelia changes --voicing smooth --bass yes --hearings 3 --minutes 5 --bpm 80
   cordelia progressions I ii IV V V7 vi --from bach --ask root --length 2 --voicing close --bass no --hearings 2 --minutes 5 --bpm 80
-  cordelia progressions big18 --from bach --ask root --length 2 --voicing smooth --bass no --hearings 2 --minutes 5 --bpm 80
+  cordelia progressions big18 --from bach --ask bass --length 3 6 --voicing smooth --bass no --hearings 2 --minutes 5 --bpm 80
 """
 
 
@@ -133,7 +133,7 @@ def main(argv=None):
 
     g = sub.add_parser("progressions", help="short chord progressions in a key over a drone, answered a numeral a chord")
     g.add_argument("numerals", nargs="*", metavar="NUMERAL", help="the chords a progression may use, as for `numerals`")
-    g.add_argument("--length", type=int, help="chords in a progression")
+    g.add_argument("--length", type=int, nargs="+", metavar="CHORDS", help="chords in a progression; with --from, two numbers are the fewest and the most (3 6) and the progressions are whole stretches of the source, not cut")
     g.add_argument("--hearings", type=int, help="times a progression is played before the answer")
     g.add_argument("--from", dest="source", metavar="CORPUS",
                    help="deal progressions a composer wrote instead of drawing them: every run of --length chords of a Bach chorale's analysis (bach) "
@@ -272,7 +272,7 @@ def degree_flags(p):
 
 def ask_flag(p):
     p.add_argument("--ask", dest="ask_inversion", metavar="WORD",
-                   help="what of a chord is the answer (a space between a progression's chords). root: the number of its root, 5 for V, V7 and V65; "
+                   help="what of a chord is the answer (a space between a progression's chords). root: the number of its root, 5 for V, V7 and V65; bass: the number of its lowest note, 7 for V65 and 5 for I64; "
                         "chord: the numeral written out, capitals and all (V7, ii, viio), right as the chord it is, with any figure or none (I for I64, V7 for V65), "
                         "and how often the figure was right too is counted beside it; inversion: right only figure and all (V65)")
     p.add_argument("--ask-inversion", nargs="?", const="", help=argparse.SUPPRESS)      # until 2026-12-28: no | yes, now --ask chord | inversion

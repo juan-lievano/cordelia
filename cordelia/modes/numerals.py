@@ -101,8 +101,9 @@ JOINED = {("big18", "minor"): "big18-minor", ("big18", "major"): "big18"}      #
 CADENCES = {False: ("I", "IV", "V", "I"), True: ("i", "iv", "V", "i")}      # by whether the list is a minor one
 
 # --ask: what of a chord is the answer, each word as a config has it in `ask_inversion` (which was --ask-inversion no | yes until
-# 2026-12-28): the number of its root (5), the chord it is (V7, or V65, or V43), or the numeral figure and all (V65)
-ASKS = {"root": "root", "chord": "no", "inversion": "yes"}
+# 2026-12-28): the number of its root (5), of its lowest note (7 for V65, since 2026-12-29), the chord it is (V7, or V65, or V43),
+# or the numeral figure and all (V65)
+ASKS = {"root": "root", "bass": "bass", "chord": "no", "inversion": "yes"}
 ANSWERS = ("spoken", "visual")     # the numeral said, then the chord again; or the chord again and no voice (the answer is on the screen)
 DRONES = ("yes", "no")
 # Every chord of the list is as likely as another, the tonic's too (for the drill's first hours, 2026-12-02, the
@@ -254,18 +255,39 @@ def root_asked(config):
     return config.get("ask_inversion", "no") == "root"
 
 
+def bass_asked(config):
+    """Whether a chord is answered by the number of its lowest note alone (--ask bass)."""
+    return config.get("ask_inversion", "no") == "bass"
+
+
+def number_asked(config):
+    """Whether a chord is answered by a degree's number (--ask root, --ask bass), not by a numeral."""
+    return root_asked(config) or bass_asked(config)
+
+
+def lowest(config, midis):
+    """The degree of the lowest note sounding, whatever turned the chord: its figure, the voicing, a bass note under it."""
+    return degree_at(min(midis) - tonic_midi(parse_key(config["key"])))
+
+
 def ask_word(config):
-    """--ask's word for the session: root, chord or inversion."""
+    """--ask's word for the session: root, bass, chord or inversion."""
     return next(word for word, kept in ASKS.items() if kept == config.get("ask_inversion", "no"))
 
 
-def answer(config, numeral):
-    """What a chord of the session is right by: its root's degree, the chord without its figure, or the numeral whole."""
+def answer(config, numeral, midis=None):
+    """What a chord of the session is right by: its root's degree, its lowest note's as it sounds (`midis`), the chord
+    without its figure, or the numeral whole."""
+    if bass_asked(config):
+        return lowest(config, midis)
     return CHORDS[numeral][0] if root_asked(config) else numeral if inversion_asked(config) else plain(numeral)
 
 
 def answers(config):
-    """Every answer the session's list has, each once."""
+    """Every answer the session's list has, each once: with --ask bass every note of every chord, as any may be the lowest."""
+    if bass_asked(config):
+        tones = {degree_at(SEMITONES[CHORDS[n][0]] + s) for n in config["numerals"] for s in harmony.QUALITIES[CHORDS[n][1]][0]}
+        return tuple(d for d in SEMITONES if d in tones)
     return tuple(dict.fromkeys(answer(config, n) for n in LABELS if n in config["numerals"]))
 
 
@@ -280,15 +302,15 @@ def reader(config):
     `ii7`, `VI` in a list with vii°6, iiø7 and bVI and no vii, ii7 or VI). A word that is no numeral is itself,
     which is never right, and a chord passed (PASS) is passed. With --ask root a word is the root's degree, its
     flat left out where the list has one root on that number (6 for bVI), or any numeral on that root, and is
-    both of the two."""
-    if root_asked(config):
+    both of the two; with --ask bass the lowest note's degree, read the same way but for the numeral."""
+    if number_asked(config):
         degrees = answers(config)
 
         def number(word):
             if word == PASS:
                 return PASS, PASS
             same = [d for d in degrees if d.lstrip("b") == word]
-            label = None if word in SEMITONES else parse_numeral(word)
+            label = None if word in SEMITONES or bass_asked(config) else parse_numeral(word)
             degree = same[0] if len(same) == 1 else CHORDS[label][0] if label else word
             return degree, degree
         number.ends = str.isdigit      # a digit is a whole answer: no space between a progression's
@@ -313,6 +335,8 @@ def chord_of(written):
 
 def hint(config, width):
     """How an answer is written."""
+    if bass_asked(config):
+        return "the number of the chord's lowest note, one key a chord: 7 for V65, 5 for I64, 1 for I (b before it, or without where the list has one such note) · backspace takes one back"
     if root_asked(config):
         return "the number of the chord's root, one key a chord: 5 for V, V7, V65 (b before it, or without where the list has one such root: 6 for bVI) · backspace takes one back"
     return ("write the numeral, capitals and all: V7, ii, vii° (o for °, ø or /o; the sign or the flat may go where the list has one such chord: vii)"
@@ -354,7 +378,7 @@ def exercise(config, brief=False):
 
 def context(config):
     """What of the way the key is kept in the ear makes a session another exercise: no drone, the cadence again every so often."""
-    return [*(["the inversion asked"] if inversion_asked(config) else ["the root asked"] if root_asked(config) else []),
+    return [*(["the inversion asked"] if inversion_asked(config) else ["the root asked"] if root_asked(config) else ["the bass asked"] if bass_asked(config) else []),
             *(["no drone"] if config["drone"] == "no" else []), *([f"cadence every {config['cadence']}"] if config.get("cadence") else [])]
 
 
@@ -405,7 +429,7 @@ def asking(a):
     and `written`, which has the answers read as words (scorer), as every session's are since 2026-12-22."""
     kept = ASKS.get(a.ask_inversion, a.ask_inversion)       # a word of --ask; or as the last session has it, and as --ask-inversion took it
     if kept not in ASKS.values():
-        raise SystemExit("--ask is root (the number of the chord's root: 5 for V7), chord (the chord it is: V7, with any figure or none) or inversion (right only figure and all: V65)")
+        raise SystemExit("--ask is root (the number of the chord's root: 5 for V7), bass (the number of its lowest note: 7 for V65), chord (the chord it is: V7, with any figure or none) or inversion (right only figure and all: V65)")
     if kept == "yes" and a.answer != "visual":
         raise SystemExit("--ask inversion: the figure is shown, not said: --answer visual")
     return dict(ask_inversion=kept, written=True)
@@ -521,7 +545,7 @@ def build_session(config, bank, rng=None):
         midis = b.midis(numeral, root, inversion, shape)
         window_end, nxt = b.phrase(t, numeral, midis)
         degree, quality = CHORDS[numeral]
-        items.append(dict(idx=idx, truth=answer(config, numeral), ask_s=t, window_end_s=window_end,
+        items.append(dict(idx=idx, truth=answer(config, numeral, midis), ask_s=t, window_end_s=window_end,
                           meta=dict(numeral=numeral, degree=degree, quality=quality, bass=bass(numeral), root_midi=root, inversion=inversion, shape=harmony.shape_name(shape), midis=midis)))
         t = nxt
     b.score.seconds = t + OUTRO_SECONDS

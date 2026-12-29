@@ -76,6 +76,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | `cordelia numerals big18 --bass yes`   | the 18 classical chords, the bass note where the figure says; `big18 minor`: 17 |
 |                | &nbsp;a figure | the lowest note: `I6` third, `I64` fifth; `V65` `V43` `V42` third, fifth, seventh of V7 |
 |                | &nbsp;&nbsp;`--ask root`               | the easy one: the root's number, `5` for `V` `V7` `V65` |
+|                | &nbsp;&nbsp;`--ask bass`               | the lowest note's number: `7` for `V65`, `5` for `I64` |
 |                | &nbsp;&nbsp;`--ask chord`              | right as the chord, any figure or none: `I` for `I64` (last; chord) |
 |                | &nbsp;&nbsp;`--ask inversion`          | right only figure and all: `V65`, `I64`, `viio6` |
 |                | &nbsp;typing a numeral | `viio` = vii°, `iim7b5` = iiø7, `IM7` = Imaj7   |
@@ -92,9 +93,10 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 | **Progressions** | `cordelia progressions`              | last session's settings                         |
 |                | `cordelia progressions major`          | chords in a row from that list                  |
 |                | &nbsp;&nbsp;`--from bach`              | runs of chords a chorale has, all on the list; `none`: any chord after any other (last; none) |
-|                | &nbsp;&nbsp;`--ask root`               | as numerals: `root` (`251`, a key a chord, no space), `chord`, `inversion` |
+|                | &nbsp;&nbsp;`--ask root`               | as numerals: `root` (`251`, a key a chord, no space), `bass` (`451`), `chord`, `inversion` |
 |                | &nbsp;&nbsp;`--voicing smooth`         | by itself: chords and bass line led, each chord near the one before; or the chords' words (`close`, `spread inverted`) |
 |                | &nbsp;&nbsp;`--length 4`               | chords each (last; 4)                           |
+|                | &nbsp;&nbsp;`--length 3 6`             | with `--from`: whole stretches of three to six chords, not cut |
 |                | &nbsp;&nbsp;`--hearings 2`             | times heard before the answer (last; 2)         |
 |                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
 |                | &nbsp;the answer | the numerals typed out, a space between         |
