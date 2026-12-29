@@ -66,17 +66,9 @@ ROUTINE = """\
 
   cordelia degrees major --range wide --minutes 5 --bpm 90
   cordelia degrees minor --range wide --minutes 5 --bpm 90
-
-  # a chord by itself: which kind
   cordelia chords all --voicing close --arpeggio before --minutes 5 --bpm 60
-
-  # one chord in a key. --ask root, then chord, then inversion as each gets easy; --arpeggio none once it is not needed
   cordelia numerals big18 --ask root --voicing close --bass yes --arpeggio before --hearings 1 --minutes 5 --bpm 50
-
-  # the ten progressions songs have
   cordelia changes --voicing smooth --bass yes --hearings 3 --minutes 5 --bpm 80
-
-  # runs of chords from Bach. --length 2 to ease in; --ask as in numerals
   cordelia progressions big18 --from bach --ask root --length 4 --voicing smooth --bass yes --hearings 2 --minutes 5 --bpm 80
 """
 
