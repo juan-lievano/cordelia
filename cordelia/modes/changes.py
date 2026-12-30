@@ -175,7 +175,7 @@ def hint(config, width):
     """How every kind of chord is typed: what goes after the root's number, a table, sevenths and the rest a column each."""
     columns = (("m", "b", "#", None, None), ("7", "M7", "m7", "m7b5", "mM7"), ("+", "6", "m6", "p", None))
     words = dict(BRIEF, b="flat, before", **{"#": "sharp, before"})
-    rows = ["    ".join(("" if m is None else m.ljust(7) + words[m]).ljust(19) for m in col).rstrip() for col in zip(*columns)]
+    rows = ["    ".join(("" if m is None else m.ljust(7) + words[m]).ljust(20) for m in col).rstrip() for col in zip(*columns)]
     return "\n".join(["the root's number alone is major: 4", "", *rows, "", f"space  next chord      {PASS}  pass"])
 
 
