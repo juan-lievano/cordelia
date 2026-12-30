@@ -535,8 +535,8 @@ before any comes again. Each is played as
 his page writes it out, the right hand's chords and a bass note under each
 (the root where the page has one staff), read off the staves and moved to
 the session's key, the bass note struck as the chord is (in the bass voice
-until 2026-12-30) and in half the questions an octave lower, where none of
-the progression's goes under E1 for it, two beats a chord in bars of four as below. The screen
+until 2026-12-30) and in half the questions an octave lower, for a progression none of
+whose bass notes goes under B0 for it in any key (all but five), two beats a chord in bars of four as below. The screen
 shows the progression with `--gaps` of its chords left out, whichever of
 them drawn afresh each question, and the answer is those chords in order, a
 space between; `--gaps all` (or as many as the longest has) has every chord

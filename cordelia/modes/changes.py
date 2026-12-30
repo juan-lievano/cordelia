@@ -124,7 +124,8 @@ LEAD_REST_BEATS = 2                # of the bar that leads in, before the tonic:
 SOFT_CLICK_LEVELS = (0.3, 0.15)    # the click on a bar's first beat and on its others; the beats to answer in have progressions' louder one. By the numbers, not yet by ear
 THINK_BEATS = 2                    # (a bar until 2026-12-30: too long after three hearings) of louder clicks between the last hearing and the answer: a session's `think`
 ANSWER_HEARINGS = 2                # of the progression with its answer shown: a session's `shown` (once until 2026-12-30)
-LOWEST_BASS = harmony.BASS_LOW     # E1: a loop's bass notes are an octave under the page's in half its questions (since 2026-12-30) when none goes under this
+LOWEST_BASS = 23                   # B0, a five-string bass's lowest: a loop's bass notes are an octave under the page's in half its questions (since 2026-12-30)
+                                   # when none would go under this in any key, so a loop has the lower octave in every key or in none (five have a bass under F2 on the page: none)
 ALL = 99                           # --gaps all, as a session has it: more than any loop has chords
 
 # loops: the first and the last of the numbers asked; gaps: the chords of a loop to type; hearings: times a loop is played before the answer.
@@ -294,13 +295,13 @@ def configure(a, last_config, rng):
 def written(config, number, seventh, low=False):
     """A loop as it is played in the session's key: (what a chord is answered by, its notes lowest first, the bass
     note the first) for each chord. `seventh`: whether a chord whose seventh is optional has it; `low`: the bass
-    notes an octave under the page's, where none of them goes under LOWEST_BASS for it."""
+    notes an octave under the page's, for a loop where none of them goes under LOWEST_BASS for it in any key."""
     up = (parse_key(config["key"]) + 6) % 12 - 6          # the page is in C: no further from it than a tritone down or a fourth up
     out = []
     for token, notes in LOOPS[number][3]:
         notes = [w for w in notes.replace("|", " ").split() if seventh or "(" not in w]
         out.append((spelled(token, seventh), [parse_note(w.strip("()")) + up for w in notes]))
-    if low and min(m[0] for _, m in out) - 12 >= LOWEST_BASS:
+    if low and min(m[0] for _, m in out) - up - 12 - 6 >= LOWEST_BASS:
         out = [(token, [m[0] - 12, *m[1:]]) for token, m in out]
     return out
 
