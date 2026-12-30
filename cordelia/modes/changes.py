@@ -124,12 +124,15 @@ LEAD_REST_BEATS = 2                # of the bar that leads in, before the tonic:
 SOFT_CLICK_LEVELS = (0.3, 0.15)    # the click on a bar's first beat and on its others; the beats to answer in have progressions' louder one. By the numbers, not yet by ear
 THINK_BEATS = 2                    # (a bar until 2026-12-30: too long after three hearings) of louder clicks between the last hearing and the answer: a session's `think`
 ANSWER_HEARINGS = 2                # of the progression with its answer shown: a session's `shown` (once until 2026-12-30)
+LOWEST_BASS = harmony.BASS_LOW     # E1: a loop's bass notes are an octave under the page's in half its questions (since 2026-12-30) when none goes under this
 ALL = 99                           # --gaps all, as a session has it: more than any loop has chords
 
 # loops: the first and the last of the numbers asked; gaps: the chords of a loop to type; hearings: times a loop is played before the answer.
 DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, loops=[1, 5], gaps=1, hearings=2, drone="no")
-# What no flag sets: the chords are the page's, with its bass, nothing is said, and no cadence is played.
-FROZEN = dict(cadence=0, voice="default", answer="visual", voicing="close", inversions="root", smooth="no", bass="yes", arpeggio="none")
+# What no flag sets: the chords are the page's, with its bass, nothing is said, and no cadence is played. bass "no": the
+# bass note is struck as the rest of the chord is, one piano (until 2026-12-30 "yes", the bass voice, whose third partial
+# was louder than a right hand's note a semitone from it: under ii7b5 an A against the Ab, and the chord heard as ii7).
+FROZEN = dict(cadence=0, voice="default", answer="visual", voicing="close", inversions="root", smooth="no", bass="no", arpeggio="none")
 
 
 def canon(word):
@@ -288,14 +291,17 @@ def configure(a, last_config, rng):
     return config
 
 
-def written(config, number, seventh):
+def written(config, number, seventh, low=False):
     """A loop as it is played in the session's key: (what a chord is answered by, its notes lowest first, the bass
-    note the first) for each chord. `seventh`: whether a chord whose seventh is optional has it."""
+    note the first) for each chord. `seventh`: whether a chord whose seventh is optional has it; `low`: the bass
+    notes an octave under the page's, where none of them goes under LOWEST_BASS for it."""
     up = (parse_key(config["key"]) + 6) % 12 - 6          # the page is in C: no further from it than a tritone down or a fourth up
     out = []
     for token, notes in LOOPS[number][3]:
         notes = [w for w in notes.replace("|", " ").split() if seventh or "(" not in w]
         out.append((spelled(token, seventh), [parse_note(w.strip("()")) + up for w in notes]))
+    if low and min(m[0] for _, m in out) - 12 >= LOWEST_BASS:
+        out = [(token, [m[0] - 12, *m[1:]]) for token, m in out]
     return out
 
 
@@ -382,14 +388,14 @@ def build_session(config, bank, rng=None):
     count = max(1, int((limit - t) // b.per_question(b.phrase_beats([(None, [0] * 4)] * shortest) * b.beat)))      # were all of them the shortest
     items = []
     for idx, (number, seventh, gaps) in enumerate(draw(rng, config, count)):
-        chords = written(config, number, seventh)
+        chords = written(config, number, seventh, low=rng.random() < 0.5)
         if items and t + b.per_question(b.phrase_beats(chords) * b.beat) > limit + 1e-6:
             break
         t = b.lead(t, idx, count)
         window_end, nxt = b.phrase(t, chords)
         tokens = [token for token, _ in chords]
         items.append(dict(idx=idx, truth=" ".join(tokens[i] for i in gaps), ask_s=t, window_end_s=window_end,
-                          meta=dict(loop=number, name=LOOPS[number][0], numerals=LOOPS[number][1], chords=tokens, gaps=gaps, midis=[m for _, m in chords])))
+                          meta=dict(loop=number, name=LOOPS[number][0], numerals=LOOPS[number][1], chords=tokens, gaps=gaps, midis=[m for _, m in chords], low=chords[0][1][0] < written(config, number, seventh)[0][1][0])))
         t = nxt
     t = b.to_bar(t)
     b.pulse(t)
