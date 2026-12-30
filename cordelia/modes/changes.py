@@ -91,9 +91,9 @@ LOOPS = {
 # The marks after a chord's number, each with the semitones of the chord and how else it may be typed.
 MARKS = {"": ("major", ()), "m": ("minor", ("-", "min")), "7": ("seventh", ("dom7",)), "M7": ("major seventh", ("maj7", "Maj7")), "m7": ("minor seventh", ("-7", "min7")),
          "m7b5": ("half-diminished", ("ø", "ø7", "-7b5")), "+": ("augmented", ("aug",)), "6": ("sixth", ("add6",)), "m6": ("minor sixth", ("madd6", "-6")),
-         "mM7": ("minor with a major seventh", ("mmaj7", "mMaj7", "-M7")), "p": ("power chord: root and fifth", ("5",)), "o": ("diminished", ("dim", "°"))}
-EXAMPLES = {"": "4", "m": "6m", "7": "57", "M7": "1M7", "m7": "2m7", "m7b5": "2m7b5", "+": "1+", "6": "16", "m6": "1m6", "mM7": "1mM7", "p": "1p", "o": "7o"}
-BRIEF = {"": "major", "m": "minor", "7": "7th", "M7": "maj7", "m7": "min7", "m7b5": "half-dim", "+": "aug", "6": "6th", "m6": "min6", "mM7": "min-maj7", "p": "power", "o": "dim"}
+         "mM7": ("minor with a major seventh", ("mmaj7", "mMaj7", "-M7")), "p": ("power chord: root and fifth", ("5",)), "o": ("diminished", ("dim", "°")), "o7": ("diminished seventh", ("dim7", "°7"))}
+EXAMPLES = {"": "4", "m": "6m", "7": "57", "M7": "1M7", "m7": "2m7", "m7b5": "2m7b5", "+": "1+", "6": "16", "m6": "1m6", "mM7": "1mM7", "p": "1p", "o": "7o", "o7": "7o7"}
+BRIEF = {"": "major", "m": "minor", "7": "7th", "M7": "maj7", "m7": "min7", "m7b5": "half-dim", "+": "aug", "6": "6th", "m6": "min6", "mM7": "min-maj7", "p": "power", "o": "dim", "o7": "dim7"}
 TYPED = {typed: mark for mark, (_, others) in MARKS.items() for typed in (mark, *others)}
 DEGREES = ("1", "b2", "2", "b3", "3", "4", "#4", "5", "b6", "6", "b7", "7")      # a root by its semitones over the tonic, as it is written here
 MAJOR = (0, 2, 4, 5, 7, 9, 11)
@@ -102,7 +102,7 @@ NUMBERED = re.compile(r"([b#]?)([1-7])(.*)")
 NUMERAL = re.compile(r"([b#]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)")
 # What follows a numeral, by its case, as a mark: V7 is 57 and ii7 2m7.
 AFTER = {True: {"": "", "7": "7", "maj7": "M7", "M7": "M7", "+": "+", "6": "6", "add6": "6", "5": "p"},
-         False: {"": "m", "7": "m7", "maj7": "mM7", "M7": "mM7", "6": "m6", "add6": "m6", "5": "p", "7b5": "m7b5", "m7b5": "m7b5", "ø7": "m7b5", "ø": "m7b5", "o": "o", "°": "o"}}
+         False: {"": "m", "7": "m7", "maj7": "mM7", "M7": "mM7", "6": "m6", "add6": "m6", "5": "p", "7b5": "m7b5", "m7b5": "m7b5", "ø7": "m7b5", "ø": "m7b5", "o": "o", "°": "o", "o7": "o7", "°7": "o7"}}
 
 # The ten the drill had until 2026-12-29, for the sessions of then: their order in the stats, what each was called.
 TEN = ("I-V-I", "I-IV-I", "i-V-i", "i-iv-i", "I-V-vi-IV", "I-V-ii-IV", "I-iii-vi-V", "I-ii7-V7-Imaj7", "IVmaj7-V7-iii7-vi7", "i-bVII-bVI-V7")
@@ -173,7 +173,7 @@ def short(listed):
 
 def hint(config, width):
     """How every kind of chord is typed: what goes after the root's number, a table, sevenths and the rest a column each."""
-    columns = (("m", "b", "#", None, None), ("7", "M7", "m7", "m7b5", "mM7"), ("+", "6", "m6", "p", None))
+    columns = (("m", "b", "#", None, None), ("7", "M7", "m7", "m7b5", "mM7"), ("+", "6", "m6", "o", "o7"), ("p", None, None, None, None))
     words = dict(BRIEF, b="flat, before", **{"#": "sharp, before"})
     rows = ["    ".join(("" if m is None else m.ljust(7) + words[m]).ljust(20) for m in col).rstrip() for col in zip(*columns)]
     return "\n".join(["the root's number alone is major: 4", "", *rows, "", f"space  next chord      {PASS}  pass"])

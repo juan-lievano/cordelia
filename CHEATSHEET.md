@@ -116,7 +116,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;a chord | its root's number, then what kind                |
 |                | &nbsp;&nbsp;major, minor | `4` · `6m`                                      |
 |                | &nbsp;&nbsp;sevenths | `57` seventh · `1M7` major seventh · `2m7` minor seventh · `2m7b5` half-diminished |
-|                | &nbsp;&nbsp;the rest | `1+` augmented · `16` sixth · `1m6` · `1mM7` · `1p` power chord |
+|                | &nbsp;&nbsp;the rest | `1+` augmented · `16` sixth · `1m6` · `1mM7` · `1p` power chord · `7o` `7o7` diminished, and its seventh (none of the 47 has one) |
 |                | &nbsp;&nbsp;a root off the major scale | `b` or `#` before: `b7`, `#4m7`                 |
 |                | &nbsp;&nbsp;a numeral | is read too: `vi`, `V7`, `bVII`                 |
 |                | &nbsp;space, backspace | next chord (`-` passes one); a letter back; ctrl+w clears |
