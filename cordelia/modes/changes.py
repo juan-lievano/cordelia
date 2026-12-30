@@ -156,6 +156,7 @@ def reader(config):
         chord = PASS if word == PASS else canon(word) or word
         return chord, chord
     read.exact = True
+    read.skips = True       # the space bar on a chord with nothing typed passes it (since 2026-12-30)
     return read
 
 
@@ -185,7 +186,7 @@ def hint(config, width):
     columns = (("m", "b", "#", None, None), ("7", "M7", "m7", "m7b5", "mM7"), ("+", "6", "m6", "o", "o7"), ("p", None, None, None, None))
     words = dict(BRIEF, b="flat, before", **{"#": "sharp, before"})
     rows = ["    ".join(("" if m is None else m.ljust(7) + words[m]).ljust(20) for m in col).rstrip() for col in zip(*columns)]
-    return "\n".join(["the root's number alone is major: 4", "", *rows, "", f"space  next chord      {PASS}  pass"])
+    return "\n".join(["the root's number alone is major: 4", "", *rows, "", "space  next chord, or skips one with nothing typed"])
 
 
 def romans(number, chords=None):

@@ -426,8 +426,8 @@ def play(mode, a, run=None):
         counts = [scorer.count(config["keys"], it) for it in items]      # the keys each question takes
         read = reader(mode, config)
         status = lambda cur, n, keys, revealed: mode.status(  # noqa: E731
-            cur, n, scorer.words(keys, counts[max(cur, 1) - 1], getattr(read, "ends", None)) if read else scorer.typed(keys, keymap, counts[max(cur, 1) - 1], config.get("erase")), dict(config, keys=counts[max(cur, 1) - 1], question=items[max(cur, 1) - 1],
-                                                                                         cursor=None if revealed or not read else scorer.cursor(keys, counts[max(cur, 1) - 1], getattr(read, "ends", None))),
+            cur, n, scorer.words(keys, counts[max(cur, 1) - 1], getattr(read, "ends", None), getattr(read, "skips", False)) if read else scorer.typed(keys, keymap, counts[max(cur, 1) - 1], config.get("erase")), dict(config, keys=counts[max(cur, 1) - 1], question=items[max(cur, 1) - 1],
+                                                                                         cursor=None if revealed or not read else scorer.cursor(keys, counts[max(cur, 1) - 1], getattr(read, "ends", None), getattr(read, "skips", False))),
             items[cur - 1] if revealed else None)
         widest = [mode.status(len(items), len(items), [label] * max(counts), dict(config, keys=max(counts)), item).split("\n")
                   for label in set(keymap.values()) for item in (None, dict(truth=label, meta={}))]

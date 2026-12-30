@@ -36,27 +36,30 @@ def split(answer):
     return first or None, second or None
 
 
-def words(presses, keys=1, ends=None):
+def words(presses, keys=1, ends=None, skips=False):
     """The words a run of key names writes, `keys` at most: a key that is one character adds it to the word, the
     space bar ends the word, a character past the last word starts the answer over; backspace (or ctrl+h) takes
     the last character back, into the word before when this one is empty, and the ERASE_ALL keys clear. `ends`
     (a reader's, for answers that are numbers: numerals' --ask root) says which characters end the word they are
     typed into, so 2 5 1 is three words with no space typed, and backspace then takes a whole word back."""
-    return [w for w in written(presses, keys, ends)[:keys] if w]
+    return [w for w in written(presses, keys, ends, skips)[:keys] if w]
 
 
-def cursor(presses, keys=1, ends=None):
+def cursor(presses, keys=1, ends=None, skips=False):
     """Which of the answer's words the next character goes into, from 0; None when every word is typed (a
     character more starts the answer over)."""
-    at = len(written(presses, keys, ends)) - 1
+    at = len(written(presses, keys, ends, skips)) - 1
     return at if at < keys else None
 
 
-def written(presses, keys=1, ends=None):
-    """`words`' words as they stand, the one being typed the last, empty when nothing of it is typed yet."""
+def written(presses, keys=1, ends=None, skips=False):
+    """`words`' words as they stand, the one being typed the last, empty when nothing of it is typed yet. `skips`
+    (a reader's): the space bar with nothing typed of a word passes it (PASS), where it does nothing."""
     out = [""]
     for k in presses:
         if k == "space":
+            if skips and not out[-1] and len(out) <= keys:
+                out[-1] = PASS
             out += [""] * bool(out[-1])
         elif k in ERASE_ONE and ends and not out[-1] and len(out) > 1:
             out = [*out[:-2], ""]
@@ -123,7 +126,7 @@ def score(items, keystrokes, keymap, keys=1, erase=None, read=None):
         nxt = items[i + 1]["ask_ms"] if i + 1 < len(items) else float("inf")
         inside = [(t, k) for t, k in presses if it["ask_ms"] <= t < it["window_end_ms"]]
         counts = (lambda k: len(k) == 1 or k == "space") if read else (lambda k: k in keymap)      # noqa: E731
-        whole = [read(w) for w in words([k for _, k in inside], count(keys, it), getattr(read, "ends", None))] if read else []
+        whole = [read(w) for w in words([k for _, k in inside], count(keys, it), getattr(read, "ends", None), getattr(read, "skips", False))] if read else []
         labels = [by for by, _ in whole] if read else typed([k for _, k in inside], keymap, count(keys, it), erase)
         mapped = [(t, k) for t, k in inside if counts(k)]
         late = sum(1 for t, k in presses if it["window_end_ms"] <= t < nxt and counts(k))
