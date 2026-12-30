@@ -6,6 +6,7 @@ import json
 import os
 import random
 import re
+import shlex
 import shutil
 import signal
 import subprocess
@@ -46,6 +47,7 @@ chords in a key
 
 the day
   routine        what to practise today, in order: a file of yours, printed
+  quick          half a minute of one line of the routine       cordelia quick changes
 
 the record
   stats          the last exercise: right %, trend, mix-ups (--full: everything)
@@ -177,6 +179,8 @@ def main(argv=None):
     r.add_argument("--minutes", type=float, default=2.0, help="each part after the scales (default 2)")
     r.add_argument("--repeat", type=int, default=2, help="times each group is played, named and played again (default 2)")
     sub.add_parser("routine", help="what to practise today: prints routine.txt in the data folder, yours to edit")
+    q = sub.add_parser("quick", help="half a minute of a drill of the routine, any of its lines; recorded as any session is")
+    q.add_argument("drill", nargs="?", metavar="DRILL", help="a line of this drill: " + " | ".join(DRILLS))
     sub.add_parser("journal", help="the practice wall: a column per week, a cell per day shaded by minutes")
     sub.add_parser("rescore", help="rebuild every session's answers from its key presses")
     x = sub.add_parser("deprecate", help="leave sessions out of every analysis, with the reason; nothing is deleted. Alone: the ones left out")
@@ -221,10 +225,9 @@ def main(argv=None):
     if a.cmd == "review":
         return cmd_review(a)
     if a.cmd == "routine":
-        path = store.data_dir() / "routine.txt"
-        if not path.exists():
-            path.write_text(ROUTINE)
-        return print(f"\n{path.read_text().rstrip()}\n\nto change it, edit {path}\n")
+        return print(f"\n{routine().read_text().rstrip()}\n\nto change it, edit {routine()}\n")
+    if a.cmd == "quick":
+        return cmd_quick(a)
     if a.cmd == "journal":
         return journal.show(store.connect())
     if a.cmd == "rescore":
@@ -294,9 +297,39 @@ def chord_flags(p, smooth=None):
                         + ", ".join(f"{w} = {' '.join(r)}" for w, r in harmony.RANGES.items()))
 
 
+QUICK = 0.5         # minutes of a `quick` session
+quick = False       # whether the session being played is one
+
+
+def routine():
+    """The routine as its owner has it: data/routine.txt, which starts as ROUTINE."""
+    path = store.data_dir() / "routine.txt"
+    if not path.exists():
+        path.write_text(ROUTINE)
+    return path
+
+
+def cmd_quick(a):
+    """A line of the routine, any of them or any of the drill named, played for QUICK minutes: its flags as they
+    are but for --minutes and --run."""
+    global quick
+    lines = [shlex.split(l) for l in routine().read_text().splitlines() if l.strip().startswith("cordelia ")]
+    lines = [w for w in lines if len(w) > 1 and w[1] in DRILLS and a.drill in (None, w[1])]
+    if not lines:
+        raise SystemExit(f"quick: no line of the routine starts `cordelia {a.drill or 'DRILL'}` ({routine()})")
+    words = random.choice(lines)[1:]
+    for flag in ("--minutes", "--run"):
+        if flag in words:
+            del words[words.index(flag):words.index(flag) + 2]
+    print("cordelia " + " ".join(words))
+    quick = True
+    return main([*words, "--minutes", str(QUICK)])
+
+
 def last_config(con, mode):
-    """The settings a session starts from: the last session's of the drill."""
-    sid = store.last_session_id(con, mode.NAME)
+    """The settings a session starts from: the last session's of the drill, a `quick` one aside (its half minute is
+    not what the next session should last)."""
+    sid = store.last_session_id(con, mode.NAME, whole=True)
     s = store.session(con, sid or 0)
     return s and getattr(mode, "read", lambda config: config)(s["config"])      # a mode whose settings changed shape reads its old ones
 
@@ -360,6 +393,8 @@ def play(mode, a, run=None):
     config = mode.configure(a, last, random.Random())
     if run:
         config["run"] = dict(run)
+    if quick:
+        config["quick"] = True      # the next session of the drill does not start from this one's settings (last_config)
     if not tonal.MIN_BPM <= config["bpm"] <= tonal.MAX_BPM:
         raise SystemExit(f"--bpm must be between {tonal.MIN_BPM} and {tonal.MAX_BPM}")
     bank = mode.bank(config, store.data_dir())

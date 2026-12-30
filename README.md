@@ -55,6 +55,7 @@ python3 -m cordelia stats --full                   # the whole record: every dri
 python3 -m cordelia history degrees                # every combination of settings played, its sessions, minutes, right%, last played
 python3 -m cordelia journal                        # minutes practised, a cell per day, a column per week
 python3 -m cordelia routine                        # the day's drills in order: prints data/routine.txt, a file to edit by hand
+python3 -m cordelia quick                          # half a minute of one line of the routine, any of them (quick changes: of that drill); recorded, and no later session starts from its settings
 python3 -m cordelia rescore                        # rebuild answers from the raw presses
 python3 -m cordelia tags | data
 ```
