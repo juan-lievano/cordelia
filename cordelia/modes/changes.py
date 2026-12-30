@@ -179,32 +179,39 @@ def hint(config, width):
     return "\n".join(["n = the root: 1 to 7", "", *rows, "", f"space  next chord      {PASS}  pass"])
 
 
+def romans(number, chords=None):
+    """A loop's numerals, one a chord; `chords`: as it was played, so an optional seventh that was there shows (V7)."""
+    out = LOOPS[number][1].split("-")
+    return [r + "7" if c.endswith("7") and "(7)" in t else r for r, c, (t, _) in zip(out, chords or [t for t, _ in LOOPS[number][3]], LOOPS[number][3])]
+
+
 def widest(config):
-    return max(len(t.replace("(7)", "7")) for n in numbers(config) for t, _ in LOOPS[n][3]) if "loops" in config else 0
+    """The widest a chord is on the screen, as a number or as a numeral."""
+    return max(len(w) for n in numbers(config) for w in (*romans(n), *(t.replace("(7)", "7") for t, _ in LOOPS[n][3]))) if "loops" in config else 0
 
 
 def status(current, n, typed, config, item=None):
-    """The question and under it, once the answer has come, the loop whole with its numerals and its name. The
-    question is the loop's chords in a row, the ones asked as they are typed, `__` where none is yet (`question`: the
-    item being asked, which the screen gives while it is; without it, a row as wide as the longest loop's)."""
+    """The question: the loop's chords in a row, each over its numeral, the ones asked as they are typed, `__` where
+    none is yet and nothing under those (`question`: the item being asked, which the screen gives while it is; without
+    it, a row as wide as the longest loop's). Under it, once the answer has come, the loop whole both ways and its name."""
     head = f"{current} / {n}   "
     pad = " " * (len(head) + 1)
     width = max(widest(config), 2)
-    row = lambda cells: "  ".join(c.ljust(width) for c in cells)      # noqa: E731
+    row = lambda cells: "  ".join(c.ljust(width) for c in cells).rstrip()      # noqa: E731
     asked = config.get("question") or item
     meta = asked["meta"] if asked and asked.get("meta") else None
     if meta:
         left = iter([*typed, *["_" * width] * len(meta["gaps"])])
         cells = [next(left) if i in meta["gaps"] else t for i, t in enumerate(meta["chords"])]
+        given = [" " * width if i in meta["gaps"] else r for i, r in enumerate(romans(meta["loop"], meta["chords"]))]
     else:
-        cells = ["_" * width] * max(len(LOOPS[k][3]) for k in numbers(config))
+        cells = given = ["_" * width] * max(len(LOOPS[k][3]) for k in numbers(config))
     under = ""
     if item:
         loop = item["meta"].get("loop")
-        # the numerals, and on a line of its own the name; for the box being measured, the widest of each
-        numerals_, name = (item["meta"]["numerals"], LOOPS[loop][0]) if loop else (max((LOOPS[k][i] for k in numbers(config)), key=len) for i in (1, 0))
-        under = pad + row(item["meta"].get("chords") or cells) + "\n" + pad + numerals_ + "\n" + pad + name
-    return f"{head}[{row(cells)}]\n\n" + under
+        name = LOOPS[loop][0] if loop else max((LOOPS[k][0] for k in numbers(config)), key=len)      # for the box being measured, the longest
+        under = "\n".join(pad + line for line in (row(item["meta"].get("chords") or cells), row(romans(loop, item["meta"]["chords"]) if loop else cells), name))
+    return f"{head}[{'  '.join(c.ljust(width) for c in cells)}]\n{pad}{row(given)}\n\n" + under
 
 
 def heard(config, item):
