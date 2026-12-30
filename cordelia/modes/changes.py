@@ -124,16 +124,13 @@ LEAD_REST_BEATS = 2                # of the bar that leads in, before the tonic:
 SOFT_CLICK_LEVELS = (0.3, 0.15)    # the click on a bar's first beat and on its others; the beats to answer in have progressions' louder one. By the numbers, not yet by ear
 THINK_BEATS = 2                    # (a bar until 2026-12-30: too long after three hearings) of louder clicks between the last hearing and the answer: a session's `think`
 ANSWER_HEARINGS = 2                # of the progression with its answer shown: a session's `shown` (once until 2026-12-30)
-LOWEST_BASS = 23                   # B0, a five-string bass's lowest: a loop's bass notes are an octave under the page's in half its questions (since 2026-12-30)
-                                   # when none would go under this in any key, so a loop has the lower octave in every key or in none (five have a bass under F2 on the page: none)
+BASSES = ("low", "written", "either")      # --bass: the bass line in a bass's register and voice; where the page has it, struck as the chords are; a coin's toss a question
 ALL = 99                           # --gaps all, as a session has it: more than any loop has chords
 
 # loops: the first and the last of the numbers asked; gaps: the chords of a loop to type; hearings: times a loop is played before the answer.
-DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, loops=[1, 5], gaps=1, hearings=2, drone="no")
-# What no flag sets: the chords are the page's, with its bass, nothing is said, and no cadence is played. bass "no": the
-# bass note is struck as the rest of the chord is, one piano (until 2026-12-30 "yes", the bass voice, whose third partial
-# was louder than a right hand's note a semitone from it: under ii7b5 an A against the Ab, and the chord heard as ii7).
-FROZEN = dict(cadence=0, voice="default", answer="visual", voicing="close", inversions="root", smooth="no", bass="no", arpeggio="none")
+DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, loops=[1, 5], gaps=1, hearings=2, drone="no", bass="low")
+# What no flag sets: nothing is said, and no cadence is played.
+FROZEN = dict(cadence=0, voice="default", answer="visual", voicing="close", inversions="root", smooth="no", arpeggio="none")
 
 
 def canon(word):
@@ -256,7 +253,7 @@ def exercise(config, brief=False):
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config)), ("progressions", f"{listed(config).replace('-', ' to ')} of Luegers' 50 Chord Progressions"),
-            ("gaps", f"{gaps_text(config)}: the chords of each to type"), ("laid out", "as written, a bass note under each chord"),
+            ("gaps", f"{gaps_text(config)}: the chords of each to type"), ("bass", {"low": "the page's line where a bass plays it, in a bass's voice", "written": "as the page has it, struck as the chords are", "either": "low or as written, a coin's toss a question"}.get(config["bass"], config["bass"])),
             ("the key", "its tonic, before each progression"), ("drone", config["drone"]), ("hearings", f"{config['hearings']}"), ("bpm", f"{config['bpm']:g}")]
 
 
@@ -280,10 +277,14 @@ def configure(a, last_config, rng):
         raise SystemExit("--hearings must be at least 1")
     if a.minutes <= 0:
         raise SystemExit("--minutes must be positive")
+    if a.bass in harmony.BASSES:        # the last session's, from before the flag: no, yes
+        a.bass = DEFAULTS["bass"]
+    if a.bass not in BASSES:
+        raise SystemExit(f"--bass is {', '.join(BASSES[:-1])} or {BASSES[-1]}")
     if a.drone not in DRONES:
         raise SystemExit(f"--drone is {' or '.join(DRONES)}")
     config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, loops=loops, gaps=gaps, hearings=a.hearings, think=THINK_BEATS, shown=ANSWER_HEARINGS, bars=BAR,
-                  written=True, keys=EACH, erase="one", drone=a.drone, tonic=len(progressions.TONIC),
+                  written=True, keys=EACH, erase="one", drone=a.drone, bass=a.bass, tonic=len(progressions.TONIC),
                   **FROZEN, range=list(numerals.RANGE))
     asked = numbers(config)
     if not asked:
@@ -295,15 +296,15 @@ def configure(a, last_config, rng):
 def written(config, number, seventh, low=False):
     """A loop as it is played in the session's key: (what a chord is answered by, its notes lowest first, the bass
     note the first) for each chord. `seventh`: whether a chord whose seventh is optional has it; `low`: the bass
-    notes an octave under the page's, for a loop where none of them goes under LOWEST_BASS for it in any key."""
+    line where a bass has it, whole octaves from the page's so that its lowest note is the lowest there is from
+    harmony.BASS_LOW (E1) up; else where the page has it."""
     up = (parse_key(config["key"]) + 6) % 12 - 6          # the page is in C: no further from it than a tritone down or a fourth up
     out = []
     for token, notes in LOOPS[number][3]:
         notes = [w for w in notes.replace("|", " ").split() if seventh or "(" not in w]
         out.append((spelled(token, seventh), [parse_note(w.strip("()")) + up for w in notes]))
-    if low and min(m[0] for _, m in out) - up - 12 - 6 >= LOWEST_BASS:
-        out = [(token, [m[0] - 12, *m[1:]]) for token, m in out]
-    return out
+    down = 12 * ((min(m[0] for _, m in out) - harmony.BASS_LOW) // 12) if low else 0
+    return [(token, [m[0] - down, *m[1:]]) for token, m in out]
 
 
 def draw(rng, config, count):
@@ -351,18 +352,18 @@ class Builder(progressions.Builder):
         bar line (the first question) a bar that leads in, the tonic on its third beat. Returns next_t."""
         return self.to_bar(self.tonic(t if abs(self.to_bar(t) - t) > 1e-6 else t + LEAD_REST_BEATS * self.beat))
 
-    def phrase(self, t, chords):
+    def phrase(self, t, chords, low=False):
         """Question at t, a bar line: `chords` is (numeral, midis) for each chord. A loop that does not end on a bar
         line (three chords, five) holds its last chord to it, as a song would, so nothing is silent between one
         hearing and the next (until late 2026-12-29 there was rest to the bar line). Returns (window_end, next_t)."""
         held = [harmony.CHORD_BEATS] * (len(chords) - 1) + [harmony.CHORD_BEATS + -harmony.CHORD_BEATS * len(chords) % BAR]
         for _ in range(self.config["hearings"]):
             for (_, midis), beats in zip(chords, held):
-                t = self.player.block(t, midis, beats)
+                t = self.player.block(t, midis, beats, bassed=low)
         t = window_end = self.clicks(t, self.config["think"])
         for _ in range(self.config.get("shown", 1)):
             for (_, midis), beats in zip(chords, held):
-                t = self.player.block(t, midis, beats)
+                t = self.player.block(t, midis, beats, bassed=low)
         return window_end, t
 
     def phrase_beats(self, chords):
@@ -389,14 +390,15 @@ def build_session(config, bank, rng=None):
     count = max(1, int((limit - t) // b.per_question(b.phrase_beats([(None, [0] * 4)] * shortest) * b.beat)))      # were all of them the shortest
     items = []
     for idx, (number, seventh, gaps) in enumerate(draw(rng, config, count)):
-        chords = written(config, number, seventh, low=rng.random() < 0.5)
+        low = {"low": True, "written": False}.get(config["bass"], rng.random() < 0.5)
+        chords = written(config, number, seventh, low)
         if items and t + b.per_question(b.phrase_beats(chords) * b.beat) > limit + 1e-6:
             break
         t = b.lead(t, idx, count)
-        window_end, nxt = b.phrase(t, chords)
+        window_end, nxt = b.phrase(t, chords, low)
         tokens = [token for token, _ in chords]
         items.append(dict(idx=idx, truth=" ".join(tokens[i] for i in gaps), ask_s=t, window_end_s=window_end,
-                          meta=dict(loop=number, name=LOOPS[number][0], numerals=LOOPS[number][1], chords=tokens, gaps=gaps, midis=[m for _, m in chords], low=chords[0][1][0] < written(config, number, seventh)[0][1][0])))
+                          meta=dict(loop=number, name=LOOPS[number][0], numerals=LOOPS[number][1], chords=tokens, gaps=gaps, midis=[m for _, m in chords], low=low)))
         t = nxt
     t = b.to_bar(t)
     b.pulse(t)

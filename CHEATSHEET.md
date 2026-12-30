@@ -112,7 +112,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--hearings 2`             | times heard, back to back, then two beats of louder clicks to answer in, and twice more with the answer shown (last; 2) |
 |                | &nbsp;&nbsp;`--drone` `--key` `--minutes` `--bpm` | as numerals (bpm at first 80, 5 min) |
 |                | &nbsp;the key | no cadence: the tonic, low and high, before each progression |
-|                | &nbsp;laid out | as the page writes each: its right hand's chords, a bass note under |
+|                | &nbsp;&nbsp;`--bass low`               | the page's bass line where a bass plays it, in a bass's voice; `written`: in the page's octave, struck as the chords are; `either`: a coin's toss a question (last; low) |
 |                | &nbsp;the answer | the chords left out, a space between: `1 5 6m 4` |
 |                | &nbsp;a chord | its root's number, then what kind                |
 |                | &nbsp;&nbsp;major, minor | `4` · `6m`                                      |
