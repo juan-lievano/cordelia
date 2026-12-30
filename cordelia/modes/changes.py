@@ -222,8 +222,7 @@ def exercise(config, brief=False):
 
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
-    asked = numbers(config)
-    return [("key", key_text(config)), ("progressions", f"{asked[0]}. {LOOPS[asked[0]][0]}" if len(asked) == 1 else f"{listed(config)}: {len(asked)} of them, {asked[0]}. {LOOPS[asked[0]][0]} to {asked[-1]}. {LOOPS[asked[-1]][0]}"),
+    return [("key", key_text(config)), ("progressions", f"{listed(config).replace('-', ' to ')} of Luegers' 50 Chord Progressions"),
             ("gaps", f"{gaps_text(config)}: the chords of each to type"), ("laid out", "as written, a bass note under each chord"),
             ("the key", "its tonic, before each progression"), ("drone", config["drone"]), ("hearings", f"{config['hearings']}"), ("bpm", f"{config['bpm']:g}")]
 
