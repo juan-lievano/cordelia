@@ -185,6 +185,15 @@ def romans(number, chords=None):
     return [r + "7" if c.endswith("7") and "(7)" in t else r for r, c, (t, _) in zip(out, chords or [t for t, _ in LOOPS[number][3]], LOOPS[number][3])]
 
 
+HEARD_MINOR = {12: "i-VI-III-VII"}      # a loop the page counts from the major key and the ear hears from its minor chord
+
+
+def title(number):
+    """The loop's name, and its numerals as heard where the page counts them from another chord."""
+    name = LOOPS[number][0]
+    return f"{name} ({HEARD_MINOR[number]})" if number in HEARD_MINOR else name
+
+
 def widest(config):
     """The widest a chord is on the screen, as a number or as a numeral."""
     return max(len(w) for n in numbers(config) for w in (*romans(n), *(t.replace("(7)", "7") for t, _ in LOOPS[n][3]))) if "loops" in config else 0
@@ -209,7 +218,7 @@ def status(current, n, typed, config, item=None):
     under = ""
     if item:
         loop = item["meta"].get("loop")
-        name = LOOPS[loop][0] if loop else max((LOOPS[k][0] for k in numbers(config)), key=len)      # for the box being measured, the longest
+        name = title(loop) if loop else max((title(k) for k in numbers(config)), key=len)      # for the box being measured, the longest
         under = "\n".join(pad + line for line in (row(item["meta"].get("chords") or cells), row(romans(loop, item["meta"]["chords"]) if loop else cells), name))
     return f"{head}[{'  '.join(c.ljust(width) for c in cells)}]\n{pad}{row(given)}\n\n" + under
 
