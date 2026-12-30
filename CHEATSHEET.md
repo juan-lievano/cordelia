@@ -6,7 +6,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 | **Again**      | `cordelia`                             | the drill played last, at its settings          |
 |                | `cordelia --help`                      | the drills by what they ask, a line and a command each |
 |                | `cordelia routine`                     | the day's drills in order: prints `data/routine.txt`, yours to edit |
-|                | `cordelia quick`                       | half a minute of one line of the routine, any; `quick changes`: of that drill. Recorded; the next session's settings are not taken from it |
+|                | `cordelia quick`                       | half a minute of one line of the routine, any; `quick changes`: of that drill. Recorded; the next session's settings are not taken from it; a routine line ending `(not in quick)` is never picked |
 |   | ────────────────────────────────────── | ─────────────────────────────────────────────── |
 | **Degrees**    | `cordelia degrees`                     | last session's settings, key drawn from the list |
 |                | `cordelia degrees 1 2 5 6`             | any list = an exercise                          |

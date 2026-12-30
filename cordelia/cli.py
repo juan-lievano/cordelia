@@ -71,7 +71,7 @@ ROUTINE = """\
   cordelia melody major --tunes bach-soprano --range wide --length 6 8 --hearings 2 --minutes 5 --bpm 60
   cordelia melody minors --tunes bach-soprano --range wide --length 6 8 --hearings 2 --minutes 5 --bpm 60
   cordelia chords all --voicing close --arpeggio before --minutes 5 --bpm 60
-  cordelia numerals big18 --ask root --voicing close --bass no --arpeggio before --hearings 1 --minutes 5 --bpm 50
+  cordelia numerals big18 --ask root --voicing close --bass no --arpeggio before --hearings 1 --minutes 5 --bpm 50   (not in quick)
   cordelia changes 1 10 --gaps 1 --hearings 2 --minutes 5 --bpm 65
   cordelia progressions big18 --from bach --ask bass --length 3 6 --voicing smooth --bass no --hearings 2 --minutes 5 --bpm 80
 """
@@ -298,6 +298,7 @@ def chord_flags(p, smooth=None):
 
 
 QUICK = 0.5         # minutes of a `quick` session
+NOT_QUICK = "(not in quick)"      # after a line of the routine: `quick` leaves it out
 quick = False       # whether the session being played is one
 
 
@@ -311,9 +312,9 @@ def routine():
 
 def cmd_quick(a):
     """A line of the routine, any of them or any of the drill named, played for QUICK minutes: its flags as they
-    are but for --minutes and --run."""
+    are but for --minutes and --run. A line that says NOT_QUICK after its flags is never picked."""
     global quick
-    lines = [shlex.split(l) for l in routine().read_text().splitlines() if l.strip().startswith("cordelia ")]
+    lines = [shlex.split(l) for l in routine().read_text().splitlines() if l.strip().startswith("cordelia ") and NOT_QUICK not in l]
     lines = [w for w in lines if len(w) > 1 and w[1] in DRILLS and a.drill in (None, w[1])]
     if not lines:
         raise SystemExit(f"quick: no line of the routine starts `cordelia {a.drill or 'DRILL'}` ({routine()})")
