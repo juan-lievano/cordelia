@@ -5,7 +5,7 @@ session opens with the key's cadence, as the numerals drill does, and before eve
 progression after the first the tonic sounds again in two octaves, the lower then the upper, half a beat each and a beat of rest
 (since 2026-12-05; not where the cadence has just come again). Each question is a
 progression of `--length` chords of the list, each played as the chords drill plays one
-(harmony.py), heard `--hearings` times with two clicks between, then two beats of clicks (`think`),
+(harmony.py), heard `--hearings` times one after the other (two clicks between until 2026-12-29), then two beats of clicks (`think`),
 and then the progression once more as its numerals show (`--answer spoken`: each said over
 its chord). The numerals are written out, a space between them, `-` for a
 chord you pass on; a chord past the last starts the answer over, backspace takes a letter
@@ -48,7 +48,7 @@ from .tonal import draw_key, key_pool, key_text
 
 NAME = "progressions"
 
-CLICK_BEATS = 2                # between hearings
+CLICK_BEATS = 2                # of clicks where no number is said (between hearings, until 2026-12-29)
 REST_BEATS = 1                 # after the answer
 INTRO_BEATS = numerals.INTRO_BEATS
 OUTRO_SECONDS = numerals.OUTRO_SECONDS
@@ -237,9 +237,7 @@ class Builder(numerals.Builder):
 
     def phrase(self, t, chords):
         """Question at t: `chords` is (numeral, midis) for each chord. Returns (window_end, next_t)."""
-        for i in range(self.config["hearings"]):
-            if i:
-                t = self.clicks(t)
+        for i in range(self.config["hearings"]):      # one after the other, nothing between (two clicks until late 2026-12-29)
             for _, midis in chords:
                 t = self.player.ask(t, midis)
         t = self.clicks(t, self.config["think"])
@@ -255,7 +253,7 @@ class Builder(numerals.Builder):
         again = sum(self.player.again_beats(len(m)) for _, m in chords)
         hearings = self.config["hearings"]
         tonic = TONIC_BEATS + TONIC_REST_BEATS if self.config.get("tonic") else 0
-        return tonic + hearings * ask + (hearings - 1) * CLICK_BEATS + self.config["think"] + again + REST_BEATS
+        return tonic + hearings * ask + self.config["think"] + again + REST_BEATS
 
     def max_phrase(self):
         return self.phrase_beats([(None, [0] * self.most_notes())] * lengths(self.config)[1]) * self.beat
