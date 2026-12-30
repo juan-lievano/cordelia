@@ -73,7 +73,7 @@ ROUTINE = """\
   cordelia chords all --voicing close --arpeggio before --minutes 5 --bpm 60
   cordelia numerals big18 --ask root --voicing close --bass no --arpeggio before --hearings 1 --minutes 5 --bpm 50   (not in quick)
   cordelia changes 1 15 --gaps 1 --bass low --hearings 3 --minutes 5 --bpm 85
-  cordelia progressions big18 --from bach --ask bass --length 3 6 --voicing smooth --bass no --hearings 2 --minutes 5 --bpm 80
+  cordelia progressions big18 --from bach --ask root --length 3 6 --voicing smooth --bass no --hearings 2 --minutes 5 --bpm 80
 """
 
 
