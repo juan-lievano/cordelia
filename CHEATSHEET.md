@@ -98,7 +98,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 |                | &nbsp;&nbsp;`--voicing smooth`         | by itself: chords and bass line led, each chord near the one before; or the chords' words (`close`, `spread inverted`) |
 |                | &nbsp;&nbsp;`--length 4`               | chords each (last; 4)                           |
 |                | &nbsp;&nbsp;`--length 3 6`             | with `--from`: whole stretches of three to six chords, not cut |
-|                | &nbsp;&nbsp;`--hearings 2`             | times heard before the answer, back to back (last; 2) |
+|                | &nbsp;&nbsp;`--hearings 2`             | times heard before the answer (last; 2)         |
 |                | &nbsp;&nbsp;the rest                   | as numerals (bpm at first 80, 5 min)            |
 |                | &nbsp;the answer | the numerals typed out, a space between         |
 |                | &nbsp;`-` | passes a chord (never right)                    |

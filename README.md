@@ -473,8 +473,8 @@ with them still.
 To `numerals` what `melody` is to `degrees`: `--length` chords of the list
 in a row (4 at first), each two beats, after the tonic again in two octaves
 (the lower then the upper, half a beat each, and a beat of rest; since 2026-12-05, before every progression but
-the first and one the cadence comes before), heard `--hearings` times (2) one after the other
-(two clicks between them until 2026-12-29), two beats of clicks (`--think` until 2026-12-28), then the progression once
+the first and one the cadence comes before), heard `--hearings` times (2) with two
+clicks between, two beats of clicks (`--think` until 2026-12-28), then the progression once
 more as its numerals show under the ones typed (`--answer spoken`: each
 said over its chord), and a beat of rest. The numerals are written out as in
 `numerals`, a space between them and `-` for a chord passed; a chord past
