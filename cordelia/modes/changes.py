@@ -201,7 +201,7 @@ def spelled(token, optional):
     return OPTION.sub(r"\1" if optional else "", token)
 
 
-HEARD_MINOR = {12: "i-VI-III-VII", 15: "i-iv-VII-III", 19: "VI-VII-v-i"}      # a loop the page counts from the major key and the ear hears from its minor chord
+HEARD_MINOR = {12: "i-bVI-bIII-bVII", 15: "i-iv-bVII-bIII", 19: "bVI-bVII-v-i"}      # a loop the page counts from the major key and the ear hears from its minor chord
 
 
 def title(number):
