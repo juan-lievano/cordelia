@@ -35,13 +35,13 @@ NAME = "changes"
 # number: (what it is called, its numerals as the page has them, whether its key is a minor one, its chords). A chord is
 # (what it is answered by, its notes in C: the bass note | the right hand's); a bass note the page has none for (20, 43,
 # 46 and 49 have one staff) is the root. `5(7)`: the page's seventh is optional, so it is there in half the questions
-# and the chord is 57 then. Where a page's chord letters are not what its numerals and its staff say, the staff is played:
+# and the chord is 57 then (4's too, which the page writes V7: both are heard). Where a page's chord letters are not what its numerals and its staff say, the staff is played:
 # 13's letters are 12's (Am F C G under IV-V-I-vi, the bass F G C A), 48's G/B has D in the bass (V6/4, as its numerals say).
 LOOPS = {
     1: ("Perfect Cadence", "V-I", False, (("5(7)", "G2 | B3 D4 (F4) G4"), ("1", "C3 | C4 E4 G4"))),
     2: ("Plagal Cadence", "IV-I", False, (("4", "F2 | C4 F4 A4"), ("1", "C3 | C4 E4 G4"))),
     3: ("Establishing the Key", "I-IV-V-I", False, (("1", "C3 | C4 E4 G4"), ("4", "F2 | C4 F4 A4"), ("5", "G2 | D4 G4 B4"), ("1", "C3 | E4 G4 C5"))),
-    4: ("Minor Perfect Cadence", "V7-i", True, (("57", "G2 | B3 D4 F4 G4"), ("1m", "C3 | C4 Eb4 G4"))),
+    4: ("Minor Perfect Cadence", "V-i", True, (("5(7)", "G2 | B3 D4 (F4) G4"), ("1m", "C3 | C4 Eb4 G4"))),
     5: ("Minor Plagal Cadence", "iv-I", False, (("4m", "F2 | C4 F4 Ab4"), ("1", "C3 | C4 E4 G4"))),
     6: ("Major to Minor Plagal Cadence", "I-IV-iv-I", False, (("1", "C3 | C4 E4 G4"), ("4", "F2 | C4 F4 A4"), ("4m", "F2 | C4 F4 Ab4"), ("1", "C3 | C4 E4 G4"))),
     7: ("Jazz Turnaround", "ii7-V7-Imaj7", False, (("2m7", "D3 | C4 F4 A4"), ("57", "G2 | B3 D4 F4 G4"), ("1M7", "C3 | B3 E4 G4"))),

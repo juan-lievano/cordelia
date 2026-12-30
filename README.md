@@ -555,7 +555,8 @@ A numeral is read too (`vi` is `6m`, `V7` `57`), and so are `-` for `m` and
 `maj7` for `M7`. A question is right when every chord typed is; the stats
 count the chords one by one beside that, and each progression by itself.
 The first chord of the perfect cadence (1) has its seventh in half the
-questions, the page having it optional, and is `57` then and `5` without.
+questions, the page having it optional, and is `57` then and `5` without;
+the minor perfect cadence's (4) too, since 2026-12-30, though the page writes V7.
 Nothing is said (`--answer` is gone here) and nothing of how the chords are
 laid out is a flag. No cadence says the key (one did for the drill's first
 hours, 2026-12-29, the major key's before a progression in a minor key): the
