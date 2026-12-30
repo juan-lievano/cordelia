@@ -16,8 +16,8 @@ It is played in time, in bars of four beats, a chord two of them, a soft click o
 from the start to the last answer. No cadence says the key (there was one until late 2026-12-29: a loop in a
 minor key came after the major key's): the tonic does, which is neither. A question is a bar that leads in
 (two beats of rest, the tonic in two octaves on the third), the
-progression `--hearings` times with nothing between, round as a song has it, a bar of louder clicks to
-answer in, and the progression once more as its chords and its name show. A progression that does not end on
+progression `--hearings` times with nothing between, round as a song has it, two beats of louder clicks to
+answer in, and the progression once more as its chords and its name show, with rest to the bar line. A progression that does not end on
 a bar line holds its last chord to it.
 """
 
@@ -118,7 +118,7 @@ OUTRO_SECONDS = progressions.OUTRO_SECONDS
 BAR = 4                            # beats; a chord is two of them
 LEAD_REST_BEATS = 2                # of the bar that leads in, before the tonic: the rest after the answer before
 SOFT_CLICK_LEVELS = (0.3, 0.15)    # the click on a bar's first beat and on its others; the beats to answer in have progressions' louder one. By the numbers, not yet by ear
-THINK_BEATS = BAR                  # of louder clicks between the last hearing and the answer: a session's `think`
+THINK_BEATS = 2                    # (a bar until 2026-12-30: too long after three hearings) of louder clicks between the last hearing and the answer: a session's `think`
 ALL = 99                           # --gaps all, as a session has it: more than any loop has chords
 
 # loops: the first and the last of the numbers asked; gaps: the chords of a loop to type; hearings: times a loop is played before the answer.

@@ -109,7 +109,7 @@ Repo `~/Documents/Developing/cordelia`, data in `data/`. (last; x) = last sessio
 | **Changes**    | `cordelia changes`                     | last session's settings (at first 1 to 5, one gap) |
 |                | `cordelia changes 1 10`                | which progressions, by their numbers in "50 Chord Progressions": the first and the last (47 of them, 1 to 50; no blues) |
 |                | &nbsp;&nbsp;`--gaps 2`                 | chords of each left out, to type; `all`: every one (last; 1) |
-|                | &nbsp;&nbsp;`--hearings 2`             | times heard, back to back, then a bar of louder clicks to answer in (last; 2) |
+|                | &nbsp;&nbsp;`--hearings 2`             | times heard, back to back, then two beats of louder clicks to answer in (last; 2) |
 |                | &nbsp;&nbsp;`--drone` `--key` `--minutes` `--bpm` | as numerals (bpm at first 80, 5 min) |
 |                | &nbsp;the key | no cadence: the tonic, low and high, before each progression |
 |                | &nbsp;laid out | as the page writes each: its right hand's chords, a bass note under |

@@ -576,8 +576,8 @@ under the chords). The cadence (the major one unless every tonic chord of
 the list is minor) is two bars; then for each question a bar that leads in
 (two beats of rest, the tonic in two octaves on the third; a bar of rest
 where the cadence comes again), the progression `--hearings` times (1 at
-first) with nothing between, round as a song has it, a bar of louder clicks
-to answer in (no flag for it: the hearings one after the other are the time
+first) with nothing between, round as a song has it, two beats of louder clicks
+(a bar until 2026-12-30) to answer in (no flag for it: the hearings one after the other are the time
 to think; `--think` for the drill's first day), and once
 more as its name shows. One key answers: each of the ten has its digit (or
 the key under it, as in chords), laid out as on a number pad, the minor
