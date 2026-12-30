@@ -72,7 +72,7 @@ ROUTINE = """\
   cordelia melody minors --tunes bach-soprano --range wide --length 6 8 --hearings 2 --minutes 5 --bpm 60
   cordelia chords all --voicing close --arpeggio before --minutes 5 --bpm 60
   cordelia numerals big18 --ask root --voicing close --bass no --arpeggio before --hearings 1 --minutes 5 --bpm 50   (not in quick)
-  cordelia changes 1 15 --gaps 1 --bass low --hearings 3 --minutes 5 --bpm 85
+  cordelia changes 1 15 --gaps 1 --bass band --hearings 3 --minutes 5 --bpm 85
   cordelia progressions big18 --from bach --ask root --length 3 6 --voicing smooth --bass no --hearings 2 --minutes 5 --bpm 80
 """
 
@@ -156,7 +156,7 @@ def main(argv=None):
     w.add_argument("--gaps", metavar="N", help="how many chords of a progression are left out and typed: 1 or more, or all. A chord is the number of its root and what kind it is: "
                                                "4 major, 6m minor, 57 seventh, 1M7 major seventh, 2m7 minor seventh (1 5 6m 4)")
     w.add_argument("--hearings", type=int, help="times a progression is played before the answer")
-    w.add_argument("--bass", help="low: the page's bass line where a bass plays it (its lowest note E1 to Eb2), in a bass's voice; written: in the page's octave, "
+    w.add_argument("--bass", help="band: the page's bass line where a band's bass plays it (its lowest note E1 to Eb2), in a bass's voice; piano: in the page's octave, "
                                   "struck as the chords are, a piano's two hands; either: one or the other, a coin's toss a question")
     w.add_argument("--drone", help="yes: the tonic held under everything; no: the tonic before each progression is all that says the key")
     w.add_argument("--minutes", type=float)

@@ -124,11 +124,11 @@ LEAD_REST_BEATS = 2                # of the bar that leads in, before the tonic:
 SOFT_CLICK_LEVELS = (0.3, 0.15)    # the click on a bar's first beat and on its others; the beats to answer in have progressions' louder one. By the numbers, not yet by ear
 THINK_BEATS = 2                    # (a bar until 2026-12-30: too long after three hearings) of louder clicks between the last hearing and the answer: a session's `think`
 ANSWER_HEARINGS = 2                # of the progression with its answer shown: a session's `shown` (once until 2026-12-30)
-BASSES = ("low", "written", "either")      # --bass: the bass line in a bass's register and voice; where the page has it, struck as the chords are; a coin's toss a question
+BASSES = ("band", "piano", "either")      # --bass: the bass line as a band's bass has it, in its register and voice; as a piano's left hand, where the page has it, struck as the chords are; a coin's toss a question
 ALL = 99                           # --gaps all, as a session has it: more than any loop has chords
 
 # loops: the first and the last of the numbers asked; gaps: the chords of a loop to type; hearings: times a loop is played before the answer.
-DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, loops=[1, 5], gaps=1, hearings=2, drone="no", bass="low")
+DEFAULTS = dict(minutes=5.0, key_pool=["all"], bpm=80.0, loops=[1, 5], gaps=1, hearings=2, drone="no", bass="band")
 # What no flag sets: nothing is said, and no cadence is played.
 FROZEN = dict(cadence=0, voice="default", answer="visual", voicing="close", inversions="root", smooth="no", arpeggio="none")
 
@@ -253,7 +253,7 @@ def exercise(config, brief=False):
 def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config)), ("progressions", f"{listed(config).replace('-', ' to ')} of Luegers' 50 Chord Progressions"),
-            ("gaps", f"{gaps_text(config)}: the chords of each to type"), ("bass", {"low": "the page's line where a bass plays it, in a bass's voice", "written": "as the page has it, struck as the chords are", "either": "low or as written, a coin's toss a question"}.get(config["bass"], config["bass"])),
+            ("gaps", f"{gaps_text(config)}: the chords of each to type"), ("bass", {"band": "the page's line where a bass plays it, in a bass's voice", "piano": "a left hand: as the page has it, struck as the chords are", "either": "band or piano, a coin's toss a question"}.get(config["bass"], config["bass"])),
             ("the key", "its tonic, before each progression"), ("drone", config["drone"]), ("hearings", f"{config['hearings']}"), ("bpm", f"{config['bpm']:g}")]
 
 
@@ -390,7 +390,7 @@ def build_session(config, bank, rng=None):
     count = max(1, int((limit - t) // b.per_question(b.phrase_beats([(None, [0] * 4)] * shortest) * b.beat)))      # were all of them the shortest
     items = []
     for idx, (number, seventh, gaps) in enumerate(draw(rng, config, count)):
-        low = {"low": True, "written": False}.get(config["bass"], rng.random() < 0.5)
+        low = {"band": True, "piano": False}.get(config["bass"], rng.random() < 0.5)
         chords = written(config, number, seventh, low)
         if items and t + b.per_question(b.phrase_beats(chords) * b.beat) > limit + 1e-6:
             break

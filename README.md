@@ -534,9 +534,9 @@ first ten, `cordelia changes 11` that one, dealt like a deck: each once
 before any comes again. Each is played as
 his page writes it out, the right hand's chords and a bass note under each
 (the root where the page has one staff), read off the staves and moved to
-the session's key. `--bass low` (the default) has the bass line where a bass
+the session's key. `--bass band` (the default) has the bass line where a bass
 plays it, moved whole octaves so that its lowest note is the lowest from E1
-up, in the bass voice; `--bass written` in the page's octave, struck as the
+up, in the bass voice; `--bass piano` in the page's octave, struck as the
 chords are, a piano's two hands; `--bass either` one or the other, a coin's
 toss a question (before 2026-12-30 the page's octave in the bass voice). It is played two beats a chord in bars of four as below. The screen
 shows the progression with `--gaps` of its chords left out, whichever of
