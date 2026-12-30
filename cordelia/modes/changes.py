@@ -17,8 +17,8 @@ from the start to the last answer. No cadence says the key (there was one until 
 minor key came after the major key's): the tonic does, which is neither. A question is a bar that leads in
 (two beats of rest, the tonic in two octaves on the third), the
 progression `--hearings` times with nothing between, round as a song has it, a bar of louder clicks to
-answer in, and the progression once more as its chords and its name show. Whatever does not end on a bar
-line is followed by rest to it.
+answer in, and the progression once more as its chords and its name show. A progression that does not end on
+a bar line holds its last chord to it.
 """
 
 import math
@@ -26,9 +26,9 @@ import random
 import re
 
 from . import harmony, numerals, progressions
-from ..score import Clip, Note
+from ..score import Note
 from ..scorer import EACH, PASS
-from .numerals import DRONES, LABELS as NUMERALS, clip
+from .numerals import DRONES
 from .tonal import draw_key, key_pool, key_text, parse_key, parse_note
 
 NAME = "changes"
@@ -318,16 +318,16 @@ class Builder(progressions.Builder):
         return self.to_bar(self.tonic(t + LEAD_REST_BEATS * self.beat))
 
     def phrase(self, t, chords):
-        """Question at t, a bar line: `chords` is (numeral, midis) for each chord. Returns (window_end, next_t)."""
+        """Question at t, a bar line: `chords` is (numeral, midis) for each chord. A loop that does not end on a bar
+        line (three chords, five) holds its last chord to it, as a song would, so nothing is silent between one
+        hearing and the next (until late 2026-12-29 there was rest to the bar line). Returns (window_end, next_t)."""
+        held = [harmony.CHORD_BEATS] * (len(chords) - 1) + [harmony.CHORD_BEATS + -harmony.CHORD_BEATS * len(chords) % BAR]
         for _ in range(self.config["hearings"]):
-            for _, midis in chords:
-                t = self.player.ask(t, midis)
-            t = self.to_bar(t)
+            for (_, midis), beats in zip(chords, held):
+                t = self.player.block(t, midis, beats)
         t = window_end = self.clicks(t, self.config["think"])
-        for numeral, midis in chords:
-            if not self.visual:
-                self.score.clips.append(Clip(t, clip(numeral)))
-            t = self.player.again(t, midis)
+        for (_, midis), beats in zip(chords, held):
+            t = self.player.block(t, midis, beats)
         return window_end, self.to_bar(t)
 
     def phrase_beats(self, chords):
