@@ -14,10 +14,9 @@ what the stats and the history read those sessions by.
 
 It is played in time, in bars of four beats, a chord two of them, a soft click on every beat
 from the start to the last answer. No cadence says the key (there was one until late 2026-12-29: a loop in a
-minor key came after the major key's): the tonic does, which is neither. A question is a bar that leads in
-(two beats of rest, the tonic in two octaves on the third), the
+minor key came after the major key's): the tonic does, which is neither. A question is the tonic in two octaves and a beat of rest (the first has two beats of rest before), the
 progression `--hearings` times with nothing between, round as a song has it, two beats of louder clicks to
-answer in, and the progression once more as its chords and its name show, with rest to the bar line. A progression that does not end on
+answer in, and the progression twice more as its chords and its name show (once, and a bar that led in before each question, until 2026-12-30). A progression that does not end on
 a bar line holds its last chord to it.
 """
 
@@ -119,6 +118,7 @@ BAR = 4                            # beats; a chord is two of them
 LEAD_REST_BEATS = 2                # of the bar that leads in, before the tonic: the rest after the answer before
 SOFT_CLICK_LEVELS = (0.3, 0.15)    # the click on a bar's first beat and on its others; the beats to answer in have progressions' louder one. By the numbers, not yet by ear
 THINK_BEATS = 2                    # (a bar until 2026-12-30: too long after three hearings) of louder clicks between the last hearing and the answer: a session's `think`
+ANSWER_HEARINGS = 2                # of the progression with its answer shown: a session's `shown` (once until 2026-12-30)
 ALL = 99                           # --gaps all, as a session has it: more than any loop has chords
 
 # loops: the first and the last of the numbers asked; gaps: the chords of a loop to type; hearings: times a loop is played before the answer.
@@ -265,7 +265,7 @@ def configure(a, last_config, rng):
         raise SystemExit("--minutes must be positive")
     if a.drone not in DRONES:
         raise SystemExit(f"--drone is {' or '.join(DRONES)}")
-    config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, loops=loops, gaps=gaps, hearings=a.hearings, think=THINK_BEATS, bars=BAR,
+    config = dict(minutes=a.minutes, key=draw_key(pool, rng, last_config), key_pool=pool, bpm=a.bpm, loops=loops, gaps=gaps, hearings=a.hearings, think=THINK_BEATS, shown=ANSWER_HEARINGS, bars=BAR,
                   written=True, keys=EACH, erase="one", drone=a.drone, tonic=len(progressions.TONIC),
                   **FROZEN, range=list(numerals.RANGE))
     asked = numbers(config)
@@ -327,8 +327,9 @@ class Builder(progressions.Builder):
         return bool(every and idx and idx % every == 0 and count - idx > every // 2)
 
     def lead(self, t, idx, count):
-        """What comes before question `idx`: the bar that leads in, the tonic on its third beat. Returns next_t."""
-        return self.to_bar(self.tonic(t + LEAD_REST_BEATS * self.beat))
+        """What comes before question `idx`: the tonic in what is left of the bar the answer before ended in, and at a
+        bar line (the first question) a bar that leads in, the tonic on its third beat. Returns next_t."""
+        return self.to_bar(self.tonic(t if abs(self.to_bar(t) - t) > 1e-6 else t + LEAD_REST_BEATS * self.beat))
 
     def phrase(self, t, chords):
         """Question at t, a bar line: `chords` is (numeral, midis) for each chord. A loop that does not end on a bar
@@ -339,15 +340,16 @@ class Builder(progressions.Builder):
             for (_, midis), beats in zip(chords, held):
                 t = self.player.block(t, midis, beats)
         t = window_end = self.clicks(t, self.config["think"])
-        for (_, midis), beats in zip(chords, held):
-            t = self.player.block(t, midis, beats)
-        return window_end, self.to_bar(t)
+        for _ in range(self.config.get("shown", 1)):
+            for (_, midis), beats in zip(chords, held):
+                t = self.player.block(t, midis, beats)
+        return window_end, t
 
     def phrase_beats(self, chords):
         whole = lambda beats: math.ceil(beats / BAR) * BAR      # noqa: E731
         ask = whole(sum(self.player.ask_beats(len(m)) for _, m in chords))
-        again = sum(self.player.again_beats(len(m)) for _, m in chords)
-        return BAR + self.config["hearings"] * ask + whole(self.config["think"] + again)
+        again = whole(sum(self.player.again_beats(len(m)) for _, m in chords))
+        return whole(LEAD_REST_BEATS + self.config["hearings"] * ask + self.config["think"] + self.config.get("shown", 1) * again)
 
     def pulse(self, end):
         """A soft click on every beat from the first cadence to `end` that has none yet, a bar's first a little louder."""
@@ -376,6 +378,7 @@ def build_session(config, bank, rng=None):
         items.append(dict(idx=idx, truth=" ".join(tokens[i] for i in gaps), ask_s=t, window_end_s=window_end,
                           meta=dict(loop=number, name=LOOPS[number][0], numerals=LOOPS[number][1], chords=tokens, gaps=gaps, midis=[m for _, m in chords])))
         t = nxt
+    t = b.to_bar(t)
     b.pulse(t)
     b.score.seconds = t + OUTRO_SECONDS
     return b.score, items, {t: t for n in numbers(config) for t in (token.replace("(7)", "7") for token, _ in LOOPS[n][3])}
