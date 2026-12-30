@@ -254,7 +254,7 @@ def settings(config):
     """The session's settings for its box, as (name, value) rows."""
     return [("key", key_text(config)), ("progressions", f"{listed(config).replace('-', ' to ')} of Luegers' 50 Chord Progressions"),
             ("gaps", f"{gaps_text(config)}: the chords of each to type"), ("bass", {"band": "band: low, in a bass sound", "piano": "piano: in Luegers' octave, struck like the chords", "either": "band or piano, a coin toss each question"}.get(config["bass"], config["bass"])),
-            ("tonic", "played before each question, low then high"), ("drone", config["drone"]), ("hearings", f"{config['hearings']}"), ("bpm", f"{config['bpm']:g}")]
+            ("drone", config["drone"]), ("hearings", f"{config['hearings']}"), ("bpm", f"{config['bpm']:g}")]
 
 
 def bank(config, data_dir):
