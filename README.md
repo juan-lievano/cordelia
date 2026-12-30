@@ -540,7 +540,7 @@ up, in the bass voice; `--bass piano` in the page's octave, struck as the
 chords are, a piano's two hands; `--bass either` one or the other, a coin's
 toss a question (before 2026-12-30 the page's octave in the bass voice). It is played two beats a chord in bars of four as below. The screen
 shows the progression with `--gaps` of its chords left out, whichever of
-them drawn afresh each question, and the answer is those chords in order, a
+them drawn afresh each question, a block where the next letter typed goes, and the answer is those chords in order, a
 space between; `--gaps all` (or as many as the longest has) has every chord
 typed. When the answer comes the whole of it shows, with its numerals, its
 number and its name.

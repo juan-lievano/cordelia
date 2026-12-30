@@ -124,6 +124,7 @@ LEAD_REST_BEATS = 2                # of the bar that leads in, before the tonic:
 SOFT_CLICK_LEVELS = (0.3, 0.15)    # the click on a bar's first beat and on its others; the beats to answer in have progressions' louder one. By the numbers, not yet by ear
 THINK_BEATS = 2                    # (a bar until 2026-12-30: too long after three hearings) of louder clicks between the last hearing and the answer: a session's `think`
 ANSWER_HEARINGS = 2                # of the progression with its answer shown: a session's `shown` (once until 2026-12-30)
+CURSOR = "█"                       # where the next character typed goes
 BASSES = ("band", "piano", "either")      # --bass: the bass line as a band's bass has it, in its register and voice; as a piano's left hand, where the page has it, struck as the chords are; a coin's toss a question
 ALL = 99                           # --gaps all, as a session has it: more than any loop has chords
 
@@ -215,16 +216,18 @@ def widest(config):
 
 def status(current, n, typed, config, item=None):
     """The question: the loop's chords in a row, each over its numeral, the ones asked as they are typed, `__` where
-    none is yet and nothing under those (`question`: the item being asked, which the screen gives while it is; without
+    none is yet, CURSOR after what is typed of the one being typed (`cursor`: which, as the screen gives it) and nothing under those (`question`: the item being asked, which the screen gives while it is; without
     it, a row as wide as the longest loop's). Under it, once the answer has come, the loop whole both ways and its name."""
     head = f"{current} / {n}   "
     pad = " " * (len(head) + 1)
-    width = max(widest(config), 2)
+    width = max(widest(config), 2) + len(CURSOR)
     row = lambda cells: "  ".join(c.ljust(width) for c in cells).rstrip()      # noqa: E731
     asked = config.get("question") or item
     meta = asked["meta"] if asked and asked.get("meta") else None
     if meta:
-        left = iter([*typed, *["_" * width] * len(meta["gaps"])])
+        at = config.get("cursor")
+        words = [*typed, *[""] * len(meta["gaps"])]
+        left = iter([(w + CURSOR).ljust(width, "_" if not w else " ") if k == at else w or "_" * width for k, w in enumerate(words)])
         cells = [next(left) if i in meta["gaps"] else t for i, t in enumerate(meta["chords"])]
         given = [" " * width if i in meta["gaps"] else r for i, r in enumerate(romans(meta["loop"], meta["chords"]))]
     else:

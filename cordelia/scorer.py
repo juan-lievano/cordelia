@@ -42,6 +42,18 @@ def words(presses, keys=1, ends=None):
     the last character back, into the word before when this one is empty, and the ERASE_ALL keys clear. `ends`
     (a reader's, for answers that are numbers: numerals' --ask root) says which characters end the word they are
     typed into, so 2 5 1 is three words with no space typed, and backspace then takes a whole word back."""
+    return [w for w in written(presses, keys, ends)[:keys] if w]
+
+
+def cursor(presses, keys=1, ends=None):
+    """Which of the answer's words the next character goes into, from 0; None when every word is typed (a
+    character more starts the answer over)."""
+    at = len(written(presses, keys, ends)) - 1
+    return at if at < keys else None
+
+
+def written(presses, keys=1, ends=None):
+    """`words`' words as they stand, the one being typed the last, empty when nothing of it is typed yet."""
     out = [""]
     for k in presses:
         if k == "space":
@@ -56,7 +68,7 @@ def words(presses, keys=1, ends=None):
             out = [""] if len(out) > keys else out
             out[-1] += k
             out += [""] * bool(ends and ends(k))
-    return [w for w in out[:keys] if w]
+    return out
 
 
 def fold(answer):
