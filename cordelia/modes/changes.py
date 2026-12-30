@@ -35,7 +35,7 @@ NAME = "changes"
 # number: (what it is called, its numerals as the page has them, whether its key is a minor one, its chords). A chord is
 # (what it is answered by, its notes in C: the bass note | the right hand's); a bass note the page has none for (20, 43,
 # 46 and 49 have one staff) is the root. `5(7)`: the page's seventh is optional, so it is there in half the questions
-# and the chord is 57 then (4's too, which the page writes V7: both are heard). Where a page's chord letters are not what its numerals and its staff say, the staff is played:
+# and the chord is 57 then (4's too, which the page writes V7: both are heard; and all four of 19's, which the page writes as triads and is as often played IVmaj7-V7-iii7-vi7: all or none). Where a page's chord letters are not what its numerals and its staff say, the staff is played:
 # 13's letters are 12's (Am F C G under IV-V-I-vi, the bass F G C A), 48's G/B has D in the bass (V6/4, as its numerals say).
 LOOPS = {
     1: ("Perfect Cadence", "V-I", False, (("5(7)", "G2 | B3 D4 (F4) G4"), ("1", "C3 | C4 E4 G4"))),
@@ -56,9 +56,9 @@ LOOPS = {
     16: ("Believe", "I-V-ii-IV", False, (("1", "C3 | C4 E4 G4"), ("5", "G2 | B3 D4 G4"), ("2m", "D3 | D4 F4 A4"), ("4", "F2 | C4 F4 A4"))),
     17: ("She Loves You", "I-vi-iii-V", False, (("1", "C3 | C4 E4 G4"), ("6m", "A2 | C4 E4 A4"), ("3m", "E2 | B3 E4 G4"), ("5", "G2 | B3 D4 G4"))),
     18: ("Starlight", "I-ii-vi-IV", False, (("1", "C3 | C4 E4 G4"), ("2m", "D3 | D4 F4 A4"), ("6m", "A2 | C4 E4 A4"), ("4", "F2 | C4 F4 A4"))),
-    19: ("Japanese Pop", "IV-V-iii-vi", False, (("4", "F2 | C4 F4 A4"), ("5", "G2 | D4 G4 B4"), ("3m", "E2 | E4 G4 B4"), ("6m", "A2 | E4 A4 C5"))),
+    19: ("Japanese Pop", "IV-V-iii-vi", False, (("4(M7)", "F2 | C4 (E4) F4 A4"), ("5(7)", "G2 | D4 (F4) G4 B4"), ("3m(7)", "E2 | (D4) E4 G4 B4"), ("6m(7)", "A2 | E4 (G4) A4 C5"))),
     20: ("Pachelbel", "I-V-vi-iii-IV-I-IV-V", False, (("1", "C3 | G4 C5 E5"), ("5", "G2 | G4 B4 D5"), ("6m", "A2 | E4 A4 C5"), ("3m", "E3 | E4 G4 B4"), ("4", "F2 | C4 F4 A4"), ("1", "C3 | C4 E4 G4"), ("4", "F2 | C4 F4 A4"), ("5", "G2 | D4 G4 B4"))),
-    21: ("Descending Bass Cliché", "I-iii6/4-vi-I6/4-IV", False, (("1", "C3 | C4 E4 G4"), ("3m", "B2 | B3 E4 G4"), ("6m", "A2 | C4 E4 A4"), ("1", "G2 | C4 E4 G4"), ("4", "F2 | C4 F4 A4"))),
+    21: ("Descending Bass Cliché", "I-iii64-vi-I64-IV", False, (("1", "C3 | C4 E4 G4"), ("3m", "B2 | B3 E4 G4"), ("6m", "A2 | C4 E4 A4"), ("1", "G2 | C4 E4 G4"), ("4", "F2 | C4 F4 A4"))),
     22: ("Descending Line Cliché", "I-Imaj7-I7-IV", False, (("1", "C3 | E4 G4 C5"), ("1M7", "C3 | E4 G4 B4"), ("17", "C3 | E4 G4 Bb4"), ("4", "F3 | C4 F4 A4"))),
     23: ("Minor Descending Line Cliché", "i-imaj7-i7-iadd6", True, (("1m", "C3 | Eb4 G4 C5"), ("1mM7", "C3 | Eb4 G4 B4"), ("1m7", "C3 | Eb4 G4 Bb4"), ("1m6", "C3 | Eb4 G4 A4"))),
     24: ("Ascending Line Cliché", "I-I+-Iadd6-I7-IV", False, (("1", "C3 | C4 E4 G4"), ("1+", "C3 | C4 E4 Ab4"), ("16", "C3 | C4 E4 A4"), ("17", "C3 | C4 E4 Bb4"), ("4", "F3 | C4 F4 A4"))),
@@ -82,7 +82,7 @@ LOOPS = {
     45: ("Backdoor", "iv7-bVII7-I", False, (("4m7", "F3 | C4 Eb4 F4 Ab4"), ("b77", "Bb2 | Bb3 D4 F4 Ab4"), ("1", "C3 | C4 E4 G4"))),
     46: ("Ragtime", "III7-VI7-II7-V7-I", False, (("37", "E3 | B3 D4 E4 G#4"), ("67", "A2 | A3 C#4 E4 G4"), ("27", "D3 | A3 C4 D4 F#4"), ("57", "G2 | G3 B3 D4 F4"), ("1", "C3 | G3 C4 E4"))),
     47: ("Mario Cadence", "bVI-bVII-I", False, (("b6", "Ab2 | C4 Eb4 Ab4"), ("b7", "Bb2 | D4 F4 Bb4"), ("1", "C3 | E4 G4 C5"))),
-    48: ("Something Cadence", "IV-bIII-V6/4-I", False, (("4", "F2 | C4 F4 A4"), ("b3", "Eb2 | Eb4 G4 Bb4"), ("5", "D2 | D4 G4 B4"), ("1", "C2 | E4 G4 C5"))),
+    48: ("Something Cadence", "IV-bIII-V64-I", False, (("4", "F2 | C4 F4 A4"), ("b3", "Eb2 | Eb4 G4 Bb4"), ("5", "D2 | D4 G4 B4"), ("1", "C2 | E4 G4 C5"))),
     49: ("Sir Duke Chorus", "I-#iv7-IVmaj7-ii7-V7", False, (("1", "C3 | C4 E4 G4"), ("#4m7", "F#2 | C#4 E4 F#4 A4"), ("4M7", "F2 | C4 E4 F4 A4"), ("2m7", "D3 | C4 D4 F4 A4"), ("57", "G2 | B3 D4 F4 G4"))),
     50: ("Joe Likes This One", "i-bVI-bVII-V7", True, (("1m", "C3 | C4 Eb4 G4"), ("b6", "Ab2 | C4 Eb4 Ab4"), ("b7", "Bb2 | Bb3 D4 F4"), ("57", "G2 | B3 D4 F4 G4"))),
 }
@@ -100,8 +100,13 @@ ROMAN = ("i", "ii", "iii", "iv", "v", "vi", "vii")
 NUMBERED = re.compile(r"([b#]?)([1-7])(.*)")
 NUMERAL = re.compile(r"([b#]?)(VII|VI|IV|V|III|II|I|vii|vi|iv|v|iii|ii|i)(.*)")
 # What follows a numeral, by its case, as a mark: V7 is 57 and ii7 2m7.
-AFTER = {True: {"": "", "7": "7", "maj7": "M7", "M7": "M7", "+": "+", "6": "6", "add6": "6", "5": "p"},
-         False: {"": "m", "7": "m7", "maj7": "mM7", "M7": "mM7", "6": "m6", "add6": "m6", "5": "p", "7b5": "m7b5", "m7b5": "m7b5", "ø7": "m7b5", "ø": "m7b5", "o": "o", "°": "o", "o7": "o7", "°7": "o7"}}
+# A figure after a numeral is its inversion, as in the other drills (I6, I64, V65), and is read and dropped: no answer here
+# has an inversion in it. So a sixth chord's numeral is Iadd6, and I6 is I (until 2026-12-30 I6 was the sixth chord).
+FIGURES = {"6": "", "64": "", "65": "7", "43": "7", "42": "7"}
+OPTION = re.compile(r"\((.*?)\)")      # in a loop's chord, what it has in half the questions: 5(7), 4(M7)
+OPTION_NUMERAL = {"7": "7", "M7": "maj7"}
+AFTER = {True: {"": "", "7": "7", "maj7": "M7", "M7": "M7", "+": "+", "add6": "6", "5": "p"},
+         False: {"": "m", "7": "m7", "maj7": "mM7", "M7": "mM7", "add6": "m6", "5": "p", "7b5": "m7b5", "m7b5": "m7b5", "ø7": "m7b5", "ø": "m7b5", "o": "o", "°": "o", "o7": "o7", "°7": "o7"}}
 
 # The ten the drill had until 2026-12-29, for the sessions of then: their order in the stats, what each was called.
 TEN = ("I-V-I", "I-IV-I", "i-V-i", "i-iv-i", "I-V-vi-IV", "I-V-ii-IV", "I-iii-vi-V", "I-ii7-V7-Imaj7", "IVmaj7-V7-iii7-vi7", "i-bVII-bVI-V7")
@@ -133,7 +138,9 @@ def canon(word):
     if numbered:
         sign, step, mark = numbered[1], int(numbered[2]), TYPED.get(numbered[3])
     elif numeral:
-        sign, step, mark = numeral[1], ROMAN.index(numeral[2].lower()) + 1, AFTER[numeral[2].isupper()].get(numeral[3])
+        after, marks = numeral[3].replace("/", ""), AFTER[numeral[2].isupper()]
+        figured = (marks.get(after[:-len(f)] + seventh) for f, seventh in FIGURES.items() if after.endswith(f))
+        sign, step, mark = numeral[1], ROMAN.index(numeral[2].lower()) + 1, marks.get(after) or next((m for m in figured if m is not None), marks.get(after))
     else:
         return None
     return None if mark is None else DEGREES[(MAJOR[step - 1] + {"": 0, "b": -1, "#": 1}[sign]) % 12] + mark
@@ -182,7 +189,13 @@ def hint(config, width):
 def romans(number, chords=None):
     """A loop's numerals, one a chord; `chords`: as it was played, so an optional seventh that was there shows (V7)."""
     out = LOOPS[number][1].split("-")
-    return [r + "7" if c.endswith("7") and "(7)" in t else r for r, c, (t, _) in zip(out, chords or [t for t, _ in LOOPS[number][3]], LOOPS[number][3])]
+    return [r + OPTION_NUMERAL[OPTION.search(t)[1]] if OPTION.search(t) and c == spelled(t, True) else r
+            for r, c, (t, _) in zip(out, chords or [spelled(t, True) for t, _ in LOOPS[number][3]], LOOPS[number][3])]
+
+
+def spelled(token, optional):
+    """A loop's chord as it is answered, with what it has in half the questions or without."""
+    return OPTION.sub(r"\1" if optional else "", token)
 
 
 HEARD_MINOR = {12: "i-VI-III-VII", 15: "i-iv-VII-III", 19: "VI-VII-v-i"}      # a loop the page counts from the major key and the ear hears from its minor chord
@@ -196,7 +209,7 @@ def title(number):
 
 def widest(config):
     """The widest a chord is on the screen, as a number or as a numeral."""
-    return max(len(w) for n in numbers(config) for w in (*romans(n), *(t.replace("(7)", "7") for t, _ in LOOPS[n][3]))) if "loops" in config else 0
+    return max(len(w) for n in numbers(config) for w in (*romans(n), *(spelled(t, True) for t, _ in LOOPS[n][3]))) if "loops" in config else 0
 
 
 def status(current, n, typed, config, item=None):
@@ -282,7 +295,7 @@ def written(config, number, seventh):
     out = []
     for token, notes in LOOPS[number][3]:
         notes = [w for w in notes.replace("|", " ").split() if seventh or "(" not in w]
-        out.append((token.replace("(7)", "7" if seventh else ""), [parse_note(w.strip("()")) + up for w in notes]))
+        out.append((spelled(token, seventh), [parse_note(w.strip("()")) + up for w in notes]))
     return out
 
 
@@ -381,4 +394,4 @@ def build_session(config, bank, rng=None):
     t = b.to_bar(t)
     b.pulse(t)
     b.score.seconds = t + OUTRO_SECONDS
-    return b.score, items, {t: t for n in numbers(config) for t in (token.replace("(7)", "7") for token, _ in LOOPS[n][3])}
+    return b.score, items, {t: t for n in numbers(config) for token, _ in LOOPS[n][3] for t in (spelled(token, True), spelled(token, False))}

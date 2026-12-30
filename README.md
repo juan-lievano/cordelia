@@ -552,7 +552,11 @@ major scale, then what kind of chord it is, nothing for a major one:
 ```
 
 A numeral is read too (`vi` is `6m`, `V7` `57`), and so are `-` for `m` and
-`maj7` for `M7`. A question is right when every chord typed is; the stats
+`maj7` for `M7`. A numeral's inversion (`iii64`, `I6`, `V65`, written as the
+other drills write it) is read and dropped, no answer having one, so the
+sixth chord's numeral is `Iadd6` (`I6` until 2026-12-30). The Japanese Pop
+progression (19) has all its sevenths in half its questions
+(`4M7 57 3m7 6m7`), none in the others. A question is right when every chord typed is; the stats
 count the chords one by one beside that, and each progression by itself.
 The first chord of the perfect cadence (1) has its seventh in half the
 questions, the page having it optional, and is `57` then and `5` without;
