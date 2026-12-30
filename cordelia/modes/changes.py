@@ -185,7 +185,7 @@ def romans(number, chords=None):
     return [r + "7" if c.endswith("7") and "(7)" in t else r for r, c, (t, _) in zip(out, chords or [t for t, _ in LOOPS[number][3]], LOOPS[number][3])]
 
 
-HEARD_MINOR = {12: "i-VI-III-VII", 19: "VI-VII-v-i"}      # a loop the page counts from the major key and the ear hears from its minor chord
+HEARD_MINOR = {12: "i-VI-III-VII", 15: "i-iv-VII-III", 19: "VI-VII-v-i"}      # a loop the page counts from the major key and the ear hears from its minor chord
 
 
 def title(number):
