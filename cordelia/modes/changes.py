@@ -201,8 +201,9 @@ def status(current, n, typed, config, item=None):
     under = ""
     if item:
         loop = item["meta"].get("loop")
-        named = f"{item['meta']['numerals']}   {loop}. {LOOPS[loop][0]}" if loop else max((f"{LOOPS[k][1]}   {k}. {LOOPS[k][0]}" for k in numbers(config)), key=len)
-        under = pad + row(item["meta"].get("chords") or cells) + "\n" + pad + named
+        # the numerals, and on a line of its own the name; for the box being measured, the widest of each
+        numerals_, name = (item["meta"]["numerals"], LOOPS[loop][0]) if loop else (max((LOOPS[k][i] for k in numbers(config)), key=len) for i in (1, 0))
+        under = pad + row(item["meta"].get("chords") or cells) + "\n" + pad + numerals_ + "\n" + pad + name
     return f"{head}[{row(cells)}]\n\n" + under
 
 
