@@ -278,14 +278,18 @@ def written(config, number, seventh):
 
 
 def draw(rng, config, count):
-    """`count` of (the loop's number, whether its optional seventh is there, the chords left out): a loop of those
-    asked, each as likely and never the same twice running where there is another, and `gaps` of its chords, any."""
-    asked, out = numbers(config), []
+    """`count` of (the loop's number, whether its optional seventh is there, the chords left out): the loops asked
+    dealt like a deck, each once before any comes again and never the same twice running where there is another,
+    and `gaps` of its chords, any."""
+    asked, deck, out = numbers(config), [], []
     while len(out) < count:
-        n = rng.choice(asked)
-        if not out or n != out[-1][0] or len(asked) == 1:
-            length = len(LOOPS[n][3])
-            out.append((n, rng.random() < 0.5, sorted(rng.sample(range(length), min(config["gaps"], length)))))
+        if not deck:
+            deck = rng.sample(asked, len(asked))
+            if out and len(deck) > 1 and deck[-1] == out[-1][0]:
+                deck[0], deck[-1] = deck[-1], deck[0]
+        n = deck.pop()
+        length = len(LOOPS[n][3])
+        out.append((n, rng.random() < 0.5, sorted(rng.sample(range(length), min(config["gaps"], length)))))
     return out
 
 

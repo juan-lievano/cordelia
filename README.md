@@ -530,7 +530,8 @@ A whole progression songs have a question, some of its chords to type
 (since 2026-12-29; what it was before is under this). The progressions are
 the fifty of Joseph Luegers' "50 Chord Progressions" less its three blues,
 47, by his numbers (`changes.LOOPS`): `cordelia changes 1 10` asks his
-first ten, `cordelia changes 11` that one, each as likely. Each is played as
+first ten, `cordelia changes 11` that one, dealt like a deck: each once
+before any comes again. Each is played as
 his page writes it out, the right hand's chords and a bass note under each
 (the root where the page has one staff), read off the staves and moved to
 the session's key, two beats a chord in bars of four as below. The screen
